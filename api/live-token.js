@@ -47,7 +47,11 @@ module.exports = async function liveToken(req, res) {
         model: 'models/gemini-3.5-transcribe-live',
         config: {
           responseModalities: ['TEXT'],
-          inputAudioTranscription: { languageCodes: ['en-GB'] }
+          inputAudioTranscription: {
+            languageCodes: ['en-GB'],
+            mode: 'SMART',
+            customVocabulary: ['Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid', 'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil']
+          }
         }
       }
     }, { kind: 'live', timeoutMs: 7000, deadline: now + 12_000, url: TOKEN_ENDPOINT });

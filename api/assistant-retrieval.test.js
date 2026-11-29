@@ -34,3 +34,32 @@ test('Bangla questions find the right facts', () => {
 test('a Bangla question that matches nothing still gets the overview to answer from', () => {
   assert.deepEqual(ids('আপনি কেমন আছেন?'), ['overview', 'contact']);
 });
+
+test('"Featured projects" reaches all five featured projects', () => {
+  const got = ids('Featured projects');
+  for (const want of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid']) {
+    assert.ok(got.includes(want), want);
+  }
+});
+
+test('"Experience" includes learning journey, clubs and education', () => {
+  const got = ids('Experience');
+  for (const want of ['experience', 'clubs', 'education']) {
+    assert.ok(got.includes(want), want);
+  }
+});
+
+test('URL domain names in project links do not match social-activity queries', () => {
+  const got = ids('Latest GitHub updates');
+  for (const proj of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid']) {
+    assert.equal(got.includes(proj), false, proj);
+  }
+});
+
+test('concept study questions reach portfolio design concepts', () => {
+  assert.equal(ids('What is Ledgerline?')[0], 'project-concepts');
+});
+
+test('robotics simulation question reaches Creative lab', () => {
+  assert.equal(ids('Does he have a robotics inverse kinematics simulation?')[0], 'creative-lab');
+});

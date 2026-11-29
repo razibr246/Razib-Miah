@@ -1,0 +1,16 @@
+{
+  "name": "razib-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal portfolio for Razib Miah.",
+  "scripts": {
+    "sync-vendor": "node scripts/sync-vendor.js",
+    "postinstall": "node scripts/sync-vendor.js",
+    "test": "node --test api/gemini-provider.test.js api/blog.test.js api/assistant-retrieval.test.js"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "lottie-web": "^5.13.0",
+    "motion": "^14.14.0"
+  }
+}

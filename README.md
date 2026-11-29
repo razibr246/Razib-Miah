@@ -13,14 +13,14 @@ razib-portfolio/
 │   └── agent-x-ai-prompting.html
 ├── creations/                    one page per Creative lab piece
 │   ├── heartbeat.html            the particle heart
-│   └── science.html              The Infinite Science Universe (ten worlds)
+│   └── science.html              The Infinite Science Universe (eleven worlds)
 ├── data/life.json                stories, poems, books, photos and blog posts for "Beyond the Code"
 ├── css/style.css                 all styles for every page (colors are at the top)
 ├── js/
 │   ├── shared.js                 every page: theme, "R" cursor, photo viewer, page transitions
 │   ├── main.js                   main page only: menu, animations, chat, form, clock, Beyond the Code
 │   ├── heart.js                  the Heartbeat page's particle heart
-│   └── science.js                the Science Universe's opening and ten simulations
+│   └── science.js                the Science Universe's opening and eleven simulations
 ├── api/                          Vercel Functions
 │   ├── assistant.js              Qubiq, the AI assistant (answers, voice, retrieval)
 │   ├── portfolio-knowledge.js    the facts Qubiq may use (keep in step with the page)

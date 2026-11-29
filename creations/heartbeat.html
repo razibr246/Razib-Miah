@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Heartbeat: a particle heart | Razib Miah</title>
-<meta name="description" content="Heartbeat, a creative-coding piece by Razib Miah: a 3D heart drawn by thousands of glowing particles above a neon energy platform, built with plain Canvas and JavaScript.">
+<meta name="description" content="Heartbeat, a creative-coding piece by Razib Miah: a 3D heart sculpted from thousands of glowing particles above a soft platform of light, built with plain Canvas and JavaScript.">
 <meta name="theme-color" content="#FFF1E2">
 <script>
 /* Light theme first for every visitor; a saved choice from the theme button wins. */
@@ -45,17 +45,23 @@
     <span class="eyebrow">Creative lab</span>
     <h1>Heart<em>beat</em></h1>
     <div class="ach-meta dp-meta"><span class="ach-badge">Canvas · JavaScript</span><span class="ach-badge dp-badge-alt">Interactive</span></div>
-    <p class="cr-lead">A 3D heart drawn by thousands of glowing particles in the warm golds and soft periwinkle of this site, floating above a platform of light. Move your cursor or finger across it to stir the particles. Tap it to release its energy and watch it rebuild itself.</p>
+    <p class="cr-lead">A 3D heart sculpted from thousands of glowing particles in the warm golds, rose-gold and soft periwinkle of this site, floating above a platform of light. Drag to orbit it in 3D, move across it to swirl the stardust, or tap to release a spiral burst and watch it reform.</p>
   </header>
 
-  <figure class="bx-stage cr-stage" id="heartStage">
-    <canvas role="img" aria-label="A 3D heart made of thousands of glowing gold, peach and periwinkle particles, beating above a soft light platform"></canvas>
+  <figure class="bx-stage cr-stage" id="heartStage" data-mood="dusk">
+    <canvas role="img" aria-label="A 3D heart sculpted from thousands of glowing gold, rose-gold and periwinkle particles, beating above a soft light platform"></canvas>
     <figcaption class="bx-stage-cap">
-      <span class="bx-kicker"><i aria-hidden="true"></i>Live</span>
+      <span class="bx-kicker"><i aria-hidden="true"></i><span id="heartBpm">Live · 64 bpm</span></span>
       <strong>Heartbeat</strong>
-      <span>Move to stir · tap to burst</span>
+      <span>Drag to orbit · hold to charge · tap to burst</span>
     </figcaption>
-    <button class="bx-play" id="heartPlay" type="button" aria-pressed="false" aria-label="Pause the heart animation"><svg class="ic i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="ic i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+    <div class="bx-ctrls" role="toolbar" aria-label="Heart animation controls">
+      <button class="bx-tempo" id="heartTempo" type="button" aria-pressed="false" aria-label="Toggle heartbeat tempo between 64 and 88 bpm" title="Toggle tempo">64 bpm</button>
+      <button class="bx-play" id="heartMood" type="button" aria-label="Switch colour palette (current: Solar & Dusk)" title="Palette: Solar & Dusk"><span class="bx-swatch" aria-hidden="true"></span></button>
+      <button class="bx-play" id="heartBurst" type="button" aria-label="Release a particle burst" title="Release burst"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></button>
+      <button class="bx-play" id="heartPlay" type="button" aria-pressed="false" aria-label="Pause the heart animation" title="Pause or play"><svg class="ic i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="ic i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+    </div>
+    <div class="bx-ecg-pill" aria-hidden="true"><canvas id="heartEcg" width="92" height="24"></canvas></div>
   </figure>
 
   <section class="cr-how" aria-labelledby="howTitle">
@@ -76,9 +82,9 @@
 <span class="l">pos += v;  <span class="tc">// then rotate, project, glow</span></span></code></pre>
       </figure>
       <ul class="bx-facts">
-        <li><b>3D, not a flat icon.</b> Particles sit on the front, back and rim of a heart-shaped volume, so it has real depth as it turns.</li>
-        <li><b>A real heartbeat.</b> Two thumps and a rest, about 64 beats a minute, with waves of light climbing through it.</li>
-        <li><b>Alive to touch.</b> Particles lean away from your cursor or finger; a tap releases the energy and the heart rebuilds itself.</li>
+        <li><b>Sculpted 3D depth.</b> Particles form a pillowed shell, a warm inner nebula core, a crisp rim and flowing surface streams, with 360° drag-to-orbit.</li>
+        <li><b>A real heartbeat.</b> Two thumps and a rest at 64 bpm, sending a systolic pulse wave upward from tip to lobes with soft shockwave rings.</li>
+        <li><b>Alive to touch.</b> Moving across the heart swirls the stardust in your wake; tapping releases a 3D vortex burst that spirals back home.</li>
         <li><b>Light on phones.</b> Fewer particles on small devices, fewer still if frames slow down, and it sleeps when you scroll away.</li>
       </ul>
     </div>
@@ -95,7 +101,11 @@
   <a href="../index.html#beyond">Back to Beyond the Code</a>
 </nav>
 
-<script src="../js/shared.js"></script>
+<script src="../assets/vendor/gsap.min.js" defer></script>
+<script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="../assets/vendor/motion.min.js" defer></script>
+<script src="../js/motion-system.js" defer></script>
+<script src="../js/shared.js" defer></script>
 <script src="../js/heart.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Infinite Science Universe | Razib Miah</title>
-<meta name="description" content="Ten interactive science worlds by Razib Miah: gravity and orbits, hydrogen orbitals, the Mandelbrot set, Platonic solids and a tesseract, DNA, the double-slit experiment, starlight, sorting algorithms, Earth’s climate and car suspension, each built on the real formulas.">
+<meta name="description" content="Eleven interactive science worlds by Razib Miah: gravity and orbits, hydrogen orbitals, the Mandelbrot set, Platonic solids and a tesseract, DNA replication, the double-slit experiment, starlight, sorting algorithms, Earth’s climate, car suspension and robotics inverse kinematics, each built on the real formulas.">
 <meta name="theme-color" content="#FFF1E2">
 <script>
 /* Light theme first for every visitor; a saved choice from the theme button wins. */
@@ -26,8 +26,6 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
-  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
@@ -44,18 +42,32 @@
   <header class="dp-head">
     <span class="eyebrow">Creative lab</span>
     <h1>The Infinite <em>Science</em> Universe</h1>
-    <div class="ach-meta dp-meta"><span class="ach-badge">10 interactive worlds</span><span class="ach-badge dp-badge-alt">Real formulas · Canvas</span></div>
-    <p class="cr-lead">Explore everything. Understand anything. Ten small universes, each a working simulation built on the real science: launch a planet, look inside an atom, zoom into infinity, turn a shape through the fourth dimension, unzip DNA, fire particles through two slits, read a star’s temperature from its colour, race sorting algorithms, balance Earth’s climate and tune a car’s suspension.</p>
+    <div class="ach-meta dp-meta"><span class="ach-badge">11 interactive worlds</span><span class="ach-badge dp-badge-alt">Real formulas · Canvas 2D</span></div>
+    <p class="cr-lead">Explore everything. Understand anything. Eleven working simulations built from first principles: launch a planet, slice through quantum orbitals, zoom into infinity, turn a 4D hypercube, replicate DNA, fire single particles through two slits, read a star’s temperature from its spectrum, race sorting algorithms, tip Earth’s climate, tune a suspension and steer a 3-joint robotic arm around obstacles.</p>
   </header>
 
-  <figure class="sci-intro" data-world="intro">
-    <canvas role="img" aria-label="A journey through the powers of ten: an atom, a living cell, Earth, the solar system and a galaxy"></canvas>
-    <figcaption class="sci-intro-cap">
-      <span class="sci-kicker">Powers of ten</span>
-      <strong data-scene>An atom</strong>
-      <span class="sci-scale" data-scale>10<sup>-10</sup> m</span>
-    </figcaption>
-  </figure>
+  <section class="sci-intro-wrap" data-world="intro" aria-label="Powers of ten cosmic scale explorer">
+    <figure class="sci-intro">
+      <canvas role="img" aria-label="A journey through the powers of ten: a proton, a hydrogen atom, DNA, a living cell, Earth, the solar system and a spiral galaxy"></canvas>
+      <figcaption class="sci-intro-cap">
+        <span class="sci-kicker">Powers of ten</span>
+        <strong data-scene>An atom</strong>
+        <span class="sci-scale" data-scale>10<sup>−10</sup> m</span>
+      </figcaption>
+    </figure>
+    <div class="sci-intro-hud">
+      <button class="sci-btn sci-btn-sm" type="button" data-intro-play aria-pressed="false">Pause</button>
+      <div class="sci-scale-pills" role="group" aria-label="Jump to cosmic scale">
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="0" aria-pressed="false">Proton</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="1" aria-pressed="false">Atom</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="2" aria-pressed="false">DNA</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="3" aria-pressed="false">Cell</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="4" aria-pressed="false">Earth</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="5" aria-pressed="false">Solar System</button>
+        <button class="sci-btn sci-btn-sm" type="button" data-scale-idx="6" aria-pressed="false">Galaxy</button>
+      </div>
+    </div>
+  </section>
 
   <nav class="sci-nav" aria-label="Worlds">
     <a href="#physics" style="--w:#F4C98B"><b>01</b>Physics</a>
@@ -68,72 +80,125 @@
     <a href="#cs" style="--w:#9AE6FF"><b>08</b>Computer Science</a>
     <a href="#earth" style="--w:#7FD3A8"><b>09</b>Earth</a>
     <a href="#engineering" style="--w:#FFB37A"><b>10</b>Engineering</a>
+    <a href="#robotics" style="--w:#88E6D1"><b>11</b>Robotics</a>
   </nav>
 
   <section class="sci-world" id="physics" data-world="physics" style="--w:#F4C98B" aria-labelledby="h-physics">
-    <header class="sci-head"><span class="sci-num">01 · Physics</span><h2 id="h-physics">The Universe of <em>Forces</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A planet orbiting a star under Newtonian gravity, leaving a trail"></canvas><span class="sci-hint">Tap to relaunch</span></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">01 · Physics</span><code class="sci-eq">a = −GM r / r³</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-physics">The Universe of <em>Forces</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A planet orbiting a star under Newtonian gravity, leaving a trail"></canvas><span class="sci-hint">Drag from planet or tap to launch</span></div>
     <div class="sci-controls">
-      <label class="sci-range">Launch speed <input type="range" min="60" max="150" value="85" data-speed></label>
+      <label class="sci-range">Launch speed <input type="range" min="45" max="155" value="85" data-speed></label>
       <label class="sci-range">Star mass <input type="range" min="50" max="200" value="100" data-mass></label>
+      <div class="sci-group" role="group" aria-label="Orbit presets">
+        <button class="sci-btn" type="button" data-orbit="circle">Circle</button>
+        <button class="sci-btn" type="button" data-orbit="ellipse">Ellipse</button>
+        <button class="sci-btn" type="button" data-orbit="comet">Comet</button>
+        <button class="sci-btn" type="button" data-orbit="escape">Escape</button>
+      </div>
+      <button class="sci-btn" type="button" data-vectors aria-pressed="true">Vectors on</button>
       <button class="sci-btn" type="button" data-relaunch>Relaunch</button>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">Every step, the planet is pulled toward the star by Newton's law of gravitation, a = GM/r². Launch it at exactly the circular speed √(GM/r) and it circles; slower, and it falls into an ellipse; at √2 times that speed its energy reaches zero and it escapes for good. For every closed orbit, the period squared grows with the orbit's size cubed: Kepler's third law. The dipping grid is only a picture of the pull.</p>
+    <p class="sci-explain">Every step, velocity-Verlet integration pulls the planet toward the star by Newton’s law of gravitation, a = GM/r². Launch at exactly √(GM/r) and it circles; slower or slightly faster stays bound in an ellipse; at √2 times circular speed its specific orbital energy reaches zero and it escapes on a parabola or hyperbola. You can drag directly on the canvas to sling a planet from any position.</p>
   </section>
 
   <section class="sci-world" id="chemistry" data-world="chemistry" style="--w:#92A0FF" aria-labelledby="h-chemistry">
-    <header class="sci-head"><span class="sci-num">02 · Chemistry</span><h2 id="h-chemistry">The <em>Molecular</em> World</h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A cloud of dots showing where a hydrogen atom's electron is likely to be found"></canvas><span class="sci-hint">Drag to turn</span></div>
-    <div class="sci-controls" role="group" aria-label="Orbital">
-      <button class="sci-btn" type="button" data-orbital="1s" aria-pressed="false">1s</button>
-      <button class="sci-btn" type="button" data-orbital="2s" aria-pressed="false">2s</button>
-      <button class="sci-btn" type="button" data-orbital="2p" aria-pressed="true">2p</button>
-      <button class="sci-btn" type="button" data-orbital="3d" aria-pressed="false">3d</button>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">02 · Chemistry</span><code class="sci-eq">P(r,θ,φ) = |ψₙₗₘ|²</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-chemistry">The <em>Molecular</em> World</h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A 3D probability cloud and cross-section slice of hydrogen atomic orbitals"></canvas><span class="sci-hint">Drag to turn · gold +ψ · periwinkle −ψ</span></div>
+    <div class="sci-controls">
+      <div class="sci-group" role="group" aria-label="Hydrogen orbital">
+        <button class="sci-btn" type="button" data-orbital="1s" aria-pressed="false">1s</button>
+        <button class="sci-btn" type="button" data-orbital="2s" aria-pressed="false">2s</button>
+        <button class="sci-btn" type="button" data-orbital="2p" aria-pressed="true">2p<sub>z</sub></button>
+        <button class="sci-btn" type="button" data-orbital="3s" aria-pressed="false">3s</button>
+        <button class="sci-btn" type="button" data-orbital="3p" aria-pressed="false">3p<sub>z</sub></button>
+        <button class="sci-btn" type="button" data-orbital="3dz2" aria-pressed="false">3d<sub>z²</sub></button>
+        <button class="sci-btn" type="button" data-orbital="3dx2y2" aria-pressed="false">3d<sub>x²−y²</sub></button>
+        <button class="sci-btn" type="button" data-orbital="4fz3" aria-pressed="false">4f<sub>z³</sub></button>
+      </div>
+      <div class="sci-group" role="group" aria-label="View mode">
+        <button class="sci-btn" type="button" data-chemview="cloud" aria-pressed="true">3D cloud</button>
+        <button class="sci-btn" type="button" data-chemview="slice" aria-pressed="false">Nodal slice</button>
+      </div>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">These are the real shapes of the hydrogen atom's electron. Each dot is one place the electron could be found, drawn with probability |ψ|² from the exact wavefunction; gold and periwinkle show where ψ is positive or negative. Where the colours meet, ψ is zero: a node, where the electron is never found.</p>
+    <p class="sci-explain">These are exact solutions ψₙₗₘ(r, θ, φ) of Schrödinger’s equation for a hydrogen atom. In 3D cloud mode, points are sampled proportionally to electron probability density |ψ|² with phase sign shown in gold (+) and periwinkle (−). Switch to Nodal slice to cut cleanly through the nucleus and reveal the radial shells (n − l − 1) and angular nodal planes or cones (l) where ψ = 0.</p>
   </section>
 
   <section class="sci-world" id="maths" data-world="maths" style="--w:#C4A6FF" aria-labelledby="h-maths">
-    <header class="sci-head"><span class="sci-num">03 · Mathematics</span><h2 id="h-maths">The Infinite <em>Dimension</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="The Mandelbrot set, a fractal that can be zoomed into without end"></canvas><span class="sci-hint">Click to zoom in ×4</span></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">03 · Mathematics</span><code class="sci-eq">zₙ₊₁ = zₙ² + c</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-maths">The Infinite <em>Dimension</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="The Mandelbrot set, a fractal that can be zoomed into without end"></canvas><span class="sci-hint">Click anywhere to zoom ×4</span></div>
     <div class="sci-controls">
+      <div class="sci-group" role="group" aria-label="Fractal landmarks">
+        <button class="sci-btn" type="button" data-frac="full" aria-pressed="true">Full set</button>
+        <button class="sci-btn" type="button" data-frac="seahorse" aria-pressed="false">Seahorse Valley</button>
+        <button class="sci-btn" type="button" data-frac="elephant" aria-pressed="false">Elephant Valley</button>
+        <button class="sci-btn" type="button" data-frac="mini" aria-pressed="false">Mini Mandelbrot</button>
+      </div>
       <button class="sci-btn" type="button" data-zoomout>Zoom out</button>
       <button class="sci-btn" type="button" data-reset>Reset</button>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">Take a number c, start at z = 0 and repeat z → z² + c. If z stays small forever, c belongs to the Mandelbrot set (the dark shape); the colours show how quickly every other point escapes. Its edge never runs out of detail: click anywhere to zoom in, and familiar shapes keep returning at every scale.</p>
+    <p class="sci-explain">Pick a complex number c, start at z = 0 and iterate z → z² + c. Points whose orbit remains bounded form the dark Mandelbrot cardioid and bulbs; outside points are shaded by their continuous escape time. Click anywhere to dive four times deeper, or jump straight to classic fractal valleys where self-similar spirals and miniature copies emerge at every scale.</p>
   </section>
 
   <section class="sci-world" id="geometry" data-world="geometry" style="--w:#E0AE6E" aria-labelledby="h-geometry">
-    <header class="sci-head"><span class="sci-num">04 · Geometry</span><h2 id="h-geometry">The Architecture of <em>Reality</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A rotating three-dimensional solid drawn as glowing edges and vertices"></canvas><span class="sci-hint">Drag to turn</span></div>
-    <div class="sci-controls" role="group" aria-label="Shape">
-      <button class="sci-btn" type="button" data-solid="tetra" aria-pressed="false">Tetrahedron</button>
-      <button class="sci-btn" type="button" data-solid="cube" aria-pressed="false">Cube</button>
-      <button class="sci-btn" type="button" data-solid="octa" aria-pressed="false">Octahedron</button>
-      <button class="sci-btn" type="button" data-solid="dodeca" aria-pressed="true">Dodecahedron</button>
-      <button class="sci-btn" type="button" data-solid="icosa" aria-pressed="false">Icosahedron</button>
-      <button class="sci-btn" type="button" data-solid="tess" aria-pressed="false">Tesseract (4D)</button>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">04 · Geometry</span><code class="sci-eq">V − E + F = 2</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-geometry">The Architecture of <em>Reality</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A rotating polyhedron or four-dimensional hypercube drawn with faces and glowing edges"></canvas><span class="sci-hint">Drag to turn</span></div>
+    <div class="sci-controls">
+      <div class="sci-group" role="group" aria-label="Shape">
+        <button class="sci-btn" type="button" data-solid="tetra" aria-pressed="false">Tetrahedron</button>
+        <button class="sci-btn" type="button" data-solid="cube" aria-pressed="false">Cube</button>
+        <button class="sci-btn" type="button" data-solid="octa" aria-pressed="false">Octahedron</button>
+        <button class="sci-btn" type="button" data-solid="dodeca" aria-pressed="true">Dodecahedron</button>
+        <button class="sci-btn" type="button" data-solid="icosa" aria-pressed="false">Icosahedron</button>
+        <button class="sci-btn" type="button" data-solid="tess" aria-pressed="false">Tesseract (4D)</button>
+      </div>
+      <button class="sci-btn" type="button" data-faces aria-pressed="true">Faces on</button>
+      <button class="sci-btn" type="button" data-dual aria-pressed="false">Dual off</button>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">There are exactly five convex solids whose faces are identical regular polygons, known since ancient Greece. For every one of them, vertices − edges + faces = 2: Euler's formula. The tesseract is the cube's four-dimensional cousin. It turns through a fourth axis and we see its shadow in 3D, which is why the inner cube seems to turn inside out.</p>
+    <p class="sci-explain">Only five convex polyhedra can be built from identical regular polygons: the Platonic solids. Every one obeys Euler’s invariant V − E + F = 2, and pairing face centres reveals each solid’s geometric dual (cube ↔ octahedron, dodecahedron ↔ icosahedron, tetrahedron ↔ itself). The 4D tesseract rotates through the fourth spatial axis w before projecting down into 3D space.</p>
   </section>
 
   <section class="sci-world" id="biology" data-world="biology" style="--w:#FFB096" aria-labelledby="h-biology">
-    <header class="sci-head"><span class="sci-num">05 · Biology</span><h2 id="h-biology">The <em>Living</em> Universe</h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A turning DNA double helix with coloured base pairs"></canvas></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">05 · Biology</span><code class="sci-eq">A=T · G≡C · 3.4 nm/turn</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-biology">The <em>Living</em> Universe</h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A 3D DNA double helix with labelled nucleotide pairs, hydrogen bonds and an interactive replication fork"></canvas><span class="sci-hint">Drag to tilt · unzip to replicate</span></div>
     <div class="sci-controls">
-      <button class="sci-btn" type="button" data-unzip aria-pressed="false">Unzip (replication fork)</button>
+      <div class="sci-group" role="group" aria-label="DNA sequence motif">
+        <button class="sci-btn" type="button" data-seq="random" aria-pressed="true">Random DNA</button>
+        <button class="sci-btn" type="button" data-seq="tata" aria-pressed="false">TATA Box</button>
+        <button class="sci-btn" type="button" data-seq="ecori" aria-pressed="false">EcoRI Site</button>
+        <button class="sci-btn" type="button" data-seq="telomere" aria-pressed="false">Telomere</button>
+      </div>
+      <button class="sci-btn" type="button" data-unzip aria-pressed="false">Unzip fork</button>
+      <button class="sci-btn" type="button" data-synth aria-pressed="false">Synthesize copy</button>
     </div>
     <p class="sci-out sci-seq" data-out aria-live="off"></p>
-    <p class="sci-explain">DNA's two strands wind around each other about once every 10.5 base pairs, or 3.4 nm. A always pairs with T through two hydrogen bonds, and G with C through three, so each strand holds the full instructions for the other. Unzip it to watch the strands part as they do at a replication fork, where each becomes the template for a new partner.</p>
+    <p class="sci-explain">B-DNA winds one full helical turn every 10.5 base pairs (3.4 nm), creating wide major and narrow minor grooves along its sugar-phosphate backbones. Adenine pairs with thymine via two hydrogen bonds (A=T), while guanine pairs with cytosine via three (G≡C), raising the helix’s melting temperature Tₘ with GC content. Unzip the fork and toggle Synthesize copy to watch new complementary bases lock onto both template strands.</p>
   </section>
 
   <section class="sci-world" id="quantum" data-world="quantum" style="--w:#B794F4" aria-labelledby="h-quantum">
-    <header class="sci-head"><span class="sci-num">06 · Quantum</span><h2 id="h-quantum">Beyond <em>Reality</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="The double-slit experiment: particles pass two slits one at a time and build up bands on a screen"></canvas></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">06 · Quantum</span><code class="sci-eq">Δy = λL / d</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-quantum">Beyond <em>Reality</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="The double-slit experiment: particles pass two slits one at a time and build up interference bands and a histogram on a screen"></canvas><span class="sci-hint">Single particles build |ψ|²</span></div>
     <div class="sci-controls">
       <label class="sci-range">Wavelength <input type="range" min="400" max="700" value="550" data-lambda></label>
       <label class="sci-range">Slit gap <input type="range" min="10" max="50" value="25" data-sep></label>
@@ -141,58 +206,117 @@
       <button class="sci-btn" type="button" data-clearq>Clear screen</button>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">Particles leave the source one at a time, yet together they build bands, an interference pattern, as if each passed through both slits as a wave. The bands are spaced Δy = λL/d (here the screen is 1 m away). Switch on a detector to learn which slit each particle used, and the bands vanish. The ripples drawn here picture the probability wave; they are not literal water waves.</p>
+    <p class="sci-explain">Individual quanta leave the source one by one, yet their detections accumulate into bright and dark Fraunhofer interference bands spaced Δy = λL/d — with the live histogram bars matching the |ψ|² probability envelope. Switch on the which-slit detector to measure which path each particle took: coherence collapses and the interference fringes immediately vanish into a smooth two-slit sum.</p>
   </section>
 
   <section class="sci-world" id="astronomy" data-world="astronomy" style="--w:#FFD27A" aria-labelledby="h-astronomy">
-    <header class="sci-head"><span class="sci-num">07 · Astronomy &amp; Cosmology</span><h2 id="h-astronomy">Beyond the <em>Stars</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A glowing star whose colour follows its temperature, next to its light spectrum"></canvas></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">07 · Astronomy &amp; Cosmology</span><code class="sci-eq">λₘₐₓ = b / T</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-astronomy">Beyond the <em>Stars</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A glowing star whose colour follows its temperature, next to its Planck blackbody spectrum"></canvas><span class="sci-hint">Planck blackbody curve · Wien peak</span></div>
     <div class="sci-controls">
       <label class="sci-range">Surface temperature <input type="range" min="0" max="1000" value="400" data-temp></label>
-      <button class="sci-btn" type="button" data-star="3600" aria-pressed="false">Betelgeuse</button>
-      <button class="sci-btn" type="button" data-star="5772" aria-pressed="true">The Sun</button>
-      <button class="sci-btn" type="button" data-star="9940" aria-pressed="false">Sirius</button>
-      <button class="sci-btn" type="button" data-star="12100" aria-pressed="false">Rigel</button>
+      <div class="sci-group" role="group" aria-label="Reference stars">
+        <button class="sci-btn" type="button" data-star="3042" aria-pressed="false">Proxima (M)</button>
+        <button class="sci-btn" type="button" data-star="3600" aria-pressed="false">Betelgeuse (M)</button>
+        <button class="sci-btn" type="button" data-star="5772" aria-pressed="true">The Sun (G)</button>
+        <button class="sci-btn" type="button" data-star="9940" aria-pressed="false">Sirius (A)</button>
+        <button class="sci-btn" type="button" data-star="12100" aria-pressed="false">Rigel (B)</button>
+        <button class="sci-btn" type="button" data-star="30000" aria-pressed="false">Mintaka (O)</button>
+      </div>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">A star's colour is a thermometer. Every hot body glows with a spectrum set only by its temperature (Planck's law), and the peak of that glow moves to shorter waves as it heats up: λ = b/T, Wien's law. Cool stars like Betelgeuse glow orange-red, the Sun peaks in green-blue yet looks white, and hot stars like Rigel burn blue-white, putting most of their light into the ultraviolet. Astronomers sort stars into classes O, B, A, F, G, K and M by exactly this.</p>
+    <p class="sci-explain">A star’s colour is a direct thermometer. Every blackbody emits a continuous spectrum given by Planck’s law, peaking at λₘₐₓ = b/T (Wien’s displacement law) while total flux climbs with T⁴ (Stefan–Boltzmann). Cool red dwarfs glow in the infrared and red, G-type stars like our Sun peak right through the visible band, and hot O and B giants pour most of their radiation into the ultraviolet.</p>
   </section>
 
   <section class="sci-world" id="cs" data-world="cs" style="--w:#9AE6FF" aria-labelledby="h-cs">
-    <header class="sci-head"><span class="sci-num">08 · Computer Science &amp; AI</span><h2 id="h-cs">The Living <em>Digital</em> World</h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="Bars of different heights being sorted step by step by an algorithm"></canvas></div>
-    <div class="sci-controls" role="group" aria-label="Algorithm">
-      <button class="sci-btn" type="button" data-algo="bubble" aria-pressed="false">Bubble</button>
-      <button class="sci-btn" type="button" data-algo="insertion" aria-pressed="false">Insertion</button>
-      <button class="sci-btn" type="button" data-algo="merge" aria-pressed="false">Merge</button>
-      <button class="sci-btn" type="button" data-algo="quick" aria-pressed="true">Quicksort</button>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">08 · Computer Science &amp; AI</span><code class="sci-eq">O(n²) vs O(n log n)</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-cs">The Living <em>Digital</em> World</h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="Bars of different heights being sorted step by step by an algorithm"></canvas><span class="sci-hint">Highlighted bars mark active comparisons</span></div>
+    <div class="sci-controls">
+      <div class="sci-group" role="group" aria-label="Sorting algorithm">
+        <button class="sci-btn" type="button" data-algo="bubble" aria-pressed="false">Bubble</button>
+        <button class="sci-btn" type="button" data-algo="insertion" aria-pressed="false">Insertion</button>
+        <button class="sci-btn" type="button" data-algo="merge" aria-pressed="false">Merge</button>
+        <button class="sci-btn" type="button" data-algo="quick" aria-pressed="true">Quicksort</button>
+        <button class="sci-btn" type="button" data-algo="heap" aria-pressed="false">Heapsort</button>
+      </div>
+      <div class="sci-group" role="group" aria-label="Input order">
+        <button class="sci-btn" type="button" data-dist="random" aria-pressed="true">Random</button>
+        <button class="sci-btn" type="button" data-dist="nearly" aria-pressed="false">Nearly sorted</button>
+        <button class="sci-btn" type="button" data-dist="reversed" aria-pressed="false">Reversed</button>
+      </div>
       <button class="sci-btn" type="button" data-shuffle>Shuffle</button>
     </div>
     <p class="sci-out" data-out aria-live="off"></p>
-    <p class="sci-explain">Every algorithm is a recipe a computer follows exactly. Here four real recipes sort the same kind of shuffled list, and you can watch every comparison (the bright bars) as it happens. Bubble and insertion sort compare almost every pair, so their work grows with the square of the list, O(n²); merge sort and quicksort split the problem in halves and need only about n log n steps. For a million items, that is the difference between a trillion steps and twenty million.</p>
+    <p class="sci-explain">Algorithms trade structure for speed. Bubble and insertion sort scan neighbours in O(n²) worst-case comparisons—yet insertion sort races through nearly sorted arrays in O(n). Merge sort guarantees O(n log n) via divide-and-conquer, Heapsort achieves O(n log n) in-place using a binary heap, and Lomuto Quicksort reveals why pivot choice matters on already-reversed input.</p>
   </section>
 
   <section class="sci-world" id="earth" data-world="earth" style="--w:#7FD3A8" aria-labelledby="h-earth">
-    <header class="sci-head"><span class="sci-num">09 · Earth &amp; Environment</span><h2 id="h-earth">Our Climate in <em>One Equation</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="Earth taking in sunlight and giving off heat, with ice caps that grow or melt with temperature"></canvas></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">09 · Earth &amp; Environment</span><code class="sci-eq">T = [S(1−α) / 4εσ]^¼</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-earth">Our Climate in <em>One Equation</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="Earth taking in sunlight and giving off infrared heat, with polar ice caps that grow or melt with temperature"></canvas><span class="sci-hint">Sunlight in vs infrared out</span></div>
     <div class="sci-controls">
-      <label class="sci-range">Reflectivity (albedo) <input type="range" min="15" max="50" value="30" data-albedo></label>
-      <label class="sci-range">Greenhouse effect <input type="range" min="0" max="50" value="39" data-green></label>
+      <label class="sci-range">Albedo (α) <input type="range" min="10" max="65" value="30" data-albedo></label>
+      <label class="sci-range">Greenhouse <input type="range" min="0" max="50" value="39" data-green></label>
+      <button class="sci-btn" type="button" data-feedback aria-pressed="false">Ice feedback off</button>
+      <div class="sci-group" role="group" aria-label="Climate scenarios">
+        <button class="sci-btn" type="button" data-clim="modern">Modern</button>
+        <button class="sci-btn" type="button" data-clim="pre">Pre-industrial</button>
+        <button class="sci-btn" type="button" data-clim="hot">High CO₂</button>
+        <button class="sci-btn" type="button" data-clim="snowball">Snowball</button>
+        <button class="sci-btn" type="button" data-clim="bare">No air</button>
+      </div>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">Earth warms until the heat it gives off balances the sunlight it absorbs: T = [S(1 − α) / 4εσ]^¼. With no greenhouse effect the planet would average about −18 °C; greenhouse gases send part of the outgoing heat back down and lift it to about 15 °C. Brighter ice reflects more sunlight, which is why melting ice speeds warming. This one-number model leaves out oceans, clouds and feedbacks, but it gets Earth's temperature right from first principles.</p>
+    <p class="sci-explain">Planetary equilibrium temperature balances incoming solar energy S(1 − α)/4 against outgoing thermal radiation εσT⁴. With zero greenhouse effect Earth freezes at −18 °C; atmospheric absorption lowers effective emissivity ε and lifts the surface to +15 °C. Toggle Ice feedback on to link planetary reflectivity α directly to ice cover and watch warming amplify melting—or cooling tip toward a snowball Earth.</p>
   </section>
 
   <section class="sci-world" id="engineering" data-world="engineering" style="--w:#FFB37A" aria-labelledby="h-engineering">
-    <header class="sci-head"><span class="sci-num">10 · Engineering &amp; Technology</span><h2 id="h-engineering">The Physics of a <em>Smooth Ride</em></h2></header>
-    <div class="sci-stage"><canvas role="img" aria-label="A car body on a spring and damper bouncing over a bump, with a trace of its motion"></canvas></div>
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">10 · Engineering &amp; Technology</span><code class="sci-eq">m x″ + c x′ + k x = 0</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-engineering">The Physics of a <em>Smooth Ride</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A car body on a spring and damper bouncing over a road bump, with a displacement trace"></canvas><span class="sci-hint">Watch ζ control bounce vs stiffness</span></div>
     <div class="sci-controls">
-      <label class="sci-range">Spring stiffness <input type="range" min="5" max="60" value="20" data-stiff></label>
-      <label class="sci-range">Damping <input type="range" min="0" max="160" value="30" data-damp></label>
+      <label class="sci-range">Stiffness (k) <input type="range" min="5" max="60" value="20" data-stiff></label>
+      <label class="sci-range">Damping (c) <input type="range" min="0" max="160" value="30" data-damp></label>
+      <div class="sci-group" role="group" aria-label="Suspension tuning presets">
+        <button class="sci-btn" type="button" data-susp="luxury">Luxury</button>
+        <button class="sci-btn" type="button" data-susp="balanced">Balanced</button>
+        <button class="sci-btn" type="button" data-susp="critical">Critical ζ=1</button>
+        <button class="sci-btn" type="button" data-susp="track">Track</button>
+        <button class="sci-btn" type="button" data-susp="worn">Worn shock</button>
+      </div>
       <button class="sci-btn" type="button" data-bump>Hit a bump</button>
     </div>
     <p class="sci-out" data-out aria-live="polite"></p>
-    <p class="sci-explain">A car's suspension is a spring that stores the bump's energy and a damper that turns it into heat: m x″ + c x′ + k x = 0. One number, the damping ratio ζ, decides the ride. Below 1 the car bounces; above 1 it creeps back slowly and feels harsh; at exactly 1 (critical damping) it settles fastest without a single bounce. Engineers tune real cars a little below 1, trading a soft first bounce for comfort.</p>
+    <p class="sci-explain">A vehicle suspension is a second-order harmonic oscillator governed by the damping ratio ζ = c / 2√(km). Below ζ = 1 the body oscillates (underdamped); above 1 it feels rigid and sluggish (overdamped); at ζ = 1 (critical damping) it settles back to equilibrium in minimal time with zero overshoot. Real passenger cars target ζ ≈ 0.3–0.7 for comfort over sharp road bumps.</p>
+  </section>
+
+  <section class="sci-world" id="robotics" data-world="robotics" style="--w:#88E6D1" aria-labelledby="h-robotics">
+    <header class="sci-head">
+      <div class="sci-head-top"><span class="sci-num">11 · Robotics</span><code class="sci-eq">Δθ = Jᵀ(JJᵀ + λ²I)⁻¹ e</code><button class="sci-pause" type="button" data-pause aria-pressed="false">Pause</button></div>
+      <h2 id="h-robotics">The Geometry of <em>Reach</em></h2>
+    </header>
+    <div class="sci-stage"><canvas role="img" aria-label="A 3-joint articulated robotic arm solving inverse kinematics to reach a target while avoiding a tabletop obstacle"></canvas><span class="sci-hint">Drag target or obstacle</span></div>
+    <div class="sci-controls">
+      <div class="sci-group" role="group" aria-label="Robot controller mode">
+        <button class="sci-btn" type="button" data-robomode="track" aria-pressed="true">IK Track</button>
+        <button class="sci-btn" type="button" data-robomode="pick" aria-pressed="false">Pick &amp; Place</button>
+      </div>
+      <button class="sci-btn" type="button" data-obstacle aria-pressed="true">Obstacle on</button>
+      <button class="sci-btn" type="button" data-elbow>Flip elbow</button>
+      <button class="sci-btn" type="button" data-grip aria-pressed="false">Close gripper</button>
+      <label class="sci-range">Speed <input type="range" min="30" max="150" value="85" data-robospeed></label>
+    </div>
+    <p class="sci-out" data-out aria-live="polite"></p>
+    <p class="sci-explain">A 3-DOF robotic arm maps joint angles θ = (θ₁, θ₂, θ₃) to end-effector position via forward kinematics, and solves the inverse problem using the manipulator Jacobian J = ∂x/∂θ. Damped Least Squares, Δθ = Jᵀ(JJᵀ + λ²I)⁻¹ e, stays stable even near workspace boundaries, while an extra null-space term (I − J†J)∇H pushes the links away from the obstacle without disturbing the gripper’s target reach.</p>
   </section>
 
   <div class="dp-end">
@@ -206,7 +330,11 @@
   <a href="../index.html#beyond">Back to Beyond the Code</a>
 </nav>
 
-<script src="../js/shared.js"></script>
+<script src="../assets/vendor/gsap.min.js" defer></script>
+<script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="../assets/vendor/motion.min.js" defer></script>
+<script src="../js/motion-system.js" defer></script>
+<script src="../js/shared.js" defer></script>
 <script src="../js/science.js" defer></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 module.exports = [
   {
     id: 'overview', label: 'Razib at a glance', href: '#about',
-    keys: 'who overview summary introduce introduction tell about him profile রাজিব কে পরিচয় সম্পর্কে',
+    keys: 'who overview summary introduce introduction tell about him profile hi hello hey greet রাজিব কে পরিচয় সম্পর্কে হ্যালো',
     text: `Razib Miah is a full-stack engineer in Dhaka, Bangladesh, who also works in AI/ML and quantum machine learning (QML). He builds fast web products end to end, trains ML models, and explores how quantum computing can make machine learning smarter. He studies Computer Science and Engineering at Daffodil International University. His featured projects are DLAS, FieldShift 360, KormoPath, Kotha and ShasthoGrid. He was 2nd Runner-up at the Legal-Tech Hackathon 2026, a Top 20 finalist at the YUNet AIgnite Buildathon 2026, and a prize winner at Agent X.`
   },
   {
@@ -30,28 +30,33 @@ module.exports = [
   },
   {
     id: 'project-dlas', label: 'Project: DLAS', href: '#projects',
-    keys: 'dlas digital legal aid system voice agent law legal justice bangla voice project built প্রজেক্ট আইন আইনি সহায়তা',
+    keys: 'dlas digital legal aid system voice agent law legal justice bangla voice featured project built প্রজেক্ট আইন আইনি সহায়তা',
     text: `DLAS (Digital Legal Aid System) is a Bangla voice-first legal aid platform, a gov-tech project from 2026. A citizen calls a Bangla voice agent to report a legal problem and gets a case ID, then tracks the case online while legal aid officers, panel lawyers and mediators handle it in their own portals. It uses Next.js, TypeScript and Cloudflare Workers. It won 2nd Runner-up at the Legal-Tech Hackathon 2026. Live site: legal-voice-agent.adribmahmud.workers.dev; code: github.com/razibr246/Digital-Legal-Aid-System.`
   },
   {
     id: 'project-fieldshift', label: 'Project: FieldShift 360', href: '#projects',
-    keys: 'fieldshift field shift 360 crop rotation farming agriculture farmer nasa earth observation satellite space apps project প্রজেক্ট কৃষি ফসল',
+    keys: 'fieldshift field shift 360 crop rotation farming agriculture farmer nasa earth observation satellite space apps featured project প্রজেক্ট কৃষি ফসল',
     text: `FieldShift 360 is a crop-rotation decision tool for Bangladesh, built for the NASA Space Apps challenge in 2026. It combines 25 seasons of NASA Earth observations to compare soil health, water use, income and weather risk, with farmer and officer views in Bangla and English. Live site: fieldshift360.vercel.app; code: github.com/razibr246/fieldshift360.`
   },
   {
     id: 'project-kormopath', label: 'Project: KormoPath', href: '#projects',
-    keys: 'kormopath kormo path tools platform life work study money budget health farming safety bangla-first local-first aignite project প্রজেক্ট কর্মপথ',
+    keys: 'kormopath kormo path tools platform life work study money budget health farming safety bangla-first local-first aignite featured project প্রজেক্ট কর্মপথ',
     text: `KormoPath is a Bangla-first platform with 12 tools for the journey from study to work and everyday life: opportunities, contracts and payouts, household budgets, health, farming and safety. It needs no sign-up, keeps personal data on the device, and money calculations follow fixed rules with their sources shown. Razib pitched it at the YUNet AIgnite Buildathon 2026, where it made the Top 20. Live site: kormopath.vercel.app; code: github.com/razibr246/Kormopath.`
   },
   {
     id: 'project-kotha', label: 'Project: Kotha', href: '#projects',
-    keys: 'kotha support agent chatbot shop orders customer service bilingual grounded answers rag project প্রজেক্ট কথা',
+    keys: 'kotha support agent chatbot shop orders customer service bilingual grounded answers rag featured project প্রজেক্ট কথা',
     text: `Kotha is a bilingual shop support agent from 2026. It answers order questions in Bangla and English using help documents and order data, and shows the sources behind each answer. It uses Python and PostgreSQL. Code: github.com/razibr246/Kotha.`
   },
   {
     id: 'project-shasthogrid', label: 'Project: ShasthoGrid', href: '#projects',
-    keys: 'shasthogrid shastho grid health healthcare hospital clinical medical icu blood antibiotic who aware news2 ventilator or-tools project প্রজেক্ট স্বাস্থ্য হাসপাতাল',
-    text: `ShasthoGrid is a clinical decision-support platform for Bangladesh from 2026. It checks antibiotics against WHO AWaRe guidance, scores patients with NEWS2, and matches critical patients to a staffed ICU bed and compatible blood with Google OR-Tools CP-SAT, using race-proof bookings (PostgreSQL row locks and idempotency keys) so the last bed is never given twice. It works offline and in Bangla and English, and licensed clinicians always make the final decision. Live site: shasthogrid.vercel.app.`
+    keys: 'shasthogrid shastho grid health healthcare hospital clinical medical icu blood antibiotic who aware news2 ventilator or-tools featured project প্রজেক্ট স্বাস্থ্য হাসপাতাল',
+    text: `ShasthoGrid is a clinical decision-support platform for Bangladesh from 2026. It checks antibiotics against WHO AWaRe guidance, scores patients with NEWS2, and matches critical patients to a staffed ICU bed and compatible blood with Google OR-Tools CP-SAT, using race-proof bookings (PostgreSQL row locks and idempotency keys) so the last bed is never given twice. It works offline and in Bangla and English, and licensed clinicians always make the final decision. Live site: shasthogrid.vercel.app; code: github.com/razibr246/ShasthoGrid.`
+  },
+  {
+    id: 'project-concepts', label: 'Portfolio design concepts', href: '#projects',
+    keys: 'concepts design study ledgerline tracewell routebox bornomala dorpon shonkha qubit lens sample illustrative',
+    text: `Alongside the five featured live projects, the "Show More Projects" row displays seven clearly labelled portfolio design concepts with illustrative sample data (not live products): Ledgerline (offline bookkeeping), Tracewell (request flame-graph tracing), Routebox (courier dispatch), Bornomala (Bangla handwriting recognition UI), Dorpon (status and uptime monitor), Shonkha (numbers to Bangla words and taka), and Qubit Lens (quantum vs classical kernel comparison).`
   },
   {
     id: 'research', label: 'Research interests', href: '#research',
@@ -75,17 +80,17 @@ module.exports = [
   },
   {
     id: 'experience', label: 'Experience and learning journey', href: '#experience',
-    keys: 'experience journey career history learning since years background অভিজ্ঞতা',
+    keys: 'experience journey career history learning timeline since years background অভিজ্ঞতা',
     text: `Razib has been learning full-stack development since 2025 (React, Next.js and TypeScript on the frontend; Python FastAPI and Node.js on the backend), learning AI/ML and building projects since 2026, and exploring quantum computing and quantum machine learning since 2026.`
   },
   {
     id: 'clubs', label: 'Clubs and leadership', href: '#experience',
-    keys: 'club clubs society lab executive member leadership ar vr game development daffodil ai club volunteer ক্লাব',
+    keys: 'experience timeline club clubs society lab executive member leadership ar vr game development daffodil ai club volunteer ক্লাব',
     text: `At DIU's AR/VR & Game Development Lab (hybrid), Razib has been an Executive Member of the Research Wing since July 2026, after being a member from May 2025 to June 2026. He was an Executive Member of Daffodil AI Club from January to October 2026, selected for the executive body through the club's recruitment interview process.`
   },
   {
     id: 'education', label: 'Education', href: '#education',
-    keys: 'education study studies university degree bachelor bsc cse diu daffodil college student year শিক্ষা পড়াশোনা বিশ্ববিদ্যালয় ড্যাফোডিল',
+    keys: 'education study studies university degree bachelor bsc cse diu daffodil college student year experience timeline শিক্ষা পড়াশোনা বিশ্ববিদ্যালয় ড্যাফোডিল',
     text: `Razib is studying for a B.Sc. in Computer Science and Engineering at Daffodil International University (DIU) in Dhaka, from January 2025 to December 2028.`
   },
   {
@@ -95,8 +100,8 @@ module.exports = [
   },
   {
     id: 'creative-lab', label: 'Creative lab', href: '#beyond',
-    keys: 'creative lab experiments animation canvas heartbeat heart particles science universe simulations physics chemistry maths mathematics geometry biology quantum astronomy sorting climate engineering',
-    text: `The Creative lab holds Razib's experiments in code and motion, each on its own page and built with plain Canvas and JavaScript. Heartbeat is a 3D heart drawn by thousands of glowing particles that beats, reacts to the pointer, and bursts and rebuilds itself when tapped. The Infinite Science Universe has ten interactive worlds built on real formulas: gravity and Kepler's laws, hydrogen orbitals, the Mandelbrot set, Platonic solids and a 4D tesseract, DNA, the double-slit experiment, star colour from Planck's and Wien's laws, sorting algorithms, Earth's climate as an energy balance, and a car suspension as a damped spring.`
+    keys: 'creative lab experiments animation canvas heartbeat heart particles science universe simulations physics chemistry maths mathematics geometry biology quantum astronomy sorting climate engineering robotics inverse kinematics',
+    text: `The Creative lab holds Razib's experiments in code and motion, each on its own page and built with plain Canvas and JavaScript. Heartbeat is a 3D heart drawn by thousands of glowing particles that beats, reacts to the pointer, and bursts and rebuilds itself when tapped. The Infinite Science Universe has eleven interactive worlds built on real formulas: gravity and Kepler's laws, hydrogen orbitals, the Mandelbrot set, Platonic solids and a 4D tesseract, DNA replication, the double-slit experiment, star colour from Planck's and Wien's laws, sorting algorithms, Earth's climate as an energy balance, a car suspension as a damped spring, and 3-DOF robotics inverse kinematics with obstacle avoidance.`
   },
   {
     id: 'portfolio-site', label: 'About this portfolio', href: '#hero',

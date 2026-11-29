@@ -80,15 +80,25 @@
   checkBusy();
 
   /* ---------- the main buttons lean toward the pointer ---------- */
-  if (finePointer && motion()) $$('.btn-grad, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn').forEach(el => {
-    const pull = el.classList.contains('btn-grad') ? 0.2 : 0.28;
-    el.addEventListener('pointermove', e => {
-      const r = el.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      el.style.translate = (dx * pull).toFixed(1) + 'px ' + (dy * pull).toFixed(1) + 'px';
+  const rm = window.RMMotion;
+  const initMagneticControls = () => {
+    if (rm && rm.active && (rm.Motion || rm.gsap)) {
+      rm.bindMagnetic('.btn-grad, .btn-ghost, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn', el => (el.classList.contains('btn-grad') ? 6.5 : 8));
+      rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .dp-back, .pc-view, .pc-ico, .ach-btn, .mini-btn, .lb-btn, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
+      return;
+    }
+    if (finePointer && motion()) $$('.btn-grad, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn').forEach(el => {
+      const pull = el.classList.contains('btn-grad') ? 0.2 : 0.28;
+      el.addEventListener('pointermove', e => {
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        el.style.translate = (dx * pull).toFixed(1) + 'px ' + (dy * pull).toFixed(1) + 'px';
+      });
+      el.addEventListener('pointerleave', () => { el.style.translate = ''; });
     });
-    el.addEventListener('pointerleave', () => { el.style.translate = ''; });
-  });
+  };
+  initMagneticControls();
+  addEventListener('rm:motion-restore', initMagneticControls);
 
   /* ---------- "R" pointer: its tip is the exact click point; it shrinks to a dot over text ---------- */
   if (finePointer && motion()) {
@@ -177,7 +187,8 @@
 
   /* ---------- detail pages: parts rise in, in reading order, as they come into view ---------- */
   // The hero photo is left out: it is the element a page transition flies into, so it must be visible at once.
-  if (document.body.classList.contains('dp') && motion() && 'IntersectionObserver' in window) {
+  const detailGsapActive = rm && rm.initDetailMotion();
+  if (!detailGsapActive && document.body.classList.contains('dp') && motion() && 'IntersectionObserver' in window) {
     const groups = [
       ['.dp-crumbs, .dp-head > *', 70],
       ['.dp-text > *', 55],
@@ -238,6 +249,11 @@
       $('#lbCount').textContent = (at + 1) + ' / ' + shots.length;
       new Image().src = shots[(at + 1) % shots.length].dataset.full;
       if (dir && motion()) whenReady(() => {
+        if (rm && rm.active && rm.Motion) {
+          rm.Motion.animate(lbImg, { opacity: [0, 1], x: [dir * 46, 0], scale: [0.97, 1] }, rm.SPRINGS.ui);
+          rm.Motion.animate(lbCap, { opacity: [0, 1], y: [8, 0] }, { duration: 0.34, delay: 0.06, ease: [0.22, 1, 0.36, 1] });
+          return;
+        }
         lbImg.animate([{ opacity: 0, transform: 'translateX(' + dir * 48 + 'px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
         lbCap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 80, easing: 'ease-out', fill: 'backwards' });
       });
@@ -250,8 +266,13 @@
         if (!r0.width || !r1.width) return;
         const dx = (r0.left + r0.width / 2) - (r1.left + r1.width / 2);
         const dy = (r0.top + r0.height / 2) - (r1.top + r1.height / 2);
+        const s0 = Math.max(r0.width / r1.width, r0.height / r1.height);
+        if (rm && rm.active && rm.Motion) {
+          rm.Motion.animate(lbImg, { x: [dx, 0], y: [dy, 0], scale: [s0, 1], opacity: [0.35, 1] }, rm.SPRINGS.modal);
+          return;
+        }
         lbImg.animate([
-          { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + Math.max(r0.width / r1.width, r0.height / r1.height) + ')', opacity: .35 },
+          { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s0 + ')', opacity: .35 },
           { transform: 'none', opacity: 1 }
         ], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' });
       });
@@ -262,6 +283,17 @@
       if (!lb.open || closing) return;
       if (!motion()) { lb.close(); return; }
       closing = true;
+      if (rm && rm.active && rm.Motion) {
+        const a1 = rm.Motion.animate(lbImg, { scale: 0.94 }, { duration: 0.2, ease: 'easeIn' });
+        const a2 = rm.Motion.animate(lb, { opacity: 0 }, { duration: 0.21, ease: 'easeIn' });
+        Promise.allSettled([a1.finished, a2.finished]).then(() => {
+          lb.style.opacity = '';
+          lbImg.style.transform = '';
+          closing = false;
+          lb.close();
+        });
+        return;
+      }
       lbImg.animate([{ transform: 'none' }, { transform: 'scale(.94)' }], { duration: 220, easing: 'ease-in' });
       lb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in' }).onfinish = () => { closing = false; lb.close(); };
     };

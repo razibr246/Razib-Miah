@@ -199,6 +199,8 @@ test('Live transcription receives a single-use scoped token without returning a 
     assert.equal(posted.uses, 1);
     assert.equal(posted.liveConnectConstraints.config.responseModalities[0], 'TEXT');
     assert.equal(posted.liveConnectConstraints.config.inputAudioTranscription.languageCodes[0], 'en-GB');
+    assert.equal(posted.liveConnectConstraints.config.inputAudioTranscription.mode, 'SMART');
+    assert.ok(posted.liveConnectConstraints.config.inputAudioTranscription.customVocabulary.includes('ShasthoGrid'));
     assert.equal(JSON.stringify(body).includes('server-only-test-key'), false);
   } finally {
     global.fetch = oldFetch;
@@ -232,6 +234,131 @@ test('voice catalogue exposes only British English voice options from Gemini', a
     assert.equal(body.voices.length, 1);
     assert.equal(body.voices[0].id, 'voice_british_test');
     assert.equal(JSON.stringify(body).includes('voice-list-test-key'), false);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
+  }
+});
+
+test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling params and sanitizes actions', async () => {
+  const oldKey = process.env.GEMINI_API_KEY;
+  const oldModel = process.env.GEMINI_MODEL;
+  const oldFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'test-key';
+  delete process.env.GEMINI_MODEL;
+  let posted;
+  global.fetch = async (_url, options) => {
+    posted = JSON.parse(options.body);
+    return response(200, {
+      steps: [{
+        type: 'model_output',
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            answer: 'Razib built **ShasthoGrid** for clinical decision support.',
+            actions: [
+              { label: 'Browse projects', target: 'projects' },
+              { label: 'Unsafe', target: 'javascript:alert(1)' }
+            ],
+            followUps: ['Tell me about DLAS', 'What stack does it use?']
+          })
+        }]
+      }]
+    });
+  };
+  try {
+    const assistant = require('./assistant');
+    let body;
+    const res = {
+      status(code) { this.code = code; return this; },
+      setHeader() { return this; },
+      json(value) { body = value; return value; }
+    };
+    await assistant({
+      method: 'POST',
+      headers: { host: 'localhost', 'x-forwarded-for': 'test-gemini4-structured' },
+      socket: {},
+      body: { question: 'Tell me about ShasthoGrid' }
+    }, res);
+    assert.equal(res.code, 200);
+    assert.equal(posted.model, 'gemini-4-hydrogen');
+    assert.equal(posted.generation_config.thinking_level, 'low');
+    assert.equal('temperature' in posted.generation_config, false);
+    assert.equal('max_output_tokens' in posted.generation_config, false);
+    assert.equal(posted.response_format.mime_type, 'application/json');
+    assert.equal(body.answer, 'Razib built **ShasthoGrid** for clinical decision support.');
+    assert.deepEqual(body.actions, [{ label: 'Browse projects', target: 'projects' }]);
+    assert.deepEqual(body.followUps, ['Tell me about DLAS', 'What stack does it use?']);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
+    if (oldModel === undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL = oldModel;
+  }
+});
+
+test('stream answer extractor decodes JSON string deltas incrementally across escape boundaries', () => {
+  const { createAnswerStreamExtractor, parseStructuredAnswer } = require('./assistant');
+  const extractor = createAnswerStreamExtractor();
+  const chunks = [
+    '{"ans',
+    'wer": "Hello\\',
+    'n- **DLAS**: \\u09ac',
+    'াংলা \\"voice\\"", "actions": [{"label": "Browse", "target": "projects"}], "followUps": ["More?"]}'
+  ];
+  const emitted = chunks.map(c => extractor.push(c)).join('');
+  assert.equal(emitted, 'Hello\n- **DLAS**: বাংলা "voice"');
+  const parsed = parseStructuredAnswer(extractor.rawText());
+  assert.equal(parsed.answer, 'Hello\n- **DLAS**: বাংলা "voice"');
+  assert.deepEqual(parsed.actions, [{ label: 'Browse', target: 'projects' }]);
+  assert.deepEqual(parsed.followUps, ['More?']);
+});
+
+test('streaming chat endpoint emits SSE deltas and final structured metadata', async () => {
+  const oldKey = process.env.GEMINI_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'test-key';
+  const sseChunks = [
+    'data: {"event_type":"step.delta","delta":{"type":"text","text":"{\\"answer\\": \\"DLAS is a "}}\n\n',
+    'data: {"event_type":"step.delta","delta":{"type":"text","text":"Bangla voice agent.\\", \\"actions\\": [{\\"label\\": \\"See Projects\\", \\"target\\": \\"projects\\"}], \\"followUps\\": [\\"What tech does DLAS use?\\"]}"}}\n\n',
+    'data: {"event_type":"interaction.completed","interaction":{"steps":[{"type":"model_output","content":[{"type":"text","text":"{\\"answer\\": \\"DLAS is a Bangla voice agent.\\", \\"actions\\": [{\\"label\\": \\"See Projects\\", \\"target\\": \\"projects\\"}], \\"followUps\\": [\\"What tech does DLAS use?\\"]}"}]}]}}\n\n'
+  ];
+  global.fetch = async (_url, options) => {
+    const reqBody = JSON.parse(options.body);
+    assert.equal(reqBody.stream, true);
+    const stream = new ReadableStream({
+      start(controller) {
+        const enc = new TextEncoder();
+        for (const chunk of sseChunks) controller.enqueue(enc.encode(chunk));
+        controller.close();
+      }
+    });
+    return { ok: true, status: 200, body: stream };
+  };
+  try {
+    const assistant = require('./assistant');
+    const written = [];
+    let ended = false;
+    const headers = {};
+    const res = {
+      statusCode: 0,
+      setHeader(k, v) { headers[k.toLowerCase()] = v; return this; },
+      write(chunk) { written.push(chunk); },
+      end() { ended = true; }
+    };
+    await assistant({
+      method: 'POST',
+      headers: { host: 'localhost', 'x-forwarded-for': 'test-sse-stream' },
+      socket: {},
+      body: { question: 'Tell me about DLAS', stream: true }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(ended, true);
+    assert.match(headers['content-type'], /text\/event-stream/);
+    const output = written.join('');
+    assert.match(output, /event: delta/);
+    assert.match(output, /DLAS is a /);
+    assert.match(output, /event: done/);
+    assert.match(output, /What tech does DLAS use\?/);
   } finally {
     global.fetch = oldFetch;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;

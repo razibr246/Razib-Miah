@@ -32,7 +32,7 @@ function status() {
   };
 }
 
-async function request(payload, { kind = 'text', timeoutMs = 9000, deadline = Date.now() + 24_000, url = endpoint, method = 'POST' } = {}) {
+async function send(payload, { kind = 'text', timeoutMs = 9000, deadline = Date.now() + 24_000, url = endpoint, method = 'POST', stream = false } = {}) {
   const available = keys();
   if (!available.length) {
     const error = new Error('not_configured');
@@ -64,14 +64,21 @@ async function request(payload, { kind = 'text', timeoutMs = 9000, deadline = Da
     const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, remaining));
     stats.requests += 1;
     try {
+      const headers = {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key,
+        'Api-Revision': '2026-05-20',
+        ...(stream ? { Accept: 'text/event-stream' } : {})
+      };
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' },
+        headers,
         signal: controller.signal,
         ...(method === 'GET' ? {} : { body: JSON.stringify(payload) })
       });
       stats.lastLatencyMs = Date.now() - started;
       if (!response.ok) {
+        clearTimeout(timer);
         let detail = '';
         try { detail = (await response.text()).slice(0, 1200); } catch {}
         const failure = new Error('upstream_' + response.status);
@@ -82,13 +89,23 @@ async function request(payload, { kind = 'text', timeoutMs = 9000, deadline = Da
         await backoff();
         continue;
       }
+      if (stream) {
+        clearTimeout(timer);
+        circuits.delete(index);
+        stats.successes += 1;
+        stats.lastError = null;
+        stats.lastSuccessAt = new Date().toISOString();
+        return { response, keyIndex: index, latencyMs: stats.lastLatencyMs };
+      }
       const data = await response.json();
+      clearTimeout(timer);
       circuits.delete(index);
       stats.successes += 1;
       stats.lastError = null;
       stats.lastSuccessAt = new Date().toISOString();
       return { data, keyIndex: index, latencyMs: stats.lastLatencyMs };
     } catch (error) {
+      clearTimeout(timer);
       stats.lastLatencyMs = Date.now() - started;
       if (error.status && !isRetryable(error.status)) {
         stats.failures += 1;
@@ -99,8 +116,6 @@ async function request(payload, { kind = 'text', timeoutMs = 9000, deadline = Da
       circuits.set(index, { until: Date.now() + COOLDOWN_MS });
       lastError = error;
       await backoff();
-    } finally {
-      clearTimeout(timer);
     }
   }
   stats.failures += 1;
@@ -112,4 +127,12 @@ async function request(payload, { kind = 'text', timeoutMs = 9000, deadline = Da
   throw error;
 }
 
-module.exports = { request, status };
+function request(payload, options = {}) {
+  return send(payload, { ...options, stream: false });
+}
+
+function requestStream(payload, options = {}) {
+  return send(payload, { ...options, stream: true });
+}
+
+module.exports = { request, requestStream, status };

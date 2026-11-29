@@ -7,6 +7,7 @@
   const motion = () => mqMotion.matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const hasIO = 'IntersectionObserver' in window;
+  const rm = window.RMMotion;
   const EMAIL = 'razibmiah2003@gmail.com';
   const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 
@@ -16,8 +17,12 @@
   function toast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
+    if (rm) rm.animateToast(toastEl, true);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => {
+      if (rm) rm.animateToast(toastEl, false);
+      toastEl.classList.remove('show');
+    }, 2600);
   }
   function selectText(el) {
     if (!el) return;
@@ -55,9 +60,17 @@
     if (!a || getComputedStyle(ind).display === 'none') return;
     const pr = pill.getBoundingClientRect();
     const ar = a.getBoundingClientRect();
-    pill.style.setProperty('--ind-x', (ar.left - pr.left - pill.clientLeft) + 'px');
-    pill.style.setProperty('--ind-w', ar.width + 'px');
-    if (!pill.classList.contains('ind-on')) requestAnimationFrame(() => pill.classList.add('ind-on'));
+    const x = ar.left - pr.left - pill.clientLeft;
+    const w = ar.width;
+    const ready = pill.classList.contains('ind-on');
+    if (rm && rm.active && rm.Motion) {
+      rm.animateNavIndicator(ind, x, w, !pill.classList.contains('ind-off'), ready);
+      if (!ready) requestAnimationFrame(() => pill.classList.add('ind-on'));
+      return;
+    }
+    pill.style.setProperty('--ind-x', x + 'px');
+    pill.style.setProperty('--ind-w', w + 'px');
+    if (!ready) requestAnimationFrame(() => pill.classList.add('ind-on'));
   }
   function setActive(id) {
     if (id === activeId) return;
@@ -70,9 +83,12 @@
     const inPill = links.some(a => a.hash === '#' + id);
     pill.classList.toggle('ind-off', !inPill);
     if (hireBtn) hireBtn.classList.toggle('is-current', id === 'contact');
-    if (!inPill) return;
+    if (!inPill) {
+      if (rm && rm.active && rm.Motion) rm.animateNavIndicator(ind, 0, 0, false, false);
+      return;
+    }
     moveInd();
-    if (motion() && pill.classList.contains('ind-on')) {
+    if (!(rm && rm.active && rm.Motion) && motion() && pill.classList.contains('ind-on')) {
       ind.classList.remove('moving');
       void ind.offsetWidth;
       ind.classList.add('moving');
@@ -90,6 +106,7 @@
     nav.classList.toggle('open', open);
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (rm && innerWidth <= 1024) rm.animateMobileMenu(pill, open, '#navLinks a');
   }
   menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
   links.forEach(a => a.addEventListener('click', () => setMenu(false)));
@@ -121,8 +138,10 @@
   typeLoop($('#typed'), ['Turning Ideas into Fast Software', 'Building Smart AI Systems', 'Exploring Quantum Machine Learning', 'Where Code Meets Qubits', 'Welcome to My Portfolio'], { type: 95, erase: 55, pause: 1800, start: 700 });
   typeLoop($('#roleTyped'), ['Full-Stack Engineer', 'AI/ML Engineer', 'Problem Solver'], { type: 100, erase: 55, pause: 2600, start: 2600 });
 
-  /* ---------- section titles rise word by word ---------- */
-  if (motion() && hasIO) {
+  /* ---------- section titles rise word by word + scroll reveals ---------- */
+  // Defer word-splitting and scroll reveals to RMMotion (GSAP + ScrollTrigger) when active;
+  // fall back to CSS reveal classes + IntersectionObserver otherwise.
+  if (!(rm && rm.active && rm.gsap) && motion() && hasIO) {
     const wrapWord = node => {
       const m = document.createElement('span');
       m.className = 'wm';
@@ -144,10 +163,6 @@
       h.classList.add('words');
       h.querySelectorAll('.w').forEach((w, i) => w.style.setProperty('--wi', i));
     });
-  }
-
-  /* ---------- scroll reveal ---------- */
-  if (motion() && hasIO) {
     root.classList.add('reveal-on');
     const io = new IntersectionObserver(entries => {
       entries.forEach(en => {
@@ -240,10 +255,11 @@
   if (moreProjects && conceptRow) {
     moreProjects.addEventListener('click', () => {
       const opening = conceptRow.hidden;
-      conceptRow.hidden = !opening;
       moreProjects.setAttribute('aria-expanded', String(opening));
       $('.lbl', moreProjects).textContent = opening ? 'Show Fewer Projects' : 'Show More Projects';
       if (opening) conceptRow.classList.add('in');
+      if (rm && rm.active && rm.gsap) rm.flipRevealPanel(conceptRow, opening);
+      else conceptRow.hidden = !opening;
     });
   }
 
@@ -515,7 +531,7 @@
     }, { rootMargin: '400px 0px' }).observe(bloch);
   }
 
-  /* ---------- 3D tilt ---------- */
+  /* ---------- 3D tilt + spotlight ---------- */
   function tilt(el, max, scale) {
     el.addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
@@ -526,35 +542,50 @@
     });
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
   }
-  if (finePointer && motion()) {
-    $$('.tl-block').forEach(b => tilt(b, 5, 1.02));
-    $$('.q-visual').forEach(b => tilt(b, 2, 1.008));
-  }
+  const initTiltAndGlow = () => {
+    if (rm && rm.active && rm.gsap && finePointer) {
+      rm.bindCardTilt('#projects', '.proj-card', {
+        maxDeg: 3.2,
+        guard: () => !$('#projRow1')?.classList.contains('dragging') && !$('#projRow2')?.classList.contains('dragging')
+      });
+      rm.bindCardTilt('#about', '.q-visual', { maxDeg: 3.6 });
+      rm.bindCardTilt('#about', '.code', { spotlightOnly: true });
+      rm.bindCardTilt('#research', '.rs-card', { maxDeg: 4 });
+      rm.bindCardTilt('#achievements', '.ach', { maxDeg: 1.8 });
+      rm.bindCardTilt('#experience', '.tl-block', { maxDeg: 3.8 });
+      rm.bindCardTilt('#education', '.edu', { maxDeg: 2.5 });
+      rm.bindCardTilt('#beyond', '.bx-card, a.bx-work', { maxDeg: 2.8 });
+      rm.bindCardTilt('#contact', '.c-row, .form', { spotlightOnly: true });
+      return;
+    }
+    if (finePointer && motion()) {
+      $$('.tl-block').forEach(b => tilt(b, 5, 1.02));
+      $$('.q-visual').forEach(b => tilt(b, 2, 1.008));
+    }
+    if (finePointer) $$('.proj-card, .rs-card, .tl-item, .edu, .c-row, .form').forEach(card => card.addEventListener('pointermove', e => {
+      const host = card.classList.contains('tl-item') ? card.querySelector('.tl-block') : card;
+      if (!host) return;
+      const r = host.getBoundingClientRect();
+      host.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      host.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }));
+    $$('.ach').forEach(card => card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }));
+  };
+  initTiltAndGlow();
 
   /* ---------- show / hide details ---------- */
   $$('[data-toggle]').forEach(btn => btn.addEventListener('click', () => {
     const el = document.getElementById(btn.dataset.toggle);
     const open = el.hidden;
-    el.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
     const lbl = btn.querySelector('.lbl');
     if (lbl) lbl.textContent = open ? btn.dataset.less : btn.dataset.more;
-  }));
-
-  /* ---------- a soft light follows the pointer across cards ---------- */
-  if (finePointer) $$('.proj-card, .rs-card, .tl-item, .edu, .c-row, .form').forEach(card => card.addEventListener('pointermove', e => {
-    const host = card.classList.contains('tl-item') ? card.querySelector('.tl-block') : card;
-    if (!host) return;
-    const r = host.getBoundingClientRect();
-    host.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    host.style.setProperty('--my', (e.clientY - r.top) + 'px');
-  }));
-
-  /* ---------- achievements ---------- */
-  $$('.ach').forEach(card => card.addEventListener('pointermove', e => {
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    if (rm && rm.active && rm.gsap) rm.flipRevealPanel(el, open);
+    else el.hidden = !open;
   }));
 
   /* ---------- education: degree progress from the study dates ---------- */
@@ -675,6 +706,11 @@
       fill('blog', posts);
       const live = $('[data-live]', bxGrid);
       if (live) live.hidden = !(feed && feed.configured && feed.posts && feed.posts.length);
+      if (rm && rm.active && rm.Motion) {
+        const added = $$('.bx-item, .bx-photo', bxGrid);
+        if (added.length) rm.Motion.animate(added, { opacity: [0, 1], y: [8, 0] }, { duration: 0.34, delay: rm.Motion.stagger(0.03), ease: [0.22, 1, 0.36, 1] });
+      }
+      if (rm) rm.refreshScroll();
     });
     // load once the section is near, not with the first paint
     if (hasIO) {
@@ -704,12 +740,24 @@
     if (fields[k].value.trim() || fields[k].getAttribute('aria-invalid') === 'true') check(k);
   }));
   let composed = '';
+  let readyLottie = null;
   function showReady(d) {
     composed = 'Hi Razib,\n\n' + d.message + '\n\n' + d.name + '\n' + d.email;
     $('#readyText').textContent = composed;
     $('#mailLink').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Hello from ' + d.name) + '&body=' + encodeURIComponent(composed);
     const r = $('#ready');
-    r.hidden = false;
+    const playBadge = () => {
+      const box = $('#readyLottie');
+      if (!box || !rm || !rm.lottie) return;
+      if (!readyLottie) readyLottie = rm.mountLottie(box, 'assets/lottie/check-burst.json', { loop: false, autoplay: false });
+      if (readyLottie) readyLottie.playOnce();
+    };
+    if (rm && rm.active && rm.gsap && r.hidden) {
+      rm.flipRevealPanel(r, true, playBadge);
+    } else {
+      r.hidden = false;
+      playBadge();
+    }
     r.scrollIntoView({ block: 'nearest', behavior: motion() ? 'smooth' : 'auto' });
   }
   form.addEventListener('submit', async e => {
@@ -772,30 +820,114 @@
   const log = $('#botLog');
   const bInput = $('#botInput');
   const A = {
-    intro: { t: "Hi — I’m Qubiq, Razib’s portfolio guide. Ask me about his projects, research, skills, or experience.", a: [] },
-    who: { t: 'Razib Miah is a passionate full-stack engineer in Dhaka who also works in AI/ML and quantum machine learning (QML). He builds fast web products end to end, trains ML models, and is exploring how quantum computing can improve machine learning.', a: [['Read about him', 'about']] },
-    skills: { t: 'Languages: TypeScript, Python, Go, C# and Rust. Web: React, Next.js and Node.js with PostgreSQL. Backend in Python: FastAPI, Django, Flask, Pydantic, SQLAlchemy and Celery. AI/ML: Python, PyTorch, TensorFlow, scikit-learn and Hugging Face. Quantum: Qiskit and PennyLane for quantum circuits and hybrid quantum-classical models.', a: [['See all skills', 'skills']] },
-    quantum: { t: 'Razib loves quantum computing. He is exploring quantum machine learning: quantum circuits, variational algorithms and hybrid quantum-classical models. The About section shows a Bell-state circuit, the "hello world" of entanglement.', a: [['Show me', 'about'], ['Quantum skills', 'skills']] },
-    projects: { t: 'Featured work includes DLAS, a Bangla voice-first legal aid platform; FieldShift 360, a crop-rotation tool using NASA Earth observations; KormoPath, a Bangla-first set of 12 tools for study, work, income, household life, health, farming and safety; Kotha, a bilingual shop support agent; and ShasthoGrid, a clinical decision-support platform that checks antibiotics against WHO AWaRe guidance and matches critical patients to ICU beds and compatible blood.', a: [['Browse projects', 'projects']] },
-    experience: { t: 'He is learning full-stack development (since 2025), learning AI/ML and building projects (since 2026), and exploring quantum computing and quantum machine learning (since 2026). He is an Executive Member of the Research Wing at the DIU AR/VR & Game Development Lab and was an Executive Member of Daffodil AI Club (Jan – Oct 2026). He is studying for a B.Sc. in Computer Science and Engineering at Daffodil International University (DIU), Jan 2025 – Dec 2028.', a: [['See the timeline', 'experience'], ['See education', 'education']] },
-    wins: { t: 'Top 20 finalist at the YUNet AIgnite Buildathon 2026 (Ostad presents, 425 participants), pitching KormoPath at the Grand Finale; 2nd Runner-up at the Legal-Tech Hackathon 2026 (UNDP Bangladesh, Top 10 of 194 teams) with Team Law Debuggers, and a prize winner at Agent X, the NetCom Learning × Microsoft AI prompting competition (30th of the Top 50 among 50,000+ participants).', a: [['See achievements', 'achievements']] },
-    research: { t: "Razib's research interests are quantum machine learning (variational circuits, quantum kernels and hybrid quantum-classical models), applied AI for Bangladesh such as the DLAS voice agent, and AR/VR, where he is an Executive Member of the Research Wing at DIU's AR/VR & Game Development Lab. He's open to research collaborations.", a: [['See his research', 'research'], ['Contact him', 'contact']] },
-    hire: { t: "He's open to full-time roles and freelance projects. Email " + EMAIL + ' or use the contact form. He usually replies within a day.', a: [['Open contact form', 'contact'], ['Copy email', 'copy']] },
-    beyond: { t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs. The Beyond the Code section collects them, with his blog posts appearing there automatically. Its Creative lab holds his experiments in code and motion, including Heartbeat, a 3D heart drawn by thousands of glowing particles, and The Infinite Science Universe: ten interactive simulations covering physics, chemistry, maths, geometry, biology, quantum, astronomy, computer science, Earth’s climate and engineering, built on the real formulas.', a: [['Show me', 'beyond']] },
-    where: { t: "He's based in Dhaka, Bangladesh (UTC+6) and works remotely with teams in other time zones.", a: [['Contact him', 'contact']] },
-    fallback: { t: 'I only know what is on this page. Try one of the topics below, or email Razib at ' + EMAIL + '.', a: [['Copy email', 'copy']] }
+    intro: {
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nPick a topic below or ask your own question about his **projects**, **AI/ML & quantum research**, **awards**, or **availability**.",
+      a: [],
+      f: []
+    },
+    who: {
+      t: 'Razib Miah is a **full-stack engineer** based in Dhaka, Bangladesh, also working in **AI/ML** and **quantum machine learning (QML)**.\n- **What he builds**: fast web products end to end, ML models, and bilingual tools for Bangladesh.\n- **Education**: B.Sc. in Computer Science and Engineering at Daffodil International University (Jan 2025 – Dec 2028).\n- **Highlights**: 2 national prizes, Top 10 of 194 teams at Legal-Tech Hackathon 2026, Top 20 at YUNet AIgnite 2026, and 30th of 50,000+ in Agent X.',
+      a: [['Read about him', 'about'], ['Browse projects', 'projects']],
+      f: ['What are his featured projects?', 'Which hackathons has he won?', 'Is he available to hire?']
+    },
+    skills: {
+      t: 'Razib works across full-stack engineering, AI/ML, and quantum machine learning:\n- **Languages**: TypeScript, Python, Go, C#, and Rust.\n- **Frontend & Backend**: React, Next.js, Tailwind CSS, FastAPI, Django, Flask, Node.js, Fastify, gRPC, and PostgreSQL.\n- **Data & Infra**: PostGIS, Docker, Kubernetes, AWS, Terraform, and CI/CD.\n- **AI/ML & Quantum**: PyTorch, TensorFlow, scikit-learn, Hugging Face, pgvector, Qiskit, PennyLane, and Cirq.',
+      a: [['See all skills', 'skills']],
+      f: ['Tell me about his quantum ML work', 'Which projects use AI or Python?']
+    },
+    quantum: {
+      t: 'Razib is exploring **quantum machine learning (QML)** — variational quantum circuits, quantum kernels, and hybrid quantum-classical models with **Qiskit**, **PennyLane**, **Cirq**, and **PyTorch**.\nThe About section features a live **Bell-state circuit**, and the Quantum ML skills card runs a turning **Bloch sphere** compiled from Rust to WebAssembly.',
+      a: [['See the Bell circuit', 'about'], ['Quantum skills', 'skills']],
+      f: ['What are his research interests?', 'How was this portfolio built?']
+    },
+    projects: {
+      t: 'Razib’s five **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me more about ShasthoGrid', 'How does DLAS work?', 'Tell me about KormoPath']
+    },
+    dlas: {
+      t: '**DLAS (Digital Legal Aid System)** is a Bangla voice-first gov-tech platform from 2026.\n- **How it works**: citizens call a Bangla voice agent to report a legal problem and receive a case ID, then track progress online while legal aid officers, panel lawyers, and mediators handle it in dedicated portals.\n- **Stack & recognition**: built with `Next.js`, `TypeScript`, and `Cloudflare Workers`; won **2nd Runner-up** (Top 10 of 194 teams) at the Legal-Tech Hackathon 2026.',
+      a: [['Browse projects', 'projects'], ['See hackathon details', 'achievements']],
+      f: ['Who was Team Law Debuggers?', 'Tell me about ShasthoGrid']
+    },
+    fieldshift: {
+      t: '**FieldShift 360** is a bilingual (Bangla + English) crop-rotation decision tool for Bangladesh, built for the **NASA Space Apps** challenge in 2026.\nIt combines **25 seasons of NASA Earth observations** to compare soil health, water use, income, and weather risk with dedicated farmer and officer views.',
+      a: [['Browse projects', 'projects']],
+      f: ['What other projects has he built?', 'What are his AI/ML skills?']
+    },
+    kormopath: {
+      t: '**KormoPath** is a Bangla-first, local-first platform packing **12 everyday tools** covering study-to-work opportunities, contracts and payouts, household budgets, health, farming, and safety.\nIt requires no sign-up, keeps personal data on the device, and shows transparent calculation sources. Razib pitched it at the **YUNet AIgnite Buildathon 2026**, making the **Top 20** out of 425 participants.',
+      a: [['Browse projects', 'projects'], ['See AIgnite details', 'achievements']],
+      f: ['Tell me about the AIgnite Buildathon', 'What is Kotha?']
+    },
+    kotha: {
+      t: '**Kotha** is a bilingual shop support agent from 2026 built with `Python` and `PostgreSQL`.\nIt answers customer order questions in **Bangla and English** using help documents and live order data, displaying the exact sources behind each reply.',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me about DLAS', 'What backend tools does he use?']
+    },
+    shasthogrid: {
+      t: '**ShasthoGrid** is an offline-first clinical decision-support platform for Bangladesh (2026), available in Bangla and English.\n- **Clinical checks**: verifies antibiotics against **WHO AWaRe** guidance and scores patient risk with **NEWS2**.\n- **Resource matching**: pairs critical patients with staffed ICU beds and compatible blood using **Google OR-Tools CP-SAT**, using PostgreSQL row locks and idempotency keys so the last bed is never double-booked.',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me about his other projects', 'What are his backend skills?']
+    },
+    experience: {
+      t: 'Razib’s timeline combines hands-on engineering with university leadership:\n- **Full-stack development** (2025 – Present): `React`, `Next.js`, `TypeScript`, `FastAPI`, `Node.js`, and `PostgreSQL`.\n- **AI/ML & Projects** (2026 – Present): ML/DL with Python and applied platforms like DLAS.\n- **Quantum Computing & QML** (2026 – Present): circuits, variational algorithms, `Qiskit`, and `PennyLane`.\n- **Clubs (DIU)**: Executive Member, Research Wing at the **AR/VR & Game Development Lab** (Jul 2026 – Present; member May 2025 – Jun 2026) and Executive Member at **Daffodil AI Club** (Jan – Oct 2026).\n- **Education**: B.Sc. in CSE at **Daffodil International University** (Jan 2025 – Dec 2028).',
+      a: [['See the timeline', 'experience'], ['See education', 'education']],
+      f: ['What are his research interests?', 'Which hackathons has he won?']
+    },
+    wins: {
+      t: 'Razib’s national competition achievements:\n- **Top 20 Finalist — YUNet AIgnite Buildathon 2026** (Nov 2026): selected from 425 participants; pitched **KormoPath** at Presidency University, Dhaka (Certificate of Excellence).\n- **2nd Runner-up — Legal-Tech Hackathon 2026** (Sep 2026): Top 10 of 194 teams with **Team Law Debuggers** and **DLAS** (UNDP Bangladesh & EU; BDT 15,000 prize).\n- **30th Nationwide — Agent X** (Nov 2025): Top 50 prize winner out of 50,000+ participants from 47+ universities (NetCom Learning × Microsoft).',
+      a: [['See achievements', 'achievements']],
+      f: ['Tell me about DLAS', 'Tell me about KormoPath']
+    },
+    research: {
+      t: 'Razib’s research spans three connected areas:\n- **Quantum Machine Learning**: variational quantum circuits, quantum kernels, and hybrid quantum-classical models.\n- **Applied AI for Bangladesh**: voice AI and grounded public-service tools like **DLAS**.\n- **AR/VR Research**: Executive Member of the Research Wing at DIU’s **AR/VR & Game Development Lab**.\nHe is open to research collaborations.',
+      a: [['See his research', 'research'], ['Contact him', 'contact']],
+      f: ['See the Bell-state circuit', 'How can I collaborate with him?']
+    },
+    hire: {
+      t: 'Razib is open to **full-time roles**, **freelance projects**, and **research collaborations**.\n- **Location**: Dhaka, Bangladesh (`UTC+6`), working remotely across time zones.\n- **Direct email**: `' + EMAIL + '` — usually replies within a day.',
+      a: [['Open contact form', 'contact'], ['Copy email', 'copy']],
+      f: ['What is his tech stack?', 'Tell me about his featured projects']
+    },
+    beyond: {
+      t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs — collected in **Beyond the Code** alongside his auto-synced blog.\nIts **Creative lab** features interactive Canvas experiments:\n- **Heartbeat**: a 3D glowing particle heart that beats, reacts to touch, and bursts and rebuilds.\n- **The Infinite Science Universe**: eleven interactive simulations built on real formulas across physics, chemistry, maths, geometry, biology, quantum, astronomy, CS, Earth’s climate, engineering, and robotics.',
+      a: [['Explore Beyond the Code', 'beyond']],
+      f: ['Tell me about his quantum work', 'What are his featured projects?']
+    },
+    where: {
+      t: 'Razib is based in **Dhaka, Bangladesh (`UTC+6`)** and collaborates remotely with teams in other time zones.',
+      a: [['Contact him', 'contact']],
+      f: ['Is he open to freelance or full-time roles?']
+    },
+    qubiq: {
+      t: 'This portfolio is a static HTML, CSS, and JavaScript site on Vercel, featuring a Rust → WebAssembly **Bloch sphere** on the Quantum ML card.\n**Qubiq** answers using grounded portfolio excerpts via Gemini 4 (with live British English voice input and speech synthesis when enabled) and falls back seamlessly to this built-in guide.',
+      a: [['See Quantum ML card', 'skills']],
+      f: ['What are his featured projects?', 'What are his skills?']
+    },
+    fallback: {
+      t: 'I couldn’t find that specific detail in Razib’s portfolio. Try asking about his **featured projects**, **skills**, **research**, **awards**, or **contact details**, or send him a note directly.',
+      a: [['Browse projects', 'projects'], ['Open contact form', 'contact'], ['Copy email', 'copy']],
+      f: ['What are his featured projects?', 'What is his tech stack?', 'How can I contact him?']
+    }
   };
   const ROUTES = [
-    ['hire', /hire|hiring|contact|email|mail|reach|available|availab|freelance|job|rate|price|cost|\bcv\b|resume|résumé/],
-    ['wins', /achiev|award|\bwin|\bwon|hackathon|buildathon|aignite|yunet|ostad|finalist|certif|icpc|prize|runner|undp|debugger|agent ?x|netcom|prompt/],
-    ['beyond', /hobb|poem|poet|story|stories|book|reading|photo|blog|heart|beyond|free time|outside (of )?(work|code)|science universe|simulation|mandelbrot|double.?slit|orbital/],
-    ['research', /research|paper|publication|journal|thesis|collaborat|research wing|\blab\b/],
-    ['experience', /experience|career|learning|journey|company|history|worked|years|education|degree|university|study|studied|club|ar ?\/?vr|research wing/],
-    ['projects', /project|built|build|portfolio|\bapp|github|open.?source|dlas|legal.?aid|fieldshift|kormopath|kotha|shastho|icu|antibiotic|health/],
-    ['quantum', /quantum|qml|qubit|qiskit|pennylane|circuit|entangle|superposition/],
-    ['skills', /skill|stack|tech|language|framework|tool|react|golang|\bgo\b|c#|c sharp|csharp|\.net|rust|typescript|python|fastapi|django|flask|backend|node|postgres|aws|docker|\bai\b|\bml\b|machine learning|pytorch|tensorflow|llm/],
+    ['dlas', /\bdlas\b|digital legal aid|legal.?aid|law debuggers|voice.?agent|16699|আইন/],
+    ['shasthogrid', /shastho|icu|antibiotic|aware|news2|or-tools|clinical|স্বাস্থ্য|হাসপাতাল/],
+    ['kormopath', /kormopath|kormo ?path|12 tools|trust engine|কর্মপথ/],
+    ['fieldshift', /fieldshift|field ?shift|crop|nasa|space apps|agriculture|কৃষি|ফসল/],
+    ['kotha', /\bkotha\b|shop support|order #|কথা/],
+    ['hire', /hire|hiring|contact|email|mail|reach|available|availab|freelance|job|rate|price|cost|\bcv\b|resume|résumé|যোগাযোগ|চাকরি|ইমেইল/],
+    ['wins', /achiev|award|\bwin|\bwon|hackathon|buildathon|aignite|yunet|ostad|finalist|certif|icpc|prize|runner|undp|agent ?x|netcom|prompt|অর্জন|পুরস্কার|হ্যাকাথন/],
+    ['beyond', /hobb|poem|poet|story|stories|book|reading|photo|blog|heart|beyond|free time|outside (of )?(work|code)|creative lab|science universe|simulation|mandelbrot|double.?slit|orbital|robotics|inverse kinematics|শখ|গল্প|কবিতা/],
+    ['research', /research|paper|publication|journal|thesis|collaborat|research wing|\blab\b|গবেষণা/],
+    ['experience', /experience|career|learning|journey|timeline|company|history|worked|years|education|degree|university|diu|daffodil|study|studied|club|ar ?\/?vr|অভিজ্ঞতা|পড়াশোনা|বিশ্ববিদ্যালয়/],
+    ['projects', /project|built|build|portfolio|\bapp|github|open.?source|featured|প্রজেক্ট/],
+    ['quantum', /quantum|qml|qubit|qiskit|pennylane|cirq|circuit|entangle|superposition|bloch|কোয়ান্টাম/],
+    ['skills', /skill|stack|tech|language|framework|tool|react|golang|\bgo\b|c#|c sharp|csharp|\.net|rust|typescript|python|fastapi|django|flask|backend|node|postgres|aws|docker|\bai\b|\bml\b|machine learning|pytorch|tensorflow|llm|দক্ষতা/],
     ['where', /where|location|based|time ?zone|dhaka|bangladesh|remote/],
-    ['who', /who|about|yourself|razib|intro|tell me/]
+    ['qubiq', /qubiq|website|site made|how.*built|wasm|webassembly/],
+    ['who', /who|about|yourself|razib|intro|tell me|hello|\bhi\b|\bhey\b|রাজিব|পরিচয়/]
   ];
   const route = q => {
     const s = q.toLowerCase();
@@ -809,34 +941,134 @@
     if (matchMedia('(max-width: 600px)').matches) closeBot(false);
     goTo(target);
   }
-  function addMsg(who, text, actions, sources) {
-    const m = document.createElement('div');
-    m.className = 'msg ' + who;
-    const p = document.createElement('p');
-    p.textContent = text;
-    m.appendChild(p);
-    if (actions && actions.length) {
+  function speechText(text) {
+    return String(text || '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^\s*[-•*]\s+/gm, '')
+      .replace(/\s*\n+\s*/g, '. ')
+      .replace(/\.\s*\./g, '.')
+      .trim();
+  }
+  function appendInlineNodes(parent, line) {
+    const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s),]+|(?:github\.com|[\w.-]+\.(?:vercel\.app|workers\.dev))\/?[^\s),]*)/g;
+    let last = 0;
+    let match;
+    while ((match = tokenRe.exec(line)) !== null) {
+      if (match.index > last) parent.appendChild(document.createTextNode(line.slice(last, match.index)));
+      const tok = match[0];
+      if (tok.startsWith('**') && tok.endsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.textContent = tok.slice(2, -2);
+        parent.appendChild(strong);
+      } else if (tok.startsWith('`') && tok.endsWith('`')) {
+        const code = document.createElement('code');
+        code.textContent = tok.slice(1, -1);
+        parent.appendChild(code);
+      } else {
+        const cleanUrl = tok.replace(/[.;:!?]+$/, '');
+        const trailing = tok.slice(cleanUrl.length);
+        const href = /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}`;
+        try {
+          const parsed = new URL(href);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            const link = document.createElement('a');
+            link.href = parsed.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = cleanUrl;
+            parent.appendChild(link);
+          } else {
+            parent.appendChild(document.createTextNode(cleanUrl));
+          }
+        } catch {
+          parent.appendChild(document.createTextNode(cleanUrl));
+        }
+        if (trailing) parent.appendChild(document.createTextNode(trailing));
+      }
+      last = match.index + tok.length;
+    }
+    if (last < line.length) parent.appendChild(document.createTextNode(line.slice(last)));
+  }
+  function renderRichBody(container, text) {
+    container.replaceChildren();
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    let paraLines = [];
+    let listItems = [];
+    const flushPara = () => {
+      if (!paraLines.length) return;
+      const p = document.createElement('p');
+      paraLines.forEach((line, idx) => {
+        if (idx > 0) p.appendChild(document.createElement('br'));
+        appendInlineNodes(p, line);
+      });
+      container.appendChild(p);
+      paraLines = [];
+    };
+    const flushList = () => {
+      if (!listItems.length) return;
+      const ul = document.createElement('ul');
+      ul.className = 'msg-list';
+      listItems.forEach(item => {
+        const li = document.createElement('li');
+        appendInlineNodes(li, item);
+        ul.appendChild(li);
+      });
+      container.appendChild(ul);
+      listItems = [];
+    };
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      const bulletMatch = trimmed.match(/^[-•*]\s+(.+)$/);
+      if (!trimmed) {
+        flushPara();
+        flushList();
+      } else if (bulletMatch) {
+        flushPara();
+        listItems.push(bulletMatch[1]);
+      } else {
+        flushList();
+        paraLines.push(trimmed);
+      }
+    }
+    flushPara();
+    flushList();
+    if (!container.childElementCount) {
+      const p = document.createElement('p');
+      p.textContent = String(text || '');
+      container.appendChild(p);
+    }
+  }
+  function attachBotExtras(m, { answer, actions, sources, followUps, isIntro }) {
+    if (Array.isArray(actions) && actions.length) {
       const row = document.createElement('div');
       row.className = 'msg-actions';
-      actions.forEach(([label, target]) => {
+      actions.forEach(item => {
+        const label = Array.isArray(item) ? item[0] : item?.label;
+        const target = Array.isArray(item) ? item[1] : item?.target;
+        if (typeof label !== 'string' || typeof target !== 'string' || !label) return;
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
         b.addEventListener('click', () => act(target));
         row.appendChild(b);
       });
-      m.appendChild(row);
+      if (row.childElementCount) m.appendChild(row);
     }
-    if (who === 'bot' && Array.isArray(sources) && sources.length) {
+    if (Array.isArray(sources) && sources.length) {
       const cites = document.createElement('div');
       cites.className = 'msg-sources';
+      const seenHref = new Set();
       sources.forEach(source => {
         if (!source || typeof source.label !== 'string' || typeof source.href !== 'string') return;
+        if (seenHref.has(source.href)) return;
         let external = false;
         if (!source.href.startsWith('#')) {
           try { external = new URL(source.href).protocol === 'https:'; } catch { return; }
           if (!external) return;
         }
+        seenHref.add(source.href);
         const link = document.createElement('a');
         link.href = source.href;
         link.textContent = source.label;
@@ -845,26 +1077,112 @@
       });
       if (cites.childElementCount) m.appendChild(cites);
     }
-    log.appendChild(m);
-    log.scrollTop = log.scrollHeight;
+    if (Array.isArray(followUps) && followUps.length) {
+      const row = document.createElement('div');
+      row.className = 'msg-followups';
+      row.setAttribute('aria-label', 'Suggested follow-up questions');
+      followUps.slice(0, 3).forEach(q => {
+        if (typeof q !== 'string' || !q.trim()) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = q.trim();
+        btn.addEventListener('click', () => ask(q.trim()));
+        row.appendChild(btn);
+      });
+      if (row.childElementCount) m.appendChild(row);
+    }
+    if (!isIntro && answer) {
+      const tools = document.createElement('div');
+      tools.className = 'msg-tools';
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copy';
+      copyBtn.setAttribute('aria-label', 'Copy reply');
+      copyBtn.addEventListener('click', () => copyText(speechText(answer), copyBtn));
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.textContent = 'Listen';
+      listenBtn.setAttribute('aria-label', 'Read reply aloud');
+      listenBtn.addEventListener('click', () => {
+        setVoiceReplies(true);
+        const spoken = speechText(answer);
+        if (assistantConfigured) synthesize(spoken, 'speech');
+        else speakBritish(spoken);
+      });
+      tools.append(copyBtn, listenBtn);
+      m.appendChild(tools);
+    }
   }
-  function botSay(key) {
-    const r = A[key] || A.fallback;
-    if (!motion()) { addMsg('bot', r.t, r.a); return; }
-    const t = document.createElement('div');
-    t.className = 'msg bot typing';
-    t.setAttribute('aria-hidden', 'true');
-    t.innerHTML = '<span></span><span></span><span></span>';
-    log.appendChild(t);
+  function scrollMsgIntoView(m) {
+    if (m.offsetHeight > log.clientHeight * 0.78) {
+      log.scrollTop = Math.max(0, m.offsetTop - log.offsetTop - 8);
+    } else {
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+  function addMsg(who, text, actions = [], sources = [], followUps = [], opts = {}) {
+    const m = document.createElement('div');
+    m.className = 'msg ' + who;
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'msg-body';
+    if (who === 'bot') renderRichBody(bodyEl, text);
+    else {
+      const p = document.createElement('p');
+      p.textContent = text;
+      bodyEl.appendChild(p);
+    }
+    m.appendChild(bodyEl);
+    if (who === 'bot') attachBotExtras(m, { answer: text, actions, sources, followUps, isIntro: opts.isIntro });
+    log.appendChild(m);
+    if (rm) rm.animateMessage(m, who);
+    if (who === 'bot') scrollMsgIntoView(m);
+    else log.scrollTop = log.scrollHeight;
+    return m;
+  }
+  function createBotStreamBubble() {
+    const m = document.createElement('div');
+    m.className = 'msg bot is-streaming';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'msg-body';
+    m.appendChild(bodyEl);
+    log.appendChild(m);
+    if (rm) rm.animateMessage(m, 'bot');
     log.scrollTop = log.scrollHeight;
-    setTimeout(() => { t.remove(); addMsg('bot', r.t, r.a); }, 800 + Math.random() * 600);
+    let current = '';
+    return {
+      update(text) {
+        current = text;
+        renderRichBody(bodyEl, current);
+        if (m.offsetHeight <= log.clientHeight * 0.85) log.scrollTop = log.scrollHeight;
+      },
+      finalize(meta) {
+        m.classList.remove('is-streaming');
+        const finalAnswer = meta?.answer || current;
+        renderRichBody(bodyEl, finalAnswer);
+        attachBotExtras(m, { ...meta, answer: finalAnswer });
+        scrollMsgIntoView(m);
+      }
+    };
   }
   function showTyping() {
     const t = document.createElement('div');
     t.className = 'msg bot typing';
     t.setAttribute('aria-hidden', 'true');
     t.innerHTML = '<span></span><span></span><span></span>';
+    if (rm && rm.lottie && rm.canAnimate()) {
+      const slot = document.createElement('span');
+      slot.className = 'typing-lottie';
+      t.classList.add('has-lottie');
+      t.appendChild(slot);
+      const lottieMeta = rm.mountLottie(slot, 'assets/lottie/loader-dots.json', { loop: true });
+      const origRemove = t.remove.bind(t);
+      t.remove = () => {
+        if (lottieMeta) lottieMeta.destroy();
+        origRemove();
+      };
+    }
     log.appendChild(t);
+    if (rm) rm.animateMessage(t, 'bot');
     log.scrollTop = log.scrollHeight;
     return t;
   }
@@ -879,7 +1197,7 @@
   const botVoice = { value: '' };
   const botSpeed = { value: '1' };
   const conversationHistory = [];
-  let assistantStatus = 'Gemini · checking server setup';
+  let assistantStatus = 'Checking assistant…';
   let assistantConfigured = false;
   let assistantRequestFailure = '';
   const statusText = $('#botStatusText');
@@ -889,7 +1207,7 @@
   const botStateTitle = $('#botStateTitle');
   const botStateCopy = $('#botStateCopy');
   const ASSISTANT_STATES = {
-    idle: ['Ready when you are', 'Ask about projects, research, skills, or experience.'],
+    idle: ['Ready when you are', 'Grounded in Razib’s portfolio — ask in English or বাংলা.'],
     listening: ['I’m listening', 'Speak naturally. I’ll catch the details that matter.'],
     processing: ['Putting that together', 'I’m using details from Razib’s portfolio.'],
     searching: ['Finding the right details', 'Checking the portfolio for a useful answer.'],
@@ -897,13 +1215,33 @@
     switching: ['Switching to a backup key', 'Your question and conversation context stay in place.'],
     error: ['Gemini is unavailable', 'A built-in portfolio guide is ready, or you can try again.']
   };
+  function syncStatusRow(state) {
+    if (state === 'listening') {
+      statusRow.hidden = false;
+      statusRow.classList.remove('is-unavailable', 'is-offline');
+      return;
+    }
+    if (state === 'error' || assistantRequestFailure === 'connection failed') {
+      statusRow.hidden = false;
+      statusRow.classList.add('is-unavailable');
+      statusRow.classList.remove('is-offline');
+      return;
+    }
+    if (!assistantConfigured) {
+      statusRow.hidden = false;
+      statusRow.classList.remove('is-unavailable');
+      statusRow.classList.add('is-offline');
+      return;
+    }
+    statusRow.classList.remove('is-unavailable', 'is-offline');
+    statusRow.hidden = state === 'idle' && !assistantStatus;
+  }
   function setAssistantState(state, copy) {
     const content = ASSISTANT_STATES[state] || ASSISTANT_STATES.idle;
     botPresence.dataset.state = state;
     botStateTitle.textContent = content[0];
     botStateCopy.textContent = copy || content[1];
-    statusRow.hidden = state === 'idle' && assistantConfigured && !assistantRequestFailure;
-    statusRow.classList.toggle('is-unavailable', state === 'error' || !assistantConfigured);
+    syncStatusRow(state);
     botPause.hidden = state !== 'speaking';
     if (state !== 'speaking') {
       voicePaused = false;
@@ -922,25 +1260,30 @@
     return fetch('/api/assistant', { headers: { Accept: 'application/json' } })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
-      if (!data) return;
+      if (!data) {
+        assistantConfigured = false;
+        assistantStatus = 'Built-in guide · English (UK)';
+        if (!fab.dataset.listening) statusText.textContent = assistantStatus;
+        syncStatusRow(botPresence.dataset.state);
+        return;
+      }
       assistantConfigured = Boolean(data.configured);
       assistantStatus = !assistantConfigured
-        ? 'Gemini key needed · English (UK)'
+        ? 'Built-in guide · English (UK)'
         : assistantRequestFailure || data.text?.lastError
           ? `Gemini unavailable · ${assistantRequestFailure || data.text.lastError} · English (UK)`
           : '';
-      statusRow.hidden = assistantConfigured && !assistantStatus && botPresence.dataset.state === 'idle';
-      if (assistantStatus && !fab.dataset.listening) statusText.textContent = assistantStatus;
-      if (!assistantConfigured || assistantStatus) {
-        statusRow.hidden = false;
-        if (botPresence.dataset.state === 'idle') setAssistantState('error', assistantConfigured ? 'The live service is unavailable. Try again shortly.' : 'Connect Gemini on the server to enable live answers.');
+      if (!fab.dataset.listening) statusText.textContent = assistantStatus || 'Gemini 4 · English (UK)';
+      syncStatusRow(botPresence.dataset.state);
+      if (assistantConfigured && assistantStatus && botPresence.dataset.state === 'idle') {
+        setAssistantState('error', 'The live service is unavailable. The built-in guide remains ready.');
       }
       return data;
     }).catch(() => {
-      assistantStatus = 'Gemini status unavailable · English (UK)';
+      assistantConfigured = false;
+      assistantStatus = 'Built-in guide · English (UK)';
       statusText.textContent = assistantStatus;
-      statusRow.hidden = false;
-      if (botPresence.dataset.state === 'idle') setAssistantState('error', 'The live service could not be reached. The built-in guide remains available.');
+      syncStatusRow(botPresence.dataset.state);
     });
   }
   refreshAssistantStatus();
@@ -988,7 +1331,7 @@
   function speakBritish(text) {
     if (!voiceReplies || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
     stopVoiceOutput();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(speechText(text));
     utterance.lang = 'en-GB';
     utterance.rate = Number(botSpeed.value) * .96;
     utterance.pitch = 1;
@@ -1025,25 +1368,27 @@
   }
   async function synthesize(text, mode) {
     if (!voiceReplies) return;
+    const spoken = speechText(text);
+    if (!spoken) return;
     statusText.textContent = 'Gemini · preparing British English speech';
     if (!panel.hidden) setAssistantState('processing', 'Preparing a spoken version of the answer.');
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text, mode, profile: botProfile.value, voice: botVoice.value, speed: Number(botSpeed.value) })
+        body: JSON.stringify({ question: spoken, mode, profile: botProfile.value, voice: botVoice.value, speed: Number(botSpeed.value) })
       });
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
       if (!voiceReplies) return;
       statusText.textContent = `Gemini · voice ${data.latencyMs || '—'} ms${data.failover ? ' · key failover used' : ''}`;
       offerVoiceFeedback('Gemini voice');
-      playBritishAudio(data.audio, text);
+      playBritishAudio(data.audio, spoken);
     } catch {
       if (!voiceReplies) return;
       statusText.textContent = 'Using your browser’s English (UK) voice';
       offerVoiceFeedback('browser voice');
-      speakBritish(text);
+      speakBritish(spoken);
     }
     refreshAssistantStatus();
   }
@@ -1108,6 +1453,36 @@
     setAssistantState('idle', fallback ? 'Narration is complete. The browser voice was used for the remaining sections.' : 'Your narration is ready.');
     refreshAssistantStatus();
   }
+  async function readSseResponse(response, onDelta) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finalPayload = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+      let sep;
+      while ((sep = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        let eventName = 'message';
+        const dataLines = [];
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
+        }
+        if (!dataLines.length) continue;
+        let payload;
+        try { payload = JSON.parse(dataLines.join('\n')); } catch { continue; }
+        if (eventName === 'delta' && payload?.text) onDelta(payload.text);
+        else if (eventName === 'done') finalPayload = payload;
+        else if (eventName === 'error') throw new Error(payload?.error || 'stream_error');
+      }
+    }
+    if (!finalPayload) throw new Error('incomplete_stream');
+    return finalPayload;
+  }
   async function ask(text, key, fromVoice = false) {
     addMsg('me', text);
     stopVoiceOutput();
@@ -1120,20 +1495,50 @@
       return;
     }
     setAssistantState('searching');
-    statusText.textContent = 'Checking Razib’s portfolio…';
+    statusText.textContent = assistantConfigured ? 'Thinking with Gemini 4…' : 'Checking Razib’s portfolio…';
     const fallbackKey = key || route(text);
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text, mode, profile: botProfile.value, voice: botVoice.value, speed: Number(botSpeed.value), history: conversationHistory.slice(-6) })
+        body: JSON.stringify({
+          question: text,
+          mode,
+          stream: true,
+          profile: botProfile.value,
+          voice: botVoice.value,
+          speed: Number(botSpeed.value),
+          history: conversationHistory.slice(-6)
+        })
       });
       if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
+      let data;
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('text/event-stream') && response.body) {
+        let bubble = null;
+        let streamedText = '';
+        data = await readSseResponse(response, delta => {
+          if (!bubble) {
+            typing.remove();
+            bubble = createBotStreamBubble();
+            setAssistantState('processing', 'Writing your answer…');
+          }
+          streamedText += delta;
+          bubble.update(streamedText);
+        });
+        if (!bubble) {
+          typing.remove();
+          bubble = createBotStreamBubble();
+        }
+        bubble.finalize(data);
+      } else {
+        data = await response.json();
+        typing.remove();
+        addMsg('bot', data.answer || A.fallback.t, data.actions || [], data.sources || [], data.followUps || []);
+      }
+      assistantConfigured = true;
       assistantRequestFailure = '';
       assistantStatus = '';
-      typing.remove();
-      addMsg('bot', data.answer || A.fallback.t, [], data.sources || []);
       if (mode === 'chat') {
         conversationHistory.push({ role: 'user', text }, { role: 'assistant', text: data.answer || A.fallback.t });
         if (conversationHistory.length > 12) conversationHistory.splice(0, conversationHistory.length - 12);
@@ -1149,18 +1554,20 @@
       if (voiceReplies && data.answer) synthesize(data.answer, 'speech');
     } catch (error) {
       typing.remove();
-      assistantRequestFailure = error.message === '503' ? 'key needed' : 'connection failed';
-      assistantStatus = error.message === '503' ? 'Gemini key needed · English (UK)' : 'Gemini unavailable · English (UK)';
+      const unconfigured = error.message === '503' || error.message === '404' || !assistantConfigured;
+      assistantRequestFailure = unconfigured ? '' : 'connection failed';
+      assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Gemini unavailable · English (UK)';
       statusText.textContent = assistantStatus;
-      statusRow.hidden = false;
       const fallback = A[fallbackKey] || A.fallback;
-      const note = error.message === '503'
-        ? ' Gemini is not connected on the server, so this reply comes from the built-in portfolio guide.'
-        : ' I could not reach Gemini just now, so this reply comes from the built-in portfolio guide.';
-      addMsg('bot', fallback.t + note, fallback.a);
-      setAssistantState('error', error.message === '503' ? 'Connect Gemini on the server to enable live answers.' : 'The built-in guide is available. You can try Gemini again shortly.');
+      addMsg('bot', fallback.t, fallback.a || [], fallback.s || [], fallback.f || []);
+      if (unconfigured) {
+        assistantConfigured = false;
+        setAssistantState('idle', 'Answered from the built-in portfolio guide.');
+      } else {
+        setAssistantState('error', 'The built-in guide answered below. You can try Gemini again shortly.');
+      }
       refreshAssistantStatus();
-      speakBritish(fallback.t + note);
+      if (voiceReplies) speakBritish(fallback.t);
     }
   }
   const speechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1452,8 +1859,16 @@
     positionPanel();
   });
   let greeted = false;
+  let botClosing = false;
+  function syncInputHeight() {
+    bInput.style.height = 'auto';
+    bInput.style.height = Math.min(bInput.scrollHeight, 140) + 'px';
+  }
   function openBot() {
-    panel.hidden = false;
+    botClosing = false;
+    const shell = $('.bot-shell', panel);
+    if (rm) rm.openBotModal(panel, shell);
+    else panel.hidden = false;
     panel.classList.remove('is-expanded');
     $('#botExpand').setAttribute('aria-pressed', 'false');
     $('#botExpand').setAttribute('aria-label', 'Expand assistant');
@@ -1463,32 +1878,45 @@
     setAssistantState('idle');
     fab.setAttribute('aria-expanded', 'true');
     fab.setAttribute('aria-label', 'Close Qubiq');
-    if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t), motion() ? 300 : 0); }
+    if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 300 : 0); }
     if (finePointer) setTimeout(() => bInput.focus(), motion() ? 420 : 0);
     else $('#botTitle').focus();
   }
   function closeBot(returnFocus = true) {
-    if (panel.hidden) return;
+    if (panel.hidden || botClosing) return;
+    botClosing = true;
     if (recognition && fab.dataset.listening === 'true') recognition.stop();
     stopVoiceOutput();
-    panel.hidden = true;
-    panel.classList.remove('is-expanded');
-    document.body.classList.remove('assistant-open');
-    fab.setAttribute('aria-expanded', 'false');
-    fab.setAttribute('aria-label', 'Open Qubiq');
-    if (returnFocus) fab.focus();
+    const shell = $('.bot-shell', panel);
+    const finalize = () => {
+      botClosing = false;
+      panel.hidden = true;
+      panel.classList.remove('is-expanded');
+      document.body.classList.remove('assistant-open');
+      fab.setAttribute('aria-expanded', 'false');
+      fab.setAttribute('aria-label', 'Open Qubiq');
+      if (returnFocus) fab.focus();
+    };
+    if (rm) rm.closeBotModal(panel, shell, finalize);
+    else finalize();
   }
   fab.addEventListener('click', event => {
     if (swallowClick) { event.preventDefault(); return; }
-    panel.hidden ? openBot() : closeBot();
+    (panel.hidden || botClosing) ? openBot() : closeBot();
   });
   panel.addEventListener('click', event => { if (event.target === panel) closeBot(); });
   voiceToggle.addEventListener('click', () => setVoiceReplies(!voiceReplies));
   $('#botExpand').addEventListener('click', event => {
-    const expanded = panel.classList.toggle('is-expanded');
-    event.currentTarget.setAttribute('aria-pressed', String(expanded));
-    event.currentTarget.setAttribute('aria-label', expanded ? 'Restore assistant size' : 'Expand assistant');
-    event.currentTarget.title = expanded ? 'Restore assistant size' : 'Expand assistant';
+    const btn = event.currentTarget;
+    const shell = $('.bot-shell', panel);
+    const applyExpand = () => {
+      const expanded = panel.classList.toggle('is-expanded');
+      btn.setAttribute('aria-pressed', String(expanded));
+      btn.setAttribute('aria-label', expanded ? 'Restore assistant size' : 'Expand assistant');
+      btn.title = expanded ? 'Restore assistant size' : 'Expand assistant';
+    };
+    if (rm) rm.flipBotExpand(shell, applyExpand);
+    else applyExpand();
   });
   botPause.addEventListener('click', () => {
     voicePaused = !voicePaused;
@@ -1530,8 +1958,10 @@
     const q = bInput.value.trim();
     if (!q) return;
     bInput.value = '';
+    syncInputHeight();
     ask(q);
   });
+  bInput.addEventListener('input', syncInputHeight);
   bInput.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -1647,6 +2077,8 @@
       head.classList.remove('arrive');
       void head.offsetWidth;
       head.classList.add('arrive');
+      const eye = head.querySelector('.eyebrow');
+      if (eye && rm && rm.Motion) rm.Motion.animate(eye, { scale: [1, 1.07, 1] }, rm.SPRINGS.snappy);
     }
     if (focus) {
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
@@ -1713,19 +2145,22 @@
     ticking = false;
     // Read everything first, then write, so the browser lays the page out once per frame
     const y = scrollY;
-    const maxY = document.documentElement.scrollHeight - innerHeight;
+    const gsapOwns = Boolean(rm && rm.scrollOwnsChrome);
+    const maxY = gsapOwns ? 0 : (document.documentElement.scrollHeight - innerHeight);
     // While travelling, or resting where a link took us, keep the clicked section highlighted
     const follow = !travel && !(pinY !== null && Math.abs(y - pinY) < 3);
     const id = follow ? spyId() : null;
-    const tlState = readTimeline();
+    const tlState = gsapOwns ? null : readTimeline();
     const hit = fabHit();
-    progress.style.transform = 'scaleX(' + (maxY > 0 ? Math.min(1, y / maxY) : 0).toFixed(4) + ')';
-    // background glows drift at different speeds for a little depth
-    if (finePointer && motion()) orbs.forEach((o, i) => { o.style.transform = 'translate3d(0,' + (-y * (0.04 + i * 0.03)).toFixed(1) + 'px,0)'; });
+    if (!gsapOwns) {
+      progress.style.transform = 'scaleX(' + (maxY > 0 ? Math.min(1, y / maxY) : 0).toFixed(4) + ')';
+      // background glows drift at different speeds for a little depth
+      if (finePointer && motion()) orbs.forEach((o, i) => { o.style.transform = 'translate3d(0,' + (-y * (0.04 + i * 0.03)).toFixed(1) + 'px,0)'; });
+      drawTimeline(tlState);
+      updStack(y);
+    }
     nav.classList.toggle('scrolled', y > 40);
     toTop.classList.toggle('show', y > 400);
-    drawTimeline(tlState);
-    updStack(y);
     if (hit !== null) fab.classList.toggle('is-away', hit);
     if (follow) { pinY = null; setActive(id); }
     if (touchUI.matches && panel.hidden) {
@@ -1745,16 +2180,28 @@
     moveInd();
     const wChanged = innerWidth !== lastW;
     if (wChanged) { lastW = innerWidth; applyLoops(); }
-    updTimeline();
+    if (!rm || !rm.scrollOwnsChrome) updTimeline();
     // On phones the address bar sliding in and out only changes the height; re-pinning the cards for that makes them jump
     if (wChanged || (finePointer && innerHeight !== lastH)) sizeStack();
     lastH = innerHeight;
     fabClear();
+    if (rm) rm.refreshScroll();
   }, 180));
+  const bootMainMotion = () => {
+    if (!rm) return;
+    rm.initMainMotion({
+      afterInit: () => {
+        initTiltAndGlow();
+        rm.refreshScroll();
+      }
+    });
+  };
   frame();
   moveInd();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); });
-  addEventListener('load', sizeStack, { once: true });
+  bootMainMotion();
+  addEventListener('rm:motion-restore', bootMainMotion);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); if (rm) rm.refreshScroll(); });
+  addEventListener('load', () => { sizeStack(); if (rm) rm.refreshScroll(); }, { once: true });
 
   /* ---------- arriving with a #section link (e.g. "Back to Achievements") ---------- */
   // The page's smooth scrolling gets cut off while fonts and images load, so jump
