@@ -278,7 +278,7 @@
     const bloomCv = document.createElement('canvas');
     const bCtx = bloomCv.getContext('2d');
 
-    const st = { W: 1, H: 1, dpr: 1, running: false, raf: 0, last: 0, visible: false, paused: false };
+    const st = { W: 1, H: 1, dpr: 1, running: false, raf: 0, last: 0, visible: false, paused: false, drawn: false };
     const bloomScale = 0.28;
 
     const fx = {
@@ -307,6 +307,7 @@
     };
 
     const draw = (now, dt) => {
+      st.drawn = true;
       fx.clearBloom();
       world.frame(ctx, st.W, st.H, now, dt, fx);
     };
@@ -347,7 +348,7 @@
         st.running = false;
         cancelAnimationFrame(st.raf);
       }
-      if (!should) draw(performance.now(), 0.016);
+      if (!should && (!st.drawn || st.paused)) draw(performance.now(), 0.016);
     };
 
     world.init(root, canvas, { drawNow: () => draw(performance.now(), 0.016), st, fx });

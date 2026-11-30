@@ -35,7 +35,7 @@
       btn.classList.remove('theme-changing');
       void btn.offsetWidth;
       btn.classList.add('theme-changing');
-      setTimeout(() => btn.classList.remove('theme-changing'), 760);
+      setTimeout(() => btn.classList.remove('theme-changing'), 480);
     }
     if (!document.startViewTransition || !motion()) { apply(); return; }
     const r = btn.getBoundingClientRect();
@@ -46,7 +46,7 @@
     vt.ready.then(() => {
       root.animate(
         { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
-        { duration: 700, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' }
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
       );
     }).catch(() => {});
     vt.finished.finally(() => root.classList.remove('theme-vt'));
@@ -60,29 +60,104 @@
       g.style.setProperty('--lx', (e.clientX - r.left) + 'px');
       g.style.setProperty('--ly', (e.clientY - r.top) + 'px');
       g.classList.add('lit');
-    });
+    }, { passive: true });
     g.addEventListener('pointerleave', () => g.classList.remove('lit'));
   });
-  // Capsules that float over the page frost up while a photo or code panel is underneath them,
-  // so their labels stay readable (the same idea as Apple's adaptive glass).
+  // Capsules frost up over busy visuals without running hit-tests on every scroll frame.
   const floating = glass.filter(g => g.closest('.nav, .dp-bar, .dp-float'));
-  const OWN = '.nav, .dp-bar, .dp-float';
-  const BUSY = 'img, video, canvas, .ach-photo, .thumb, .dp-hero, .q-visual, .code';   // canvas: the dark Creative lab stages
-  const overBusy = g => {
-    const r = g.getBoundingClientRect();
-    if (!r.width) return false;
-    const y = r.top + r.height / 2;
-    const xs = r.width > 240 ? [0.15, 0.5, 0.85].map(f => r.left + r.width * f) : [r.left + r.width / 2];
-    return xs.some(x => document.elementsFromPoint(x, y).some(el => !el.closest(OWN) && el.closest(BUSY)));
+  const BUSY = 'img, video, canvas, .ach-photo, .thumb, .dp-hero, .q-visual, .code';
+  let busyEls = null;
+  const getBusyEls = () => (busyEls && busyEls.length ? busyEls : (busyEls = $$(BUSY).filter(el => !el.closest('.brand-mark'))));
+  const checkBusy = () => {
+    if (!floating.length) return;
+    const pillRects = floating.map(g => {
+      const r = g.getBoundingClientRect();
+      return { g, r, active: r.width > 0 && r.height > 0 };
+    });
+    const busyRects = [];
+    getBusyEls().forEach(el => {
+      if (!el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 24 && r.height > 24 && r.bottom > 0 && r.top < innerHeight) busyRects.push(r);
+    });
+    pillRects.forEach(({ g, r, active }) => {
+      if (!active) return;
+      const yMid = r.top + r.height * 0.5;
+      const hit = busyRects.some(br => br.top < yMid + 14 && br.bottom > yMid - 14 && br.left < r.right && br.right > r.left);
+      g.classList.toggle('is-busy', hit);
+    });
   };
-  let busyTimer = 0;
-  const checkBusy = () => { busyTimer = 0; floating.forEach(g => g.classList.toggle('is-busy', overBusy(g))); };
-  // checked inside an animation frame, after the page has moved, so it never forces an extra layout mid-scroll
-  const queueBusy = () => { if (!busyTimer) busyTimer = setTimeout(() => requestAnimationFrame(checkBusy), 100); };
+  let busyTimer = 0, busyRaf = 0;
+  const queueBusy = () => {
+    clearTimeout(busyTimer);
+    busyTimer = setTimeout(() => {
+      if (!busyRaf) busyRaf = requestAnimationFrame(() => { busyRaf = 0; checkBusy(); });
+    }, 120);
+  };
   addEventListener('scroll', queueBusy, { passive: true });
-  addEventListener('resize', queueBusy);
-  addEventListener('load', checkBusy);
+  addEventListener('resize', () => { busyEls = null; queueBusy(); }, { passive: true });
+  addEventListener('load', () => { busyEls = null; checkBusy(); }, { once: true });
   checkBusy();
+
+  /* ---------- instant hover prefetch + detail-page smooth anchors ---------- */
+  const prefetched = new Set();
+  const warmUrl = url => {
+    if (!url || url.protocol !== location.protocol || url.host !== location.host) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+    const key = url.pathname + url.search;
+    if (prefetched.has(key)) return;
+    prefetched.add(key);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.as = 'document';
+    link.href = key;
+    document.head.appendChild(link);
+  };
+  document.addEventListener('pointerover', e => {
+    const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (a && !a.target) try { warmUrl(new URL(a.href)); } catch {}
+  }, { passive: true });
+  document.addEventListener('touchstart', e => {
+    const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (a && !a.target) try { warmUrl(new URL(a.href)); } catch {}
+  }, { passive: true });
+  document.addEventListener('focusin', e => {
+    const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (a && !a.target) try { warmUrl(new URL(a.href)); } catch {}
+  }, { passive: true });
+
+  if (document.body.classList.contains('dp')) {
+    let dpScrollRaf = 0;
+    const stopDpScroll = () => { if (dpScrollRaf) { cancelAnimationFrame(dpScrollRaf); dpScrollRaf = 0; } };
+    ['wheel', 'touchstart', 'mousedown'].forEach(ev => addEventListener(ev, stopDpScroll, { passive: true }));
+    document.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+      if (!a) return;
+      const id = decodeURIComponent(a.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      e.preventDefault();
+      if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+      const navH = ($('.dp-bar')?.offsetHeight || 64) + 12;
+      const maxY = document.documentElement.scrollHeight - innerHeight;
+      const toY = Math.max(0, Math.min(maxY, Math.round(target.getBoundingClientRect().top + scrollY - navH)));
+      const fromY = scrollY;
+      const dist = toY - fromY;
+      if (!motion() || Math.abs(dist) < 2) { window.scrollTo({ top: toY, behavior: 'instant' }); return; }
+      stopDpScroll();
+      const dur = Math.min(420, Math.max(180, 140 + Math.abs(dist) * 0.14));
+      const t0 = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 4);
+        window.scrollTo({ top: fromY + dist * eased, behavior: 'instant' });
+        if (p < 1) dpScrollRaf = requestAnimationFrame(step);
+        else dpScrollRaf = 0;
+      };
+      dpScrollRaf = requestAnimationFrame(step);
+    });
+  }
 
   /* ---------- the main buttons lean toward the pointer ---------- */
   const rm = window.RMMotion;
@@ -105,73 +180,127 @@
   initMagneticControls();
   addEventListener('rm:motion-restore', initMagneticControls);
 
-  /* ---------- "R" pointer: its tip is the exact click point; it shrinks to a dot over text ---------- */
+  /* ---------- "R" pointer: zero-layout GPU transform, pooled rings/trails, O(1) hover cache ---------- */
   if (finePointer && motion()) {
     root.classList.add('has-cursor');
+    const curLayer = document.createElement('div');
+    curLayer.className = 'cursor-layer';
+    curLayer.setAttribute('aria-hidden', 'true');
     const cur = document.createElement('div');
     cur.className = 'cursor';
     cur.setAttribute('aria-hidden', 'true');
     cur.innerHTML = '<span class="cursor-tip"><span class="cursor-r">R</span></span>';
-    document.body.appendChild(cur);
+    document.body.append(curLayer, cur);
     const TEXT = 'p, h1, h2, h3, h4, li, dt, dd, figcaption, blockquote, pre, code, small, label, .ach-desc, .tl-org';
     const LINK = 'a, button, [role="tab"], summary, select';
     const FIELD = 'input, textarea, [contenteditable="true"], .lb';
     const tints = ['var(--trail-1)', 'var(--trail-2)', 'var(--trail-3)', 'var(--trail-4)'];
-    let lastTrail = 0, px = 0, py = 0, prevX = 0, prevY = 0, raf = 0, mode = '';
-    const trail = (x, y) => {
-      const s = 4 + Math.random() * 7;
-      const d = document.createElement('span');
-      d.className = 'trail';
-      d.style.width = s + 'px';
-      d.style.height = s + 'px';
-      d.style.background = tints[Math.floor(Math.random() * tints.length)];
-      const at = 'translate3d(' + (x - s / 2) + 'px,' + (y - s / 2) + 'px,0)';
-      document.body.appendChild(d);
-      d.animate([{ opacity: 0.7, transform: at + ' scale(1)' }, { opacity: 0, transform: at + ' scale(.2)' }], { duration: 500, easing: 'ease-out' }).onfinish = () => d.remove();
-    };
+    const trailPool = Array.from({ length: 8 }, () => {
+      const s = document.createElement('span');
+      s.className = 'trail';
+      curLayer.appendChild(s);
+      return { el: s, anim: null };
+    });
+    const ringPool = Array.from({ length: 3 }, () => {
+      const r = document.createElement('span');
+      r.className = 'click-ring';
+      curLayer.appendChild(r);
+      return { el: r, anim: null };
+    });
+    const modeCache = new WeakMap();
+    let trailIdx = 0, ringIdx = 0, lastTrail = 0, sparkTimer = 0;
+    let px = 0, py = 0, prevX = 0, prevY = 0, tilt = 0, raf = 0, mode = '', lastTarget = null, shown = false;
+
     const place = () => {
       raf = 0;
-      cur.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
+      cur.style.transform = `translate3d(${px}px,${py}px,0)`;
+      cur.style.setProperty('--cursor-tilt', tilt + 'deg');
     };
     const setMode = m => {
       if (m === mode) return;
-      cur.classList.remove('is-' + mode);
+      if (mode) cur.classList.remove('is-' + mode);
       mode = m;
       if (m) cur.classList.add('is-' + m);
     };
-    document.addEventListener('mousemove', e => {
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
-      px = e.clientX;
-      py = e.clientY;
+    const resolveMode = t => {
+      if (!t) return '';
+      let cached = modeCache.get(t);
+      if (cached !== undefined) return cached;
+      const link = !t.closest(FIELD) ? t.closest(LINK) : null;
+      cached = t.closest(FIELD) ? 'field'
+        : link ? ((link.offsetHeight || 32) < 26 ? 'inline' : 'link')
+        : t.closest(TEXT) ? 'text' : '';
+      modeCache.set(t, cached);
+      return cached;
+    };
+    const trail = (x, y) => {
+      const slot = trailPool[trailIdx++ % trailPool.length];
+      const sc = 0.55 + (trailIdx % 4) * 0.16;
+      const tx = `translate3d(${x}px,${y}px,0)`;
+      slot.el.style.background = tints[trailIdx % tints.length];
+      slot.anim?.cancel();
+      slot.anim = slot.el.animate(
+        [{ opacity: 0.65, transform: `${tx} scale(${sc})` }, { opacity: 0, transform: `${tx} scale(0.15)` }],
+        { duration: 360, easing: 'ease-out', fill: 'forwards' }
+      );
+    };
+    const spawnRing = (x, y) => {
+      const slot = ringPool[ringIdx++ % ringPool.length];
+      const tx = `translate3d(${x}px,${y}px,0)`;
+      slot.anim?.cancel();
+      slot.anim = slot.el.animate(
+        [{ opacity: 0.72, transform: `${tx} scale(.22)` }, { opacity: 0, transform: `${tx} scale(1.38)` }],
+        { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
+      );
+    };
+    const onPointerTrack = e => {
+      const src = e.getCoalescedEvents ? (e.getCoalescedEvents().at(-1) || e) : e;
+      const dx = src.clientX - prevX;
+      const dy = src.clientY - prevY;
+      px = src.clientX;
+      py = src.clientY;
       prevX = px;
       prevY = py;
-      cur.style.setProperty('--cursor-tilt', Math.max(-18, Math.min(18, dx * .45 + dy * .15)) + 'deg');
+      tilt = Math.round(Math.max(-16, Math.min(16, dx * 0.36 + dy * 0.12)) * 10) / 10;
       if (!raf) raf = requestAnimationFrame(place);
-      cur.classList.add('on');
+      if (!shown) { shown = true; cur.classList.add('on'); }
       const t = e.target instanceof Element ? e.target : null;
-      const link = t && !t.closest(FIELD) ? t.closest(LINK) : null;
-      // Over a small text link (breadcrumbs, links inside a sentence) the full "R" would sit on top of the very
-      // word being pointed at, so it becomes a small dot instead; big buttons keep the "R".
-      const m = !t ? '' : t.closest(FIELD) ? 'field' : link ? (link.getBoundingClientRect().height < 26 ? 'inline' : 'link') : t.closest(TEXT) ? 'text' : '';
-      setMode(m);
+      if (t !== lastTarget) {
+        lastTarget = t;
+        setMode(resolveMode(t));
+      }
       const now = performance.now();
-      if (!m && now - lastTrail > 45) { lastTrail = now; trail(px, py); }
+      if (!mode && now - lastTrail > 48 && Math.hypot(dx, dy) > 2) {
+        lastTrail = now;
+        trail(px, py);
+      }
+    };
+    document.addEventListener('onpointerrawupdate' in document ? 'pointerrawupdate' : 'pointermove', onPointerTrack, { passive: true });
+    if ('onpointerrawupdate' in document) {
+      document.addEventListener('pointermove', e => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (t !== lastTarget) { lastTarget = t; setMode(resolveMode(t)); }
+      }, { passive: true });
+    }
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      px = e.clientX;
+      py = e.clientY;
+      place();
+      if (!shown) { shown = true; cur.classList.add('on'); }
+      const t = e.target instanceof Element ? e.target : null;
+      if (t !== lastTarget) { lastTarget = t; setMode(resolveMode(t)); }
+      cur.classList.add('down', 'spark');
+      clearTimeout(sparkTimer);
+      sparkTimer = setTimeout(() => cur.classList.remove('spark'), 260);
+      if (mode !== 'field') spawnRing(px, py);
     }, { passive: true });
-    document.addEventListener('mousedown', e => {
-      cur.classList.add('down');
-      cur.classList.add('spark');
-      setTimeout(() => cur.classList.remove('spark'), 420);
-      if (mode === 'field') return;
-      const r = document.createElement('span');
-      r.className = 'click-ring';
-      document.body.appendChild(r);
-      const at = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
-      r.animate([{ opacity: 0.7, transform: at + ' scale(.2)' }, { opacity: 0, transform: at + ' scale(1.4)' }], { duration: 450, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => r.remove();
-    });
-    document.addEventListener('mouseup', () => cur.classList.remove('down'));
-    document.addEventListener('mouseout', e => { if (!e.relatedTarget) cur.classList.remove('on'); });
-    addEventListener('blur', () => cur.classList.remove('on'));
+    const release = () => cur.classList.remove('down');
+    document.addEventListener('pointerup', release, { passive: true });
+    document.addEventListener('pointercancel', release, { passive: true });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { shown = false; cur.classList.remove('on', 'down'); } });
+    addEventListener('blur', () => { shown = false; cur.classList.remove('on', 'down'); });
+    addEventListener('pageshow', () => { cur.classList.remove('down', 'spark'); });
   }
 
   /* ---------- page-to-page transitions (styles in style.css, "page-to-page") ---------- */
@@ -241,10 +370,14 @@
       a.textContent = linkText;
       lbCap.replaceChildren(text.slice(0, i), a, text.slice(i + linkText.length));
     };
-    const EASE = 'cubic-bezier(.2,.8,.2,1)';
-    // Run `run` once the new photo has decoded, so an animation never plays on a blank frame.
-    const whenReady = run => (lbImg.decode ? lbImg.decode() : Promise.resolve()).then(run, run);
-    // dir: -1 / 1 slides the new photo in from that side (prev / next); 0 just sets it.
+    const EASE = 'cubic-bezier(.16,1,.3,1)';
+    const preloadedShots = new Set();
+    const preloadShot = src => {
+      if (!src || preloadedShots.has(src)) return;
+      preloadedShots.add(src);
+      new Image().src = src;
+    };
+    // dir: -1 / 1 slides the new photo in immediately without waiting on remote decode before responding.
     const show = (i, dir = 0) => {
       at = (i + shots.length) % shots.length;
       const s = shots[at];
@@ -252,45 +385,43 @@
       lbImg.alt = s.dataset.alt || s.querySelector('img').alt;
       caption(s);
       $('#lbCount').textContent = (at + 1) + ' / ' + shots.length;
-      new Image().src = shots[(at + 1) % shots.length].dataset.full;
-      if (dir && motion()) whenReady(() => {
+      preloadShot(shots[(at + 1) % shots.length].dataset.full);
+      preloadShot(shots[(at - 1 + shots.length) % shots.length].dataset.full);
+      if (dir && motion()) {
         if (rm && rm.active && rm.Motion) {
-          rm.Motion.animate(lbImg, { opacity: [0, 1], x: [dir * 46, 0], scale: [0.97, 1] }, rm.SPRINGS.ui);
-          rm.Motion.animate(lbCap, { opacity: [0, 1], y: [8, 0] }, { duration: 0.34, delay: 0.06, ease: [0.22, 1, 0.36, 1] });
+          rm.Motion.animate(lbImg, { opacity: [0.25, 1], x: [dir * 34, 0], scale: [0.98, 1] }, rm.SPRINGS.snappy);
+          rm.Motion.animate(lbCap, { opacity: [0.2, 1], y: [5, 0] }, { duration: 0.2, ease: [0.22, 1, 0.36, 1] });
           return;
         }
-        lbImg.animate([{ opacity: 0, transform: 'translateX(' + dir * 48 + 'px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
-        lbCap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 80, easing: 'ease-out', fill: 'backwards' });
-      });
+        lbImg.animate([{ opacity: 0.25, transform: 'translateX(' + dir * 34 + 'px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 210, easing: EASE });
+        lbCap.animate([{ opacity: 0.2, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'ease-out' });
+      }
     };
-    // Opening: the photo grows out of the thumbnail that was clicked (same aspect, so it is scaled, never stretched).
     const growFrom = thumb => {
       const r0 = (thumb.querySelector('img') || thumb).getBoundingClientRect();
-      whenReady(() => {
-        const r1 = lbImg.getBoundingClientRect();
-        if (!r0.width || !r1.width) return;
-        const dx = (r0.left + r0.width / 2) - (r1.left + r1.width / 2);
-        const dy = (r0.top + r0.height / 2) - (r1.top + r1.height / 2);
-        const s0 = Math.max(r0.width / r1.width, r0.height / r1.height);
-        if (rm && rm.active && rm.Motion) {
-          rm.Motion.animate(lbImg, { x: [dx, 0], y: [dy, 0], scale: [s0, 1], opacity: [0.35, 1] }, rm.SPRINGS.modal);
-          return;
-        }
-        lbImg.animate([
-          { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s0 + ')', opacity: .35 },
-          { transform: 'none', opacity: 1 }
-        ], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' });
-      });
+      const r1 = lbImg.getBoundingClientRect();
+      if (!r0.width || !r1.width) return;
+      const dx = (r0.left + r0.width / 2) - (r1.left + r1.width / 2);
+      const dy = (r0.top + r0.height / 2) - (r1.top + r1.height / 2);
+      const s0 = Math.max(r0.width / r1.width, r0.height / r1.height);
+      if (rm && rm.active && rm.Motion) {
+        rm.Motion.animate(lbImg, { x: [dx, 0], y: [dy, 0], scale: [s0, 1], opacity: [0.9, 1] }, rm.SPRINGS.modal);
+        return;
+      }
+      lbImg.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s0 + ')', opacity: .9 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 220, easing: EASE });
     };
-    // Closing fades and settles the viewer instead of cutting it away.
+    // Closing settles quickly.
     let closing = false;
     const close = () => {
       if (!lb.open || closing) return;
       if (!motion()) { lb.close(); return; }
       closing = true;
       if (rm && rm.active && rm.Motion) {
-        const a1 = rm.Motion.animate(lbImg, { scale: 0.94 }, { duration: 0.2, ease: 'easeIn' });
-        const a2 = rm.Motion.animate(lb, { opacity: 0 }, { duration: 0.21, ease: 'easeIn' });
+        const a1 = rm.Motion.animate(lbImg, { scale: 0.95 }, { duration: 0.14, ease: 'easeIn' });
+        const a2 = rm.Motion.animate(lb, { opacity: 0 }, { duration: 0.15, ease: 'easeIn' });
         Promise.allSettled([a1.finished, a2.finished]).then(() => {
           lb.style.opacity = '';
           lbImg.style.transform = '';
@@ -299,15 +430,22 @@
         });
         return;
       }
-      lbImg.animate([{ transform: 'none' }, { transform: 'scale(.94)' }], { duration: 220, easing: 'ease-in' });
-      lb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in' }).onfinish = () => { closing = false; lb.close(); };
+      lbImg.animate([{ transform: 'none' }, { transform: 'scale(.95)' }], { duration: 150, easing: 'ease-in' });
+      lb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in' }).onfinish = () => { closing = false; lb.close(); };
     };
-    $$('[data-gallery]').forEach(b => b.addEventListener('click', () => {
-      shots = $$('[data-full]', b.closest('[data-set]') || document);
-      show(+b.dataset.gallery);
-      lb.showModal();
-      if (motion()) growFrom(b);
-    }));
+    $$('[data-gallery]').forEach(b => {
+      b.addEventListener('pointerenter', () => {
+        const set = $$('[data-full]', b.closest('[data-set]') || document);
+        const item = set[+b.dataset.gallery];
+        if (item) preloadShot(item.dataset.full);
+      }, { passive: true });
+      b.addEventListener('click', () => {
+        shots = $$('[data-full]', b.closest('[data-set]') || document);
+        show(+b.dataset.gallery);
+        lb.showModal();
+        if (motion()) growFrom(b);
+      });
+    });
     $('#lbPrev').addEventListener('click', () => show(at - 1, -1));
     $('#lbNext').addEventListener('click', () => show(at + 1, 1));
     $('#lbClose').addEventListener('click', close);

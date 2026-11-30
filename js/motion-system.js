@@ -14,16 +14,23 @@
   const Motion = window.Motion || null;
   const lottie = window.lottie || null;
 
-  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  if (gsap && ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.config({
+      limitCallbacks: true,
+      ignoreMobileResize: true
+    });
+  }
   if (gsap && Flip) gsap.registerPlugin(Flip);
 
   const SPRINGS = {
-    ui: { type: 'spring', stiffness: 460, damping: 32, mass: 0.85 },
-    snappy: { type: 'spring', stiffness: 540, damping: 28, mass: 0.7 },
-    gentle: { type: 'spring', stiffness: 320, damping: 28, mass: 1 },
-    magnetic: { type: 'spring', stiffness: 350, damping: 22, mass: 0.68 },
-    pill: { type: 'spring', stiffness: 410, damping: 30, mass: 0.82 },
-    modal: { type: 'spring', stiffness: 360, damping: 29, mass: 0.9 }
+    ui: { type: 'spring', stiffness: 560, damping: 34, mass: 0.72 },
+    snappy: { type: 'spring', stiffness: 680, damping: 32, mass: 0.6 },
+    gentle: { type: 'spring', stiffness: 360, damping: 28, mass: 0.9 },
+    magnetic: { type: 'spring', stiffness: 460, damping: 24, mass: 0.62 },
+    pill: { type: 'spring', stiffness: 480, damping: 32, mass: 0.74 },
+    modal: { type: 'spring', stiffness: 520, damping: 34, mass: 0.78 }
   };
 
   let mm = null;
@@ -155,7 +162,7 @@
       const off = Motion.press(el, target => {
         if (!canAnimate()) return;
         safeStop(current);
-        current = Motion.animate(target, { scale: 0.945 }, { duration: 0.12, ease: 'easeOut' });
+        current = Motion.animate(target, { scale: 0.945 }, { duration: 0.07, ease: 'easeOut' });
         return () => {
           safeStop(current);
           current = Motion.animate(target, { scale: 1 }, SPRINGS.snappy);
@@ -181,34 +188,41 @@
       el.dataset.rmMag = '1';
       el.setAttribute('data-mag', '1');
       let anim = null;
+      let cachedRect = null;
+      const enter = () => {
+        cachedRect = el.getBoundingClientRect();
+      };
       const move = e => {
         if (!canAnimate() || el.matches(':disabled')) return;
-        const r = el.getBoundingClientRect();
+        const r = cachedRect || (cachedRect = el.getBoundingClientRect());
         if (!r.width || !r.height) return;
         const max = typeof getRange === 'function' ? getRange(el) : (el.classList.contains('bot-fab') ? 6 : 8);
         const dx = ((e.clientX - r.left) / r.width - 0.5) * 2 * max;
         const dy = ((e.clientY - r.top) / r.height - 0.5) * 2 * max;
         if (gsap) {
-          gsap.to(el, { x: dx, y: dy, duration: 0.24, ease: 'power2.out', overwrite: 'auto' });
+          gsap.to(el, { x: dx, y: dy, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
         } else {
           el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
         }
       };
       const leave = () => {
+        cachedRect = null;
         if (Motion && canAnimate()) {
           if (gsap) gsap.killTweensOf(el, 'x,y');
           safeStop(anim);
           anim = Motion.animate(el, { x: 0, y: 0 }, SPRINGS.magnetic);
         } else if (gsap) {
-          gsap.to(el, { x: 0, y: 0, duration: 0.45, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' });
+          gsap.to(el, { x: 0, y: 0, duration: 0.28, ease: 'power3.out', clearProps: 'transform' });
         } else {
           el.style.transform = '';
         }
       };
-      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerenter', enter, { passive: true });
+      el.addEventListener('pointermove', move, { passive: true });
       el.addEventListener('pointerleave', leave);
       offs.push(() => {
         safeStop(anim);
+        el.removeEventListener('pointerenter', enter);
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerleave', leave);
         delete el.dataset.rmMag;
@@ -228,7 +242,7 @@
     const safeX = Math.max(4, x || 0);
     if (gsap) {
       if (!visible) {
-        gsap.to(ind, { opacity: 0, duration: 0.18, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(ind, { opacity: 0, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
         return true;
       }
       if (!animateSlide) {
@@ -236,13 +250,13 @@
         gsap.set(ind, { x: safeX, width: w, opacity: 1 });
         return true;
       }
-      gsap.to(ind, { x: safeX, width: w, opacity: 1, duration: 0.42, ease: 'power3.out', overwrite: 'auto' });
+      gsap.to(ind, { x: safeX, width: w, opacity: 1, duration: 0.26, ease: 'power3.out', overwrite: 'auto' });
       return true;
     }
     if (!Motion) return false;
     safeStop(navIndAnim);
     if (!visible) {
-      navIndAnim = Motion.animate(ind, { opacity: 0 }, { duration: 0.18, ease: 'easeOut' });
+      navIndAnim = Motion.animate(ind, { opacity: 0 }, { duration: 0.14, ease: 'easeOut' });
       return true;
     }
     if (!animateSlide) {
@@ -254,7 +268,7 @@
     navIndAnim = Motion.animate(
       ind,
       { x: safeX, width: w, opacity: 1 },
-      { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
+      { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
     );
     return true;
   }
@@ -266,13 +280,13 @@
     const links = Array.from(pill.querySelectorAll(linksSelector));
     if (open) {
       pill.style.opacity = '0';
-      pill.style.transform = 'translateY(-10px) scale(0.97)';
+      pill.style.transform = 'translateY(-8px) scale(0.98)';
       menuAnim = Motion.animate(pill, { opacity: 1, y: 0, scale: 1 }, SPRINGS.modal);
       if (links.length) {
         Motion.animate(
           links,
-          { opacity: [0, 1], x: [-10, 0] },
-          { duration: 0.28, delay: Motion.stagger(0.032), ease: [0.22, 1, 0.36, 1] }
+          { opacity: [0, 1], x: [-8, 0] },
+          { duration: 0.18, delay: Motion.stagger(0.018), ease: [0.22, 1, 0.36, 1] }
         );
       }
     }
@@ -284,14 +298,14 @@
     if (show) {
       Motion.animate(
         toastEl,
-        { opacity: [0, 1], y: [18, 0], scale: [0.94, 1] },
+        { opacity: [0, 1], y: [14, 0], scale: [0.95, 1] },
         SPRINGS.snappy
       );
     } else {
       Motion.animate(
         toastEl,
-        { opacity: 0, y: 12, scale: 0.96 },
-        { duration: 0.22, ease: 'easeIn' }
+        { opacity: 0, y: 10, scale: 0.97 },
+        { duration: 0.16, ease: 'easeIn' }
       );
     }
     return true;
@@ -303,19 +317,19 @@
     if (!Motion || !canAnimate()) return false;
     const gen = ++modalGen;
     const items = shell.querySelectorAll('.bot-head, .bot-presence, .bot-chips button');
-    Motion.animate(panel, { opacity: [0, 1] }, { duration: 0.22, ease: 'easeOut' });
+    Motion.animate(panel, { opacity: [0, 1] }, { duration: 0.15, ease: 'easeOut' });
     Motion.animate(
       shell,
-      { opacity: [0, 1], y: [22, 0], scale: [0.95, 1] },
+      { opacity: [0, 1], y: [16, 0], scale: [0.96, 1] },
       SPRINGS.modal
     );
     if (items.length) {
       Motion.animate(
         items,
-        { opacity: [0, 1], y: [10, 0] },
+        { opacity: [0, 1], y: [8, 0] },
         {
-          duration: 0.34,
-          delay: Motion.stagger(0.03, { startDelay: 0.04 }),
+          duration: 0.22,
+          delay: Motion.stagger(0.015, { startDelay: 0.02 }),
           ease: [0.22, 1, 0.36, 1]
         }
       ).finished?.then(() => {
@@ -332,8 +346,8 @@
       return false;
     }
     const gen = ++modalGen;
-    const p1 = Motion.animate(panel, { opacity: 0 }, { duration: 0.2, ease: 'easeIn' });
-    const p2 = Motion.animate(shell, { opacity: 0, y: 14, scale: 0.965 }, { duration: 0.19, ease: 'easeIn' });
+    const p1 = Motion.animate(panel, { opacity: 0 }, { duration: 0.13, ease: 'easeIn' });
+    const p2 = Motion.animate(shell, { opacity: 0, y: 10, scale: 0.97 }, { duration: 0.13, ease: 'easeIn' });
     Promise.allSettled([p1.finished, p2.finished]).then(() => {
       if (gen !== modalGen) return;
       panel.style.opacity = '';
@@ -352,8 +366,8 @@
     const state = Flip.getState([shell, ...targets]);
     const result = toggleFn();
     Flip.from(state, {
-      duration: 0.48,
-      ease: 'power3.inOut',
+      duration: 0.28,
+      ease: 'power3.out',
       nested: true,
       absolute: false,
       onComplete: () => gsap.set([shell, ...targets], { clearProps: 'transform,width,height' })
@@ -365,22 +379,24 @@
     if (!msgEl || !Motion || !canAnimate()) return;
     Motion.animate(
       msgEl,
-      { opacity: [0, 1], y: [12, 0], scale: [who === 'me' ? 0.97 : 0.985, 1] },
+      { opacity: [0, 1], y: [8, 0], scale: [who === 'me' ? 0.975 : 0.99, 1] },
       SPRINGS.ui
     );
     const chips = msgEl.querySelectorAll('.msg-actions button, .msg-followups button');
     if (chips.length) {
       Motion.animate(
         chips,
-        { opacity: [0, 1], y: [6, 0] },
-        { duration: 0.26, delay: Motion.stagger(0.035, { startDelay: 0.08 }), ease: [0.22, 1, 0.36, 1] }
+        { opacity: [0, 1], y: [4, 0] },
+        { duration: 0.18, delay: Motion.stagger(0.02, { startDelay: 0.03 }), ease: [0.22, 1, 0.36, 1] }
       );
     }
   }
 
   function animateStatCounters(container) {
     if (!container || !gsap || !canAnimate()) return;
-    const nums = container.querySelectorAll('.stats dd');
+    const nums = container.matches && container.matches('.stats')
+      ? container.querySelectorAll('dd')
+      : container.querySelectorAll('.stats dd');
     nums.forEach(dd => {
       if (dd.dataset.rmCounted) return;
       const raw = dd.textContent.trim();
@@ -413,26 +429,28 @@
       const fullH = el.scrollHeight;
       gsap.fromTo(
         el,
-        { height: 0, opacity: 0, y: -6 },
+        { height: 0, opacity: 0, y: -4 },
         {
           height: fullH,
           opacity: 1,
           y: 0,
-          duration: 0.48,
+          duration: 0.26,
           ease: 'power3.out',
           overflow: 'clip',
           clearProps: 'height,overflow,transform,opacity',
-          onComplete: () => {
+          onStart: () => {
             animateStatCounters(el);
             const children = el.querySelectorAll('.info > div, .stats > div, .proj-card');
             if (children.length && Motion) {
               Motion.animate(
                 children,
-                { opacity: [0, 1], y: [12, 0] },
-                { duration: 0.34, delay: Motion.stagger(0.04), ease: [0.22, 1, 0.36, 1] }
+                { opacity: [0, 1], y: [8, 0] },
+                { duration: 0.2, delay: Motion.stagger(0.02, { startDelay: 0.02 }), ease: [0.22, 1, 0.36, 1] }
               );
             }
-            if (ScrollTrigger) ScrollTrigger.refresh();
+          },
+          onComplete: () => {
+            if (ScrollTrigger) ScrollTrigger.refresh(false);
             if (onComplete) onComplete();
           }
         }
@@ -446,20 +464,20 @@
       {
         height: 0,
         opacity: 0,
-        duration: 0.32,
+        duration: 0.18,
         ease: 'power2.inOut',
         overflow: 'clip',
         clearProps: 'height,overflow,opacity',
         onComplete: () => {
           el.hidden = true;
-          if (ScrollTrigger) ScrollTrigger.refresh();
+          if (ScrollTrigger) ScrollTrigger.refresh(false);
           if (onComplete) onComplete();
         }
       }
     );
   }
 
-  /* ---------- 60fps card pointer spotlight + optional 3D tilt (delegated for looped tracks) ---------- */
+  /* ---------- 60fps card pointer spotlight + optional 3D tilt (delegated + WeakMap cached) ---------- */
   function bindCardTilt(containerOrSelector, cardSelector, opts = {}) {
     if (!hasFinePointer() || !canAnimate()) return () => {};
     const rootEl = typeof containerOrSelector === 'string'
@@ -470,58 +488,71 @@
     if (rootEl[key]) return () => {};
     rootEl[key] = true;
     const maxDeg = opts.maxDeg ?? 4.5;
+    const quickCache = new WeakMap();
     let activeCard = null;
-    let qRx = null;
-    let qRy = null;
+    let activeQuick = null;
+    let activeRect = null;
 
     const resetCard = card => {
       if (!card) return;
       card.classList.remove('is-tilting');
-      if (gsap) {
-        gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' });
+      if (gsap && !opts.spotlightOnly) {
+        gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.28, ease: 'power3.out', clearProps: 'transform' });
       } else {
         card.style.transform = '';
       }
     };
 
     const onMove = e => {
-      if (!canAnimate() || (opts.guard && !opts.guard(e))) return;
+      if (e.pointerType === 'touch' || !canAnimate() || (opts.guard && !opts.guard(e))) return;
       const card = e.target.closest(cardSelector);
       if (!card || !rootEl.contains(card)) {
-        if (activeCard) { resetCard(activeCard); activeCard = null; }
+        if (activeCard) { resetCard(activeCard); activeCard = null; activeQuick = null; activeRect = null; }
         return;
       }
       if (activeCard !== card) {
         if (activeCard) resetCard(activeCard);
         activeCard = card;
+        activeRect = card.getBoundingClientRect();
         card.classList.add('is-tilting');
-        if (gsap) {
-          gsap.set(card, { transformPerspective: opts.perspective ?? 1100 });
-          qRx = gsap.quickTo(card, 'rotationX', { duration: 0.25, ease: 'power2.out' });
-          qRy = gsap.quickTo(card, 'rotationY', { duration: 0.25, ease: 'power2.out' });
+        if (gsap && !opts.spotlightOnly) {
+          activeQuick = quickCache.get(card);
+          if (!activeQuick) {
+            gsap.set(card, { transformPerspective: opts.perspective ?? 1100 });
+            activeQuick = {
+              rx: gsap.quickTo(card, 'rotationX', { duration: 0.14, ease: 'power2.out' }),
+              ry: gsap.quickTo(card, 'rotationY', { duration: 0.14, ease: 'power2.out' })
+            };
+            quickCache.set(card, activeQuick);
+          }
+        } else {
+          activeQuick = null;
         }
       }
-      const r = card.getBoundingClientRect();
+      const r = activeRect || (activeRect = card.getBoundingClientRect());
       if (!r.width || !r.height) return;
       const x = (e.clientX - r.left) / r.width;
       const y = (e.clientY - r.top) / r.height;
       card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
       card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-      if (qRx && qRy && !opts.spotlightOnly) {
-        qRx((0.5 - y) * maxDeg);
-        qRy((x - 0.5) * maxDeg);
+      if (activeQuick) {
+        activeQuick.rx((0.5 - y) * maxDeg);
+        activeQuick.ry((x - 0.5) * maxDeg);
       }
     };
 
     const onLeave = () => {
-      if (activeCard) { resetCard(activeCard); activeCard = null; }
+      if (activeCard) { resetCard(activeCard); activeCard = null; activeQuick = null; activeRect = null; }
     };
+    const onScrollReset = () => { activeRect = null; };
 
-    rootEl.addEventListener('pointermove', onMove);
+    rootEl.addEventListener('pointermove', onMove, { passive: true });
     rootEl.addEventListener('pointerleave', onLeave);
+    window.addEventListener('scroll', onScrollReset, { passive: true });
     const cleanup = () => {
       rootEl.removeEventListener('pointermove', onMove);
       rootEl.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('scroll', onScrollReset);
       delete rootEl[key];
       if (activeCard) resetCard(activeCard);
     };
@@ -598,43 +629,42 @@
         const sunRing = hero.querySelector('.sun-ring');
 
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        if (badge) heroTl.from(badge, { y: -10, opacity: 0, duration: 0.45, clearProps: 'transform,opacity' }, 0);
+        if (badge) heroTl.from(badge, { y: -8, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0);
         if (h1Words.length) {
           heroTl.from(h1Words, {
-            yPercent: 96,
-            rotateZ: 2.2,
-            filter: 'blur(9px)',
+            yPercent: 72,
+            rotateZ: 1.4,
             opacity: 0,
-            duration: 0.72,
-            stagger: 0.08,
-            clearProps: 'transform,opacity,filter'
-          }, 0.04);
+            duration: 0.5,
+            stagger: 0.05,
+            clearProps: 'transform,opacity'
+          }, 0.02);
         }
-        if (ring) heroTl.from(ring, { scale: 0.94, duration: 0.78, clearProps: 'transform' }, 0.03);
-        if (sunRing) heroTl.from(sunRing, { scale: 0.88, opacity: 0, duration: 0.9, clearProps: 'transform,opacity' }, 0.06);
+        if (ring) heroTl.from(ring, { scale: 0.96, duration: 0.52, clearProps: 'transform' }, 0.02);
+        if (sunRing) heroTl.from(sunRing, { scale: 0.92, opacity: 0, duration: 0.58, clearProps: 'transform,opacity' }, 0.04);
         if (roles.length) {
           heroTl.from(roles, {
-            y: 14,
-            scale: 0.96,
+            y: 10,
+            scale: 0.97,
             opacity: 0,
-            duration: 0.46,
-            stagger: 0.045,
+            duration: 0.34,
+            stagger: 0.03,
             clearProps: 'transform,opacity'
-          }, 0.14);
+          }, 0.08);
         }
-        if (typedLine) heroTl.from(typedLine, { y: 12, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' }, 0.22);
-        if (copy) heroTl.from(copy, { y: 12, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' }, 0.28);
-        if (cta) heroTl.from(cta, { y: 12, scale: 0.96, opacity: 0, duration: 0.5, clearProps: 'transform,opacity' }, 0.34);
+        if (typedLine) heroTl.from(typedLine, { y: 10, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0.14);
+        if (copy) heroTl.from(copy, { y: 10, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0.18);
+        if (cta) heroTl.from(cta, { y: 10, scale: 0.97, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' }, 0.22);
         if (rails.length) {
           const isMobileHero = innerWidth <= 900;
           heroTl.from(rails, {
-            x: isMobileHero ? 0 : 18,
-            y: isMobileHero ? 12 : 0,
+            x: isMobileHero ? 0 : 14,
+            y: isMobileHero ? 10 : 0,
             opacity: 0,
-            duration: 0.48,
-            stagger: 0.045,
+            duration: 0.36,
+            stagger: 0.03,
             clearProps: 'transform,opacity'
-          }, 0.26);
+          }, 0.16);
         }
       }
 
@@ -679,37 +709,38 @@
           gsap.to(orb, {
             ...motionCfg,
             ease: 'none',
-            scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.75 }
+            scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.22 }
           });
         });
         const heroEl = document.getElementById('hero');
         if (heroEl) {
           const heroTlScroll = gsap.timeline({
-            scrollTrigger: { trigger: heroEl, start: 'top top', end: 'bottom top', scrub: 0.55 }
+            scrollTrigger: { trigger: heroEl, start: 'top top', end: 'bottom top', scrub: 0.16 }
           });
           const head = heroEl.querySelector('.hero-head');
           const left = heroEl.querySelector('.hero-left');
           const fig = heroEl.querySelector('.hero-figure');
           const sun = heroEl.querySelector('.sun-wrap');
           const rail = heroEl.querySelector('.follow-rail');
-          if (head) heroTlScroll.to(head, { y: -32, opacity: 0.78, ease: 'none' }, 0);
-          if (left) heroTlScroll.to(left, { y: -24, ease: 'none' }, 0);
-          if (fig) heroTlScroll.to(fig, { y: -40, scale: 0.96, ease: 'none' }, 0);
-          if (sun) heroTlScroll.to(sun, { y: 18, scale: 1.05, ease: 'none' }, 0);
-          if (rail) heroTlScroll.to(rail, { y: -18, ease: 'none' }, 0);
+          if (head) heroTlScroll.to(head, { y: -30, opacity: 0.78, ease: 'none' }, 0);
+          if (left) heroTlScroll.to(left, { y: -22, ease: 'none' }, 0);
+          if (fig) heroTlScroll.to(fig, { y: -36, scale: 0.96, ease: 'none' }, 0);
+          if (sun) heroTlScroll.to(sun, { y: 16, scale: 1.045, ease: 'none' }, 0);
+          if (rail) heroTlScroll.to(rail, { y: -16, ease: 'none' }, 0);
 
           // Interactive pointer depth inside the hero stage without fighting ScrollTrigger or CSS drift
           const sunGlow = heroEl.querySelector('.sun-glow');
           const ring = heroEl.querySelector('.portrait-ring');
           if (sunGlow || ring) {
-            const qGlowX = sunGlow ? gsap.quickTo(sunGlow, 'x', { duration: 0.7, ease: 'power3.out' }) : null;
-            const qGlowY = sunGlow ? gsap.quickTo(sunGlow, 'y', { duration: 0.7, ease: 'power3.out' }) : null;
-            const qRingRx = ring ? gsap.quickTo(ring, 'rotationX', { duration: 0.65, ease: 'power3.out' }) : null;
-            const qRingRy = ring ? gsap.quickTo(ring, 'rotationY', { duration: 0.65, ease: 'power3.out' }) : null;
+            const qGlowX = sunGlow ? gsap.quickTo(sunGlow, 'x', { duration: 0.28, ease: 'power3.out' }) : null;
+            const qGlowY = sunGlow ? gsap.quickTo(sunGlow, 'y', { duration: 0.28, ease: 'power3.out' }) : null;
+            const qRingRx = ring ? gsap.quickTo(ring, 'rotationX', { duration: 0.24, ease: 'power3.out' }) : null;
+            const qRingRy = ring ? gsap.quickTo(ring, 'rotationY', { duration: 0.24, ease: 'power3.out' }) : null;
+            let heroRect = null;
             if (ring) gsap.set(ring, { transformPerspective: 1200 });
             const onHeroMove = e => {
               if (!canAnimate()) return;
-              const r = heroEl.getBoundingClientRect();
+              const r = heroRect || (heroRect = heroEl.getBoundingClientRect());
               if (!r.width || !r.height) return;
               const nx = (e.clientX - r.left) / r.width - 0.5;
               const ny = (e.clientY - r.top) / r.height - 0.5;
@@ -717,14 +748,18 @@
               if (qRingRx && qRingRy) { qRingRx(-ny * 4.5); qRingRy(nx * 5.2); }
             };
             const onHeroLeave = () => {
+              heroRect = null;
               if (qGlowX && qGlowY) { qGlowX(0); qGlowY(0); }
               if (qRingRx && qRingRy) { qRingRx(0); qRingRy(0); }
             };
-            heroEl.addEventListener('pointermove', onHeroMove);
+            const resetHeroRect = () => { heroRect = null; };
+            heroEl.addEventListener('pointermove', onHeroMove, { passive: true });
             heroEl.addEventListener('pointerleave', onHeroLeave);
+            window.addEventListener('scroll', resetHeroRect, { passive: true });
             addCleanup(() => {
               heroEl.removeEventListener('pointermove', onHeroMove);
               heroEl.removeEventListener('pointerleave', onHeroLeave);
+              window.removeEventListener('scroll', resetHeroRect);
               if (sunGlow) gsap.set(sunGlow, { clearProps: 'transform' });
               if (ring) gsap.set(ring, { clearProps: 'transform' });
             });
@@ -732,32 +767,31 @@
         }
       }
 
-      // 3. Kinetic section headlines, eyebrows, dividers & ghost outline parallax
+      // 3. Kinetic section headlines, eyebrows, dividers & ghost outline parallax (GPU transform + opacity only)
       document.querySelectorAll('.sec-head, .foot-cta').forEach(head => {
         const h2 = head.querySelector('h2');
         const words = h2 ? splitWords(h2) : [];
         const eyebrow = head.querySelector('.eyebrow');
-        const leadP = head.matches('.foot-cta') ? head.querySelector('p') : null;
+        const leadP = head.querySelector('.sec-sub, .bx-intro, p');
         const tl = gsap.timeline({
-          scrollTrigger: { trigger: head, start: 'top 86%', once: true }
+          scrollTrigger: { trigger: head, start: 'top 93%', once: true }
         });
         if (eyebrow) {
-          tl.from(eyebrow, { y: 14, scale: 0.94, opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+          tl.from(eyebrow, { y: 10, scale: 0.96, opacity: 0, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
         }
         if (words.length) {
           tl.from(words, {
-            yPercent: 98,
-            rotateZ: 2.6,
-            filter: 'blur(6px)',
+            yPercent: 72,
+            rotateZ: 1.4,
             opacity: 0,
-            duration: 0.76,
-            stagger: 0.06,
+            duration: 0.44,
+            stagger: 0.032,
             ease: 'power3.out',
-            clearProps: 'transform,opacity,filter'
-          }, 0.06);
+            clearProps: 'transform,opacity'
+          }, 0.03);
         }
         if (leadP) {
-          tl.from(leadP, { y: 16, opacity: 0, duration: 0.55, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.22);
+          tl.from(leadP, { y: 10, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.12);
         }
       });
 
@@ -765,18 +799,18 @@
         gsap.fromTo(ghost, { xPercent: -9 }, {
           xPercent: 9,
           ease: 'none',
-          scrollTrigger: { trigger: ghost.closest('.sec') || ghost, start: 'top bottom', end: 'bottom top', scrub: 0.8 }
+          scrollTrigger: { trigger: ghost.closest('.sec') || ghost, start: 'top bottom', end: 'bottom top', scrub: 0.22 }
         });
       });
 
       document.querySelectorAll('.glow-line').forEach(line => {
         gsap.from(line, {
-          scaleX: 0.45,
-          opacity: 0.35,
-          duration: 0.75,
+          scaleX: 0.55,
+          opacity: 0.4,
+          duration: 0.48,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: line, start: 'top 92%', once: true }
+          scrollTrigger: { trigger: line, start: 'top 94%', once: true }
         });
       });
 
@@ -787,55 +821,67 @@
         const aboutCard = about.querySelector('.about-card');
         if (aboutText) {
           const focusChips = aboutText.querySelectorAll('.focus-chips li');
+          const statCols = aboutText.querySelectorAll('.stats > div');
           const textTl = gsap.timeline({
-            scrollTrigger: { trigger: aboutText, start: 'top 84%', once: true }
+            scrollTrigger: { trigger: aboutText, start: 'top 92%', once: true }
           });
           textTl.from(aboutText, {
-            x: innerWidth >= 1100 ? -36 : 0,
-            y: innerWidth >= 1100 ? 0 : 24,
+            x: innerWidth >= 1100 ? -24 : 0,
+            y: innerWidth >= 1100 ? 0 : 18,
             opacity: 0,
-            duration: 0.72,
+            duration: 0.44,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
           }, 0);
           if (focusChips.length) {
             textTl.from(focusChips, {
-              y: 12,
-              scale: 0.94,
+              y: 10,
+              scale: 0.96,
               opacity: 0,
-              duration: 0.42,
-              stagger: 0.06,
-              ease: 'back.out(1.4)',
+              duration: 0.3,
+              stagger: 0.035,
+              ease: 'power3.out',
               clearProps: 'transform,opacity'
-            }, 0.22);
+            }, 0.1);
+          }
+          if (statCols.length) {
+            textTl.from(statCols, {
+              y: 10,
+              opacity: 0,
+              duration: 0.32,
+              stagger: 0.04,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              onStart: () => animateStatCounters(aboutText)
+            }, 0.15);
           }
         }
         if (aboutCard) {
           const lines = aboutCard.querySelectorAll('.code .l');
           const cvBadge = aboutCard.querySelector('.cv-badge');
           const cardTl = gsap.timeline({
-            scrollTrigger: { trigger: aboutCard, start: 'top 84%', once: true }
+            scrollTrigger: { trigger: aboutCard, start: 'top 92%', once: true }
           });
           cardTl.from(aboutCard, {
-            x: innerWidth >= 1100 ? 36 : 0,
-            y: innerWidth >= 1100 ? 0 : 24,
+            x: innerWidth >= 1100 ? 24 : 0,
+            y: innerWidth >= 1100 ? 0 : 18,
             opacity: 0,
-            duration: 0.72,
+            duration: 0.45,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
           }, 0);
           if (lines.length) {
             cardTl.from(lines, {
-              x: -8,
+              x: -6,
               opacity: 0,
-              duration: 0.34,
-              stagger: 0.032,
+              duration: 0.24,
+              stagger: 0.018,
               ease: 'power2.out',
               clearProps: 'transform,opacity'
-            }, 0.18);
+            }, 0.09);
           }
           if (cvBadge) {
-            cardTl.from(cvBadge, { scale: 0.86, y: 12, opacity: 0, duration: 0.55, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }, 0.28);
+            cardTl.from(cvBadge, { scale: 0.9, y: 8, opacity: 0, duration: 0.34, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }, 0.14);
           }
         }
         const qstrip = about.querySelector('.qstrip');
@@ -843,12 +889,12 @@
           const bars = qstrip.querySelectorAll('.qh:not(.zero) .bar i');
           const nums = qstrip.querySelectorAll('.qh:not(.zero) b');
           const qTl = gsap.timeline({
-            scrollTrigger: { trigger: qstrip, start: 'top 84%', once: true }
+            scrollTrigger: { trigger: qstrip, start: 'top 92%', once: true }
           });
-          qTl.from(qstrip, { y: 26, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+          qTl.from(qstrip, { y: 18, opacity: 0, duration: 0.44, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
           if (bars.length) {
             gsap.set(bars, { transformOrigin: 'left center', scaleX: 0 });
-            qTl.to(bars, { scaleX: 1, duration: 0.9, stagger: 0.14, ease: 'power3.out', clearProps: 'transform' }, 0.2);
+            qTl.to(bars, { scaleX: 1, duration: 0.56, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' }, 0.12);
           }
           nums.forEach(numEl => {
             const target = Number(numEl.textContent.trim());
@@ -856,11 +902,11 @@
             const c = { v: 0 };
             qTl.to(c, {
               v: target,
-              duration: 0.9,
+              duration: 0.56,
               ease: 'power2.out',
               onUpdate: () => { numEl.textContent = String(Math.round(c.v)); },
               onComplete: () => { numEl.textContent = String(target); }
-            }, 0.22);
+            }, 0.12);
           });
         }
       }
@@ -869,6 +915,8 @@
       const skCards = Array.from(document.querySelectorAll('#skStack .sk-card'));
       if (skCards.length) {
         const arriveVals = skCards.map((_, i) => (i === 0 ? 1 : 0));
+        let lastActiveEmitted = -1;
+        let lastProgBucket = -1;
         const emitSkillState = () => {
           if (!hooks.onSkillStack) return;
           let active = 0;
@@ -878,6 +926,10 @@
           const progress = skCards.length > 1
             ? arriveVals.slice(1).reduce((sum, v) => sum + v, 0) / (skCards.length - 1)
             : 0;
+          const bucket = Math.round(progress * 500);
+          if (active === lastActiveEmitted && bucket === lastProgBucket) return;
+          lastActiveEmitted = active;
+          lastProgBucket = bucket;
           hooks.onSkillStack(active, progress);
         };
         emitSkillState();
@@ -885,42 +937,50 @@
         skCards.forEach((card, i) => {
           const next = skCards[i + 1];
           const panel = card.querySelector('.sk-panel');
+          let lastIn = '';
+          let lastDim = '';
           card.style.setProperty('--in', i === 0 ? '1' : '0');
           card.style.setProperty('--dim', '0');
           if (i > 0) {
-            const arrive = { t: 0 };
             ScrollTrigger.create({
               trigger: card,
               start: 'top 92%',
               end: 'top 24%',
-              scrub: 0.22,
+              scrub: 0.1,
               onUpdate: self => {
-                arrive.t = 1 - Math.pow(1 - self.progress, 3);
-                arriveVals[i] = arrive.t;
-                card.style.setProperty('--in', arrive.t.toFixed(3));
+                const t = 1 - Math.pow(1 - self.progress, 3);
+                arriveVals[i] = t;
+                const val = t.toFixed(3);
+                if (val !== lastIn) {
+                  lastIn = val;
+                  card.style.setProperty('--in', val);
+                }
                 emitSkillState();
               }
             });
           }
           if (!next) return;
-          const cover = { t: 0 };
           ScrollTrigger.create({
             trigger: next,
             start: 'top 80%',
             end: 'top 18%',
-            scrub: 0.3,
+            scrub: 0.12,
             onUpdate: self => {
-              cover.t = self.progress;
-              card.style.setProperty('--dim', (cover.t * 0.44).toFixed(3));
+              const p = self.progress;
+              const dimVal = (p * 0.44).toFixed(3);
+              if (dimVal !== lastDim) {
+                lastDim = dimVal;
+                card.style.setProperty('--dim', dimVal);
+              }
               if (panel && innerWidth > 760) {
-                panel.style.transform = `scale(${(1 - cover.t * 0.032).toFixed(4)})`;
-              } else if (panel) {
+                panel.style.transform = `scale(${(1 - p * 0.032).toFixed(4)})`;
+              } else if (panel && panel.style.transform) {
                 panel.style.transform = '';
               }
             },
             onLeaveBack: () => {
-              card.style.setProperty('--dim', '0');
-              if (panel) panel.style.transform = '';
+              if (lastDim !== '0') { lastDim = '0'; card.style.setProperty('--dim', '0'); }
+              if (panel && panel.style.transform) panel.style.transform = '';
             }
           });
         });
@@ -935,12 +995,12 @@
         const state = { p: 0 };
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 90%',
+          start: 'top 93%',
           once: true,
           onEnter: () => {
             gsap.to(state, {
               p: 1,
-              duration: 0.44,
+              duration: 0.34,
               ease: 'power2.out',
               onUpdate: () => {
                 const locked = Math.floor(state.p * src.length);
@@ -963,45 +1023,119 @@
       document.querySelectorAll('#projRow1, #projRow2, #research .rs-cta, #achievements .ach-cell, #education .edu, #contact .c-intro, #contact .form').forEach(el => {
         if (el.closest('#projRow2') && el.closest('#projRow2').hidden) return;
         const fromX = innerWidth >= 1100
-          ? (el.classList.contains('from-left') ? -38 : el.classList.contains('from-right') ? 38 : 0)
+          ? (el.classList.contains('from-left') ? -26 : el.classList.contains('from-right') ? 26 : 0)
           : 0;
         gsap.from(el, {
           x: fromX,
-          y: fromX ? 0 : 28,
+          y: fromX ? 0 : 20,
           opacity: 0,
-          duration: 0.72,
+          duration: 0.44,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: el, start: 'top 86%', once: true }
+          scrollTrigger: { trigger: el, start: 'top 93%', once: true }
         });
       });
 
-      const batchTargets = '.rs-card, .bx-card, .bx-work';
-      const batchEls = Array.from(document.querySelectorAll(batchTargets));
-      if (batchEls.length) {
-        gsap.set(batchEls, { opacity: 0, y: 26, scale: 0.985 });
-        ScrollTrigger.batch(batchEls, {
-          start: 'top 87%',
-          once: true,
-          onEnter: items => {
-            gsap.to(items, {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.7,
-              stagger: 0.08,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity'
-            });
+      // Reveal cards safely whether scrolled top-down, restored at a lower hash, or scrolled upward from below.
+      const bindBiDiBatch = (selector, opts = {}) => {
+        const els = Array.from(document.querySelectorAll(selector));
+        if (!els.length) return;
+        const hiddenY = opts.y ?? 16;
+        const hiddenScale = opts.scale ?? 0.988;
+        const reveal = items => {
+          const fresh = items.filter(el => !el.dataset.rmShown);
+          if (!fresh.length) return;
+          fresh.forEach(el => { el.dataset.rmShown = '1'; });
+          gsap.to(fresh, {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: opts.duration ?? 0.38,
+            stagger: opts.stagger ?? 0.03,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            onComplete: opts.onRevealEach ? () => fresh.forEach(opts.onRevealEach) : undefined
+          });
+        };
+        const syncPassed = () => {
+          const limit = innerHeight * 0.97;
+          const above = [];
+          const inView = [];
+          els.forEach(el => {
+            if (el.dataset.rmShown) return;
+            const r = el.getBoundingClientRect();
+            if (r.top <= limit) {
+              el.dataset.rmShown = '1';
+              if (r.bottom <= 0) above.push(el);
+              else inView.push(el);
+            }
+          });
+          if (above.length) gsap.set(above, { opacity: 1, y: 0, scale: 1, clearProps: 'transform,opacity' });
+          if (inView.length) {
+            gsap.fromTo(
+              inView,
+              { opacity: 0, y: Math.min(12, hiddenY), scale: 1 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.34,
+                stagger: opts.stagger ?? 0.03,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity'
+              }
+            );
+            if (opts.onRevealEach) inView.forEach(opts.onRevealEach);
           }
+        };
+        els.forEach(el => { delete el.dataset.rmShown; });
+        gsap.set(els, { opacity: 0, y: hiddenY, scale: hiddenScale });
+        syncPassed();
+        const remaining = els.filter(el => !el.dataset.rmShown);
+        if (!remaining.length) return;
+        ScrollTrigger.batch(remaining, {
+          start: 'top 95%',
+          end: 'bottom 4%',
+          onEnter: reveal,
+          onEnterBack: reveal,
+          onLeave: reveal,
+          onRefresh: syncPassed
+        });
+      };
+
+      bindBiDiBatch('.rs-card, .bx-card, .bx-work');
+
+      const cRows = document.querySelectorAll('#contact .c-links li');
+      if (cRows.length) {
+        gsap.from(cRows, {
+          x: -10,
+          opacity: 0,
+          duration: 0.34,
+          stagger: 0.04,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: '#contact .c-links', start: 'top 93%', once: true }
         });
       }
 
-      // 7. Experience Timeline: scrubbed progress beam + milestone node spring pop + alternating entries
+      // 7. Experience Timeline: scrubbed progress beam + zero-layout-thrash milestone checks
       const tl = document.getElementById('tl');
       const tlFill = document.getElementById('tlFill');
       const tlItems = Array.from(document.querySelectorAll('#tl .tl-item'));
       if (tl && tlFill) {
+        const tlNodes = tlItems.map(item => item.querySelector('.tl-node'));
+        let nodeRatios = tlNodes.map(() => 2);
+        const measureNodes = () => {
+          const tlRect = tlFill.getBoundingClientRect();
+          const tlTop = tlRect.top + scrollY;
+          const tlH = tlFill.offsetHeight || tl.offsetHeight || 1;
+          nodeRatios = tlNodes.map(node => {
+            if (!node) return 2;
+            const nr = node.getBoundingClientRect();
+            const center = nr.top + scrollY + nr.height * 0.5;
+            return (center - tlTop - 2) / tlH;
+          });
+        };
+        measureNodes();
         gsap.fromTo(tlFill, { scaleY: 0.015, transformOrigin: 'top center' }, {
           scaleY: 1,
           ease: 'none',
@@ -1009,24 +1143,23 @@
             trigger: tl,
             start: 'top 62%',
             end: 'bottom 58%',
-            scrub: 0.25,
-            onUpdate: () => {
-              const fillRect = tlFill.getBoundingClientRect();
-              const reach = fillRect.top + fillRect.height;
-              tlItems.forEach(item => {
-                const node = item.querySelector('.tl-node');
-                if (!node) return;
-                const center = node.getBoundingClientRect().top + node.offsetHeight / 2;
-                const hit = center <= reach + 2;
+            scrub: 0.12,
+            onRefresh: measureNodes,
+            onUpdate: self => {
+              const reachRatio = 0.015 + self.progress * 0.985;
+              for (let i = 0; i < tlNodes.length; i++) {
+                const node = tlNodes[i];
+                if (!node) continue;
+                const hit = reachRatio >= nodeRatios[i];
                 const wasHit = node.classList.contains('is-past');
                 if (hit !== wasHit) {
                   node.classList.toggle('is-past', hit);
                   if (hit && Motion) {
-                    Motion.animate(node, { scale: [1, 1.18, 1] }, SPRINGS.snappy);
+                    Motion.animate(node, { scale: [1, 1.15, 1] }, SPRINGS.snappy);
                   }
                   if (hooks.onTimelineNode) hooks.onTimelineNode(node, hit);
                 }
-              });
+              }
             }
           }
         });
@@ -1039,62 +1172,62 @@
         const isDesktop = innerWidth >= 960;
         const dir = idx % 2 === 0 ? -1 : 1;
         const itemTl = gsap.timeline({
-          scrollTrigger: { trigger: item, start: 'top 85%', once: true }
+          scrollTrigger: { trigger: item, start: 'top 92%', once: true }
         });
         if (card) {
           itemTl.from(card, {
-            x: isDesktop ? dir * 34 : 0,
-            y: isDesktop ? 0 : 24,
+            x: isDesktop ? dir * 24 : 0,
+            y: isDesktop ? 0 : 18,
             opacity: 0,
-            duration: 0.72,
+            duration: 0.44,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
           }, 0);
         }
         if (side && isDesktop) {
           itemTl.from(side, {
-            x: -dir * 24,
+            x: -dir * 18,
             opacity: 0,
-            duration: 0.68,
+            duration: 0.42,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
-          }, 0.08);
+          }, 0.05);
         }
         if (details.length) {
           itemTl.from(details, {
-            x: isDesktop ? dir * 12 : 0,
-            y: isDesktop ? 0 : 10,
+            x: isDesktop ? dir * 8 : 0,
+            y: isDesktop ? 0 : 8,
             opacity: 0,
-            duration: 0.4,
-            stagger: 0.045,
+            duration: 0.3,
+            stagger: 0.03,
             ease: 'power2.out',
             clearProps: 'transform,opacity'
-          }, 0.16);
+          }, 0.1);
         }
       });
 
       const rsCtaIcon = document.querySelector('#research .rs-cta-ic');
       if (rsCtaIcon) {
         gsap.from(rsCtaIcon, {
-          scale: 0.78,
-          rotate: -14,
-          duration: 0.62,
-          ease: 'back.out(1.6)',
+          scale: 0.84,
+          rotate: -10,
+          duration: 0.4,
+          ease: 'back.out(1.5)',
           clearProps: 'transform',
-          scrollTrigger: { trigger: '#research .rs-cta', start: 'top 86%', once: true }
+          scrollTrigger: { trigger: '#research .rs-cta', start: 'top 93%', once: true }
         });
       }
 
       const bxFacts = document.querySelectorAll('#beyond .bx-facts li');
       if (bxFacts.length) {
         gsap.from(bxFacts, {
-          x: 16,
+          x: 12,
           opacity: 0,
-          duration: 0.5,
-          stagger: 0.09,
+          duration: 0.36,
+          stagger: 0.05,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: '#beyond .bx-facts', start: 'top 86%', once: true }
+          scrollTrigger: { trigger: '#beyond .bx-facts', start: 'top 93%', once: true }
         });
       }
 
@@ -1110,15 +1243,15 @@
         gsap.set(eduFill, { transformOrigin: 'left center', scaleX: 0 });
         ScrollTrigger.create({
           trigger: eduProg,
-          start: 'top 86%',
+          start: 'top 93%',
           once: true,
           onEnter: () => {
-            gsap.to(eduFill, { scaleX: 1, duration: 0.95, ease: 'power3.out', clearProps: 'transform' });
+            gsap.to(eduFill, { scaleX: 1, duration: 0.56, ease: 'power3.out', clearProps: 'transform' });
             if (eduPct) {
               const p = { v: 0 };
               gsap.to(p, {
                 v: numTarget,
-                duration: 0.95,
+                duration: 0.56,
                 ease: 'power2.out',
                 onUpdate: () => { eduPct.textContent = Math.round(p.v) + '%'; },
                 onComplete: () => { eduPct.textContent = targetPct; }
@@ -1166,20 +1299,19 @@
       const lead = document.querySelector('.cr-lead');
 
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      if (crumbs) tl.from(crumbs, { y: 10, opacity: 0, duration: 0.4, clearProps: 'transform,opacity' }, 0);
-      if (eyebrow) tl.from(eyebrow, { y: 10, scale: 0.95, opacity: 0, duration: 0.42, clearProps: 'transform,opacity' }, 0.05);
+      if (crumbs) tl.from(crumbs, { y: 8, opacity: 0, duration: 0.28, clearProps: 'transform,opacity' }, 0);
+      if (eyebrow) tl.from(eyebrow, { y: 8, scale: 0.96, opacity: 0, duration: 0.3, clearProps: 'transform,opacity' }, 0.02);
       if (h1Words.length) {
         tl.from(h1Words, {
-          yPercent: 98,
-          filter: 'blur(7px)',
+          yPercent: 72,
           opacity: 0,
-          duration: 0.7,
-          stagger: 0.055,
-          clearProps: 'transform,opacity,filter'
-        }, 0.08);
+          duration: 0.44,
+          stagger: 0.032,
+          clearProps: 'transform,opacity'
+        }, 0.04);
       }
-      if (meta.length) tl.from(meta, { y: 12, opacity: 0, duration: 0.44, stagger: 0.05, clearProps: 'transform,opacity' }, 0.22);
-      if (lead) tl.from(lead, { y: 14, opacity: 0, duration: 0.5, clearProps: 'transform,opacity' }, 0.28);
+      if (meta.length) tl.from(meta, { y: 8, opacity: 0, duration: 0.32, stagger: 0.03, clearProps: 'transform,opacity' }, 0.12);
+      if (lead) tl.from(lead, { y: 10, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' }, 0.16);
 
       // Detail-page reading telemetry bar + subtle parallax on hero imagery
       let dpProg = document.querySelector('.progress');
@@ -1200,11 +1332,11 @@
       if (!isScience) {
         const dpHeroImg = document.querySelector('.dp-hero img');
         if (dpHeroImg && hasFinePointer() && innerWidth > 760) {
-          gsap.fromTo(dpHeroImg, { scale: 1.08, yPercent: -3 }, {
-            scale: 1.08,
-            yPercent: 3,
+          gsap.fromTo(dpHeroImg, { scale: 1.07, yPercent: -2.5 }, {
+            scale: 1.07,
+            yPercent: 2.5,
             ease: 'none',
-            scrollTrigger: { trigger: '.dp-hero', start: 'top bottom', end: 'bottom top', scrub: 0.6 }
+            scrollTrigger: { trigger: '.dp-hero', start: 'top bottom', end: 'bottom top', scrub: 0.18 }
           });
         }
         bindCardTilt(document, '.dp-facts', { maxDeg: 2.2 });
@@ -1212,12 +1344,12 @@
 
         document.querySelectorAll('.dp-text, .cr-how').forEach(block => {
           gsap.from(block, {
-            y: 24,
+            y: 16,
             opacity: 0,
-            duration: 0.68,
+            duration: 0.42,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
-            scrollTrigger: { trigger: block, start: 'top 86%', once: true }
+            scrollTrigger: { trigger: block, start: 'top 92%', once: true }
           });
         });
         const stepsWrap = document.querySelector('.dp-steps');
@@ -1226,80 +1358,99 @@
           const stepState = { p: 0 };
           stepsWrap.style.setProperty('--step-p', '0');
           const sTl = gsap.timeline({
-            scrollTrigger: { trigger: stepsWrap, start: 'top 86%', once: true }
+            scrollTrigger: { trigger: stepsWrap, start: 'top 92%', once: true }
           });
           sTl.to(stepState, {
             p: 1,
-            duration: 0.8,
+            duration: 0.5,
             ease: 'power3.out',
             onUpdate: () => stepsWrap.style.setProperty('--step-p', stepState.p.toFixed(3)),
             onComplete: () => stepsWrap.style.removeProperty('--step-p')
           }, 0);
           sTl.from(steps, {
-            x: -14,
+            x: -10,
             opacity: 0,
-            duration: 0.55,
-            stagger: 0.1,
+            duration: 0.36,
+            stagger: 0.055,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
-          }, 0.05);
+          }, 0.03);
           addCleanup(() => stepsWrap.style.removeProperty('--step-p'));
         }
         const factsBox = document.querySelector('.dp-facts');
         const factRows = document.querySelectorAll('.dp-facts dl > div');
         if (factsBox && factRows.length) {
           const fTl = gsap.timeline({
-            scrollTrigger: { trigger: factsBox, start: 'top 86%', once: true }
+            scrollTrigger: { trigger: factsBox, start: 'top 92%', once: true }
           });
-          fTl.from(factsBox, { y: 18, opacity: 0, duration: 0.46, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
-          fTl.from(factRows, { x: 10, opacity: 0, duration: 0.32, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.06);
+          fTl.from(factsBox, { y: 14, opacity: 0, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+          fTl.from(factRows, { x: 8, opacity: 0, duration: 0.24, stagger: 0.025, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.04);
         }
         const galItems = Array.from(document.querySelectorAll('.dp-gallery li'));
         if (galItems.length) {
-          gsap.set(galItems, { opacity: 0, y: 26 });
-          ScrollTrigger.batch(galItems, {
-            start: 'top 88%',
-            once: true,
-            onEnter: items => {
-              gsap.to(items, {
-                opacity: 1,
-                y: 0,
-                duration: 0.72,
-                stagger: 0.08,
-                ease: 'power3.out',
-                clearProps: 'transform,opacity'
-              });
-              items.forEach(li => {
-                const img = li.querySelector('img');
-                if (img) gsap.fromTo(img, { scale: 1.09 }, { scale: 1, duration: 1.05, ease: 'power3.out', clearProps: 'transform' });
-              });
-            }
-          });
+          const revealGal = items => {
+            const fresh = items.filter(li => !li.dataset.rmShown);
+            if (!fresh.length) return;
+            fresh.forEach(li => { li.dataset.rmShown = '1'; });
+            gsap.to(fresh, {
+              opacity: 1,
+              y: 0,
+              duration: 0.44,
+              stagger: 0.045,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity'
+            });
+            fresh.forEach(li => {
+              const img = li.querySelector('img');
+              if (img) gsap.fromTo(img, { scale: 1.06 }, { scale: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform' });
+            });
+          };
+          const syncGal = () => {
+            const limit = innerHeight * 0.96;
+            const passed = galItems.filter(li => !li.dataset.rmShown && li.getBoundingClientRect().top <= limit);
+            if (!passed.length) return;
+            passed.forEach(li => { li.dataset.rmShown = '1'; });
+            gsap.set(passed, { opacity: 1, y: 0, clearProps: 'transform,opacity' });
+          };
+          galItems.forEach(li => { delete li.dataset.rmShown; });
+          gsap.set(galItems, { opacity: 0, y: 18 });
+          syncGal();
+          const remainingGal = galItems.filter(li => !li.dataset.rmShown);
+          if (remainingGal.length) {
+            ScrollTrigger.batch(remainingGal, {
+              start: 'top 94%',
+              end: 'bottom 4%',
+              onEnter: revealGal,
+              onEnterBack: revealGal,
+              onLeave: revealGal,
+              onRefresh: syncGal
+            });
+          }
         }
       }
 
       const endEl = document.querySelector('.dp-end');
       if (endEl) {
         gsap.from(endEl, {
-          y: 20,
+          y: 14,
           opacity: 0,
-          duration: 0.58,
+          duration: 0.38,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: endEl, start: 'top 90%', once: true }
+          scrollTrigger: { trigger: endEl, start: 'top 94%', once: true }
         });
       }
 
       const floatPill = document.querySelector('.dp-float');
       if (floatPill && Motion) {
-        Motion.animate(floatPill, { opacity: [0, 1], y: [18, 0] }, { ...SPRINGS.gentle, delay: 0.25 });
+        Motion.animate(floatPill, { opacity: [0, 1], y: [12, 0] }, { ...SPRINGS.gentle, delay: 0.1 });
       }
     });
 
     return true;
   }
 
-  /* ---------- Reactive reduced-motion + bfcache lifecycle ---------- */
+  /* ---------- Reactive reduced-motion + instant BFCache lifecycle ---------- */
   const onReduceChange = () => {
     syncFlags();
     if (!canAnimate()) {
@@ -1318,15 +1469,26 @@
   };
   document.addEventListener('visibilitychange', onVisChange);
 
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', event => {
+    // Keep ScrollTriggers alive in BFCache so Back/Forward navigation restores in one frame without re-fading.
+    if (event.persisted) {
+      lottieEntries.forEach(meta => { try { meta.anim.pause(); } catch {} });
+      return;
+    }
     destroyAll();
   });
 
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     syncFlags();
-    if (document.body.classList.contains('dp')) initDetailMotion();
-    window.dispatchEvent(new CustomEvent('rm:motion-restore'));
+    if (!canAnimate()) { destroyAll(); return; }
+    lottieEntries.forEach(syncLottieItem);
+    if (!mm) {
+      if (document.body.classList.contains('dp')) initDetailMotion();
+      window.dispatchEvent(new CustomEvent('rm:motion-restore'));
+      return;
+    }
+    if (ScrollTrigger) requestAnimationFrame(() => ScrollTrigger.refresh(false));
   });
 
   window.RMMotion = Object.freeze({

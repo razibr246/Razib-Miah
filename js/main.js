@@ -331,12 +331,19 @@
   const jumpToSkillStage = idx => {
     const card = skCards[idx];
     if (!card) return;
-    sizeStack();
+    if (skH <= 1) sizeStack();
+    else if (skOn) skY0 = skStack.getBoundingClientRect().top + scrollY;
     const navH = ($('.nav') && $('.nav').offsetHeight) || 68;
     const targetY = skOn
       ? (idx === 0 ? skY0 - Math.max(skTop, navH + 16) : skY0 + idx * skStep - skTop)
       : card.getBoundingClientRect().top + scrollY - navH - 16;
-    if (typeof scrollSmoothTo === 'function') scrollSmoothTo(targetY, () => { frame(); syncSkillUi(idx, skCards.length > 1 ? idx / (skCards.length - 1) : 0); });
+    syncSkillUi(idx, skCards.length > 1 ? idx / (skCards.length - 1) : 0);
+    if (typeof scrollSmoothTo === 'function') {
+      scrollSmoothTo(targetY, () => {
+        frame();
+        syncSkillUi(idx, skCards.length > 1 ? idx / (skCards.length - 1) : 0);
+      }, { min: 180, max: 360, base: 160, rate: 0.14 });
+    }
   };
   $$('[data-sk-idx]').forEach(btn => btn.addEventListener('click', () => jumpToSkillStage(Number(btn.dataset.skIdx))));
 
@@ -597,17 +604,19 @@
       $$('.q-visual').forEach(b => tilt(b, 2, 1.008));
     }
     if (finePointer) $$('.proj-card, .rs-card, .tl-item, .edu, .c-row, .form').forEach(card => card.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
       const host = card.classList.contains('tl-item') ? card.querySelector('.tl-block') : card;
       if (!host) return;
       const r = host.getBoundingClientRect();
       host.style.setProperty('--mx', (e.clientX - r.left) + 'px');
       host.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }));
+    }, { passive: true }));
     $$('.ach').forEach(card => card.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
       const r = card.getBoundingClientRect();
       card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
       card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }));
+    }, { passive: true }));
   };
   initTiltAndGlow();
 
@@ -724,7 +733,8 @@
       if (!card) return;
       const list = $('[data-list]', card), count = $('[data-count]', card);
       const shown = newest(items.filter(x => x && (x.title || x.src))).slice(0, MAX_ITEMS[kind]);
-      if (count) count.textContent = items.length;
+      card.classList.toggle('is-empty', !shown.length);
+      if (count) count.textContent = items.length ? String(items.length) : 'Soon';
       list.replaceChildren();
       if (!shown.length) { list.append(el(kind === 'photos' ? 'p' : 'li', 'bx-empty', EMPTY[kind])); return; }
       shown.forEach(item => { const n = kind === 'books' ? book(item) : kind === 'photos' ? photo(item) : writing(item); if (n) list.append(n); });
@@ -1912,9 +1922,11 @@
     setAssistantState('idle');
     fab.setAttribute('aria-expanded', 'true');
     fab.setAttribute('aria-label', 'Close Qubiq');
-    if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 300 : 0); }
-    if (finePointer) setTimeout(() => bInput.focus(), motion() ? 420 : 0);
-    else $('#botTitle').focus();
+    if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 70 : 0); }
+    requestAnimationFrame(() => {
+      if (finePointer) bInput.focus({ preventScroll: true });
+      else $('#botTitle').focus({ preventScroll: true });
+    });
   }
   function closeBot(returnFocus = true) {
     if (panel.hidden || botClosing) return;
@@ -2037,16 +2049,15 @@
   toTop.addEventListener('click', () => goTo('hero', false));
 
   /* ---------- smooth travel between sections ---------- */
-  // In-page links glide to their section with an eased scroll. Far jumps (more than about two screens)
-  // fade the page out, move, then let the new section rise in, instead of a long blur of content.
-  // The nav indicator goes straight to the destination rather than stepping through every section.
-  const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  // Wheel and trackpad stay 100% native on the browser compositor; button/link clicks glide with immediate attack.
+  const ease = t => 1 - Math.pow(1 - t, 4);
   const jumpTo = y => scrollTo({ top: y, behavior: 'instant' });
   let travel = null;
   let pinY = null;
   function endTravel() {
     if (!travel) return;
     cancelAnimationFrame(travel.raf);
+    cancelAnimationFrame(travel.raf2);
     clearTimeout(travel.timer);
     root.classList.remove('travel-out', 'travel-in-from', 'travel-in');
     travel = null;
@@ -2055,48 +2066,6 @@
   addEventListener('keydown', e => {
     if (travel && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) { endTravel(); frame(); }
   });
-  /* ---------- smooth wheel scrolling ---------- */
-  // Mouse wheels and trackpads glide to rest instead of stepping. Keyboard, scrollbar and touch stay native,
-  // and so do zoom gestures, sideways scrolling and any panel that scrolls on its own.
-  const glide = { on: false, y: 0, to: 0, set: 0, t: 0, raf: 0, tau: 64 };
-  function glideStop() { cancelAnimationFrame(glide.raf); glide.on = false; }
-  function glideStep(now) {
-    // someone else moved the page (scrollbar, keys, find-in-page): let them have it
-    if (Math.abs(scrollY - glide.set) > 2) { glide.on = false; return; }
-    const dt = Math.min(64, now - glide.t);
-    glide.t = now;
-    glide.y += (glide.to - glide.y) * (1 - Math.exp(-dt / glide.tau));
-    if (Math.abs(glide.to - glide.y) < 0.5) glide.y = glide.to;
-    jumpTo(glide.y);
-    glide.set = scrollY;
-    if (glide.y === glide.to) { glide.on = false; return; }
-    glide.raf = requestAnimationFrame(glideStep);
-  }
-  function scrollsInside(el, dy) {
-    for (; el && el !== document.body && el !== root; el = el.parentElement) {
-      if (el.scrollHeight <= el.clientHeight + 1) continue;
-      const oy = getComputedStyle(el).overflowY;
-      if ((oy === 'auto' || oy === 'scroll') && (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
-    }
-    return false;
-  }
-  addEventListener('wheel', e => {
-    if (!motion() || !finePointer || e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    if (document.querySelector('dialog[open]') || scrollsInside(e.target, e.deltaY)) return;
-    const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (!d) return;
-    e.preventDefault();
-    glide.tau = Math.abs(d) >= 50 ? 68 : 48;
-    if (!glide.on) {
-      glide.y = glide.to = glide.set = scrollY;
-      glide.t = performance.now();
-      glide.on = true;
-      glide.raf = requestAnimationFrame(glideStep);
-    }
-    glide.to = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, glide.to + d));
-  }, { passive: false });
-  ['mousedown', 'touchstart'].forEach(t => addEventListener(t, glideStop, { passive: true }));
-  addEventListener('keydown', glideStop);
   function targetY(el) {
     if (el.id === 'hero') return 0;
     const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
@@ -2121,15 +2090,14 @@
   }
   function scrollSmoothTo(targetTop, onDone, opts = {}) {
     endTravel();
-    glideStop();
     const max = document.documentElement.scrollHeight - innerHeight;
     const y = Math.max(0, Math.min(max, Math.round(targetTop)));
     const from = scrollY;
     const dist = y - from;
     if (!motion() || Math.abs(dist) < 2) { jumpTo(y); if (onDone) onDone(); return; }
-    const dur = Math.min(opts.max || 720, Math.max(opts.min || 360, (opts.base || 260) + Math.abs(dist) * (opts.rate || 0.22)));
+    const dur = Math.min(opts.max || 420, Math.max(opts.min || 180, (opts.base || 160) + Math.abs(dist) * (opts.rate || 0.14)));
     const t0 = performance.now();
-    travel = { raf: 0, timer: 0 };
+    travel = { raf: 0, raf2: 0, timer: 0 };
     const step = now => {
       const p = Math.min(1, (now - t0) / dur);
       jumpTo(from + dist * ease(p));
@@ -2143,29 +2111,30 @@
     const el = document.getElementById(id);
     if (!el) return;
     endTravel();
-    glideStop();
     if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
     if (spySections.some(s => s.id === id)) setActive(id);
     const from = scrollY;
     const y = targetY(el);
     const dist = y - from;
     if (!motion() || Math.abs(dist) < 2) { jumpTo(y); arrive(el, focus); return; }
-    if (Math.abs(dist) > innerHeight * 2.2) {
+    if (Math.abs(dist) > innerHeight * 2.6) {
       const down = dist > 0;
-      root.style.setProperty('--tv-out', down ? '-28px' : '28px');
-      root.style.setProperty('--tv-in', down ? '44px' : '-44px');
-      travel = { raf: 0, timer: 0 };
+      root.style.setProperty('--tv-out', down ? '-18px' : '18px');
+      root.style.setProperty('--tv-in', down ? '26px' : '-26px');
+      travel = { raf: 0, raf2: 0, timer: 0 };
       root.classList.add('travel-out');
       travel.timer = setTimeout(() => {
         jumpTo(targetY(el));
         root.classList.replace('travel-out', 'travel-in-from');
-        void root.offsetWidth;
-        root.classList.replace('travel-in-from', 'travel-in');
-        travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 620);
-      }, 240);
+        travel.raf2 = requestAnimationFrame(() => {
+          if (!travel) return;
+          root.classList.replace('travel-in-from', 'travel-in');
+          travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 230);
+        });
+      }, 95);
       return;
     }
-    scrollSmoothTo(y, () => arrive(el, focus), { min: 450, max: 900, base: 320, rate: 0.28 });
+    scrollSmoothTo(y, () => arrive(el, focus), { min: 190, max: 440, base: 170, rate: 0.15 });
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -2177,6 +2146,10 @@
     // e.detail is 0 for keyboard activation: move focus with the reader, like a normal link jump
     goTo(id, true, e.detail === 0);
   });
+  addEventListener('hashchange', () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && document.getElementById(id)) goTo(id, false, false);
+  });
   let ticking = false;
   const progress = document.createElement('div');
   progress.className = 'progress';
@@ -2186,6 +2159,7 @@
   let lastTopPct = -1;
   const orbs = $$('.orb');
   let lastY = scrollY, tuckTimer = 0;
+  let wasScrolled = null, wasShownTop = null, wasFabAway = null;
   const tuck = on => [fab, toTop].forEach(b => b && b.classList.toggle('is-tucked', on));
   function frame() {
     ticking = false;
@@ -2197,7 +2171,7 @@
     const follow = !travel && !(pinY !== null && Math.abs(y - pinY) < 3);
     const id = follow ? spyId() : null;
     const tlState = gsapOwns ? null : readTimeline();
-    const hit = fabHit();
+    const hit = (rail && y < innerHeight * 1.4) ? fabHit() : (rail ? false : null);
     if (!gsapOwns) {
       const sp = maxY > 0 ? Math.min(1, y / maxY) : 0;
       progress.style.transform = 'scaleX(' + sp.toFixed(4) + ')';
@@ -2211,9 +2185,11 @@
       drawTimeline(tlState);
       updStack(y);
     }
-    nav.classList.toggle('scrolled', y > 40);
-    toTop.classList.toggle('show', y > 400);
-    if (hit !== null) fab.classList.toggle('is-away', hit);
+    const isScrolled = y > 40;
+    if (isScrolled !== wasScrolled) { wasScrolled = isScrolled; nav.classList.toggle('scrolled', isScrolled); }
+    const showTop = y > 400;
+    if (showTop !== wasShownTop) { wasShownTop = showTop; toTop.classList.toggle('show', showTop); }
+    if (hit !== null && hit !== wasFabAway) { wasFabAway = hit; fab.classList.toggle('is-away', hit); }
     if (follow) { pinY = null; setActive(id); }
     if (touchUI.matches && panel.hidden) {
       if (y > lastY + 6 && y > 320) tuck(true);
@@ -2249,16 +2225,8 @@
       }
     });
   };
-  frame();
-  moveInd();
-  bootMainMotion();
-  addEventListener('rm:motion-restore', bootMainMotion);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); if (rm) rm.refreshScroll(); });
-  addEventListener('load', () => { sizeStack(); if (rm) rm.refreshScroll(); }, { once: true });
-
   /* ---------- arriving with a #section link (e.g. "Back to Achievements") ---------- */
-  // The page's smooth scrolling gets cut off while fonts and images load, so jump
-  // straight to the section and re-align once the layout settles, unless the visitor scrolls first.
+  // Jump before ScrollTrigger boots so in-view cards settle immediately without a mid-load jump.
   const hashTarget = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (hashTarget) {
     let userMoved = false;
@@ -2266,9 +2234,14 @@
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(t => addEventListener(t, stop, { once: true, passive: true }));
     const jump = () => { if (!userMoved) hashTarget.scrollIntoView({ behavior: 'instant', block: 'start' }); };
     jump();
-    requestAnimationFrame(jump);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(jump);
-    if (document.readyState === 'complete') setTimeout(jump, 50);
-    else addEventListener('load', () => setTimeout(jump, 50), { once: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { jump(); if (rm) rm.refreshScroll(); });
+    if (document.readyState === 'complete') setTimeout(jump, 40);
+    else addEventListener('load', () => setTimeout(() => { jump(); if (rm) rm.refreshScroll(); }, 40), { once: true });
   }
+  frame();
+  moveInd();
+  bootMainMotion();
+  addEventListener('rm:motion-restore', bootMainMotion);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); if (rm) rm.refreshScroll(); });
+  addEventListener('load', () => { sizeStack(); if (rm) rm.refreshScroll(); }, { once: true });
 })();
