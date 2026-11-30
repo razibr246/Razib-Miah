@@ -23,6 +23,11 @@
       root.setAttribute('data-theme', next);
       const meta = $('meta[name="theme-color"]');
       if (meta) meta.content = next === 'dark' ? '#140D09' : '#FFF1E2';
+      const icon = $('link[rel="icon"]');
+      if (icon) {
+        const href = icon.getAttribute('href') || '';
+        icon.setAttribute('href', href.replace(/favicon(?:-dark)?\.svg/, next === 'dark' ? 'favicon-dark.svg' : 'favicon.svg'));
+      }
       try { localStorage.setItem('rm-theme', next); } catch (err) {}
       syncThemeButton();
     };

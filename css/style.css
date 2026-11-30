@@ -82,7 +82,7 @@ img{max-width:100%}
   --fl-a:#6E4632; --fl-b:#93602F; --fl-c:#7A6A60; --fl-hot:#C2352E;
   --sun:none; --moon:block;
   --portrait-light:1;
-  --mark-bg:linear-gradient(145deg,#FFFAF4 0%,#FFF1E2 55%,#F3E1EC 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82);
+  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82);
   --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-b:#E0AE6E;
   --rim-top:rgba(255,255,255,.90); --card-glow:rgba(197,139,80,.10);
   color-scheme:light}}
@@ -114,7 +114,7 @@ img{max-width:100%}
   --fl-a:#6E4632; --fl-b:#93602F; --fl-c:#7A6A60; --fl-hot:#C2352E;
   --sun:none; --moon:block;
   --portrait-light:1;
-  --mark-bg:linear-gradient(145deg,#FFFAF4 0%,#FFF1E2 55%,#F3E1EC 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82);
+  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82);
   --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-b:#E0AE6E;
   --rim-top:rgba(255,255,255,.90); --card-glow:rgba(197,139,80,.10);
   color-scheme:light}
