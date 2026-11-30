@@ -235,42 +235,361 @@
     return cleanup;
   }
 
-  let navIndAnim = null;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const navControllers = new WeakMap();
+
+  function getLiquidNav(ind) {
+    if (!ind) return null;
+    const pill = ind.closest('.nav-pill');
+    const linksEl = pill ? pill.querySelector('.nav-links:not(.nav-links-lit)') : null;
+    if (!pill || !linksEl) return null;
+    let ctrl = navControllers.get(ind);
+    if (ctrl) return ctrl;
+
+    // Cloned highlight layer so characters inside the gliding jelly pill invert pixel-for-pixel cleanly
+    const litEl = document.createElement('ul');
+    litEl.className = 'nav-links nav-links-lit';
+    litEl.setAttribute('aria-hidden', 'true');
+    const anchors = Array.from(linksEl.querySelectorAll('a'));
+    anchors.forEach(a => {
+      const li = document.createElement('li');
+      const sp = document.createElement('span');
+      sp.className = 'nav-lit-item';
+      sp.textContent = a.textContent;
+      li.appendChild(sp);
+      litEl.appendChild(li);
+    });
+
+    const hoverEl = document.createElement('span');
+    hoverEl.className = 'nav-hover-ind';
+    hoverEl.setAttribute('aria-hidden', 'true');
+    pill.prepend(hoverEl);
+    pill.append(litEl);
+    pill.classList.add('ind-liquid');
+
+    const state = {
+      l: 4, r: 60, vl: 0, vr: 0,
+      tl: 4, tr: 60, baseW: 56, dir: 0,
+      op: 0, targetOp: 0,
+      sy: 1, vsy: 0, press: 0,
+      mag: 0, magTarget: 0,
+      hoverL: 0, hoverR: 0, hoverVl: 0, hoverVr: 0,
+      hoverTL: 0, hoverTR: 0, hoverOp: 0, hoverTargetOp: 0,
+      linksX: 5, linksW: 1, ready: false, raf: 0, lastT: 0
+    };
+
+    const syncMetrics = () => {
+      state.linksX = linksEl.offsetLeft;
+      state.linksW = Math.max(1, linksEl.offsetWidth);
+    };
+    syncMetrics();
+
+    const applyFrame = () => {
+      const effBias = state.mag;
+      const drawL = state.l + effBias;
+      const drawR = Math.max(drawL + 22, state.r + effBias);
+      const drawW = drawR - drawL;
+      const centerV = (state.vl + state.vr) * 0.5;
+      const speedMag = Math.abs(centerV) + Math.abs(state.vr - state.vl) * 0.4;
+      const flowing = speedMag > 36 || Math.abs(state.tr - state.tl - drawW) > 3.5 || Math.abs(state.sy - 1) > 0.008;
+      const skewDeg = clamp(centerV * 0.002, -3.8, 3.8);
+      const shine = clamp(50 + centerV * 0.02, 16, 84);
+
+      ind.style.width = `${drawW.toFixed(2)}px`;
+      ind.style.transform = `translate3d(${drawL.toFixed(2)}px,0,0) scaleY(${state.sy.toFixed(4)}) skewX(${skewDeg.toFixed(2)}deg)`;
+      ind.style.opacity = state.op.toFixed(4);
+      ind.style.setProperty('--ind-shine', `${shine.toFixed(1)}%`);
+      ind.classList.toggle('is-flowing', flowing);
+
+      // Keep inverted lit text aligned strictly inside the capsule boundaries with zero double-drawn glyph fringes
+      if (state.op > 0.015) {
+        const relL = clamp(drawL - state.linksX, 0, state.linksW);
+        const relR = clamp(drawR - state.linksX, relL, state.linksW);
+        litEl.style.opacity = state.op.toFixed(4);
+        litEl.style.clipPath = `inset(0px ${Math.max(0, state.linksW - relR).toFixed(2)}px 0px ${relL.toFixed(2)}px round 100px)`;
+        linksEl.style.clipPath = `polygon(evenodd, 0px 0px, 100% 0px, 100% 100%, 0px 100%, 0px 0px, ${relL.toFixed(2)}px 0px, ${relL.toFixed(2)}px 100%, ${relR.toFixed(2)}px 100%, ${relR.toFixed(2)}px 0px, ${relL.toFixed(2)}px 0px)`;
+      } else {
+        litEl.style.opacity = '0';
+        litEl.style.clipPath = 'inset(0 100% 0 0)';
+        linksEl.style.clipPath = '';
+      }
+
+      if (state.hoverOp > 0.01) {
+        const hw = Math.max(16, state.hoverR - state.hoverL);
+        hoverEl.style.width = `${hw.toFixed(2)}px`;
+        hoverEl.style.transform = `translate3d(${state.hoverL.toFixed(2)}px,0,0)`;
+        hoverEl.style.opacity = state.hoverOp.toFixed(4);
+      } else {
+        hoverEl.style.opacity = '0';
+      }
+    };
+
+    const stepPhysics = now => {
+      state.raf = 0;
+      const dt = Math.min(0.032, Math.max(0.001, (now - (state.lastT || now)) / 1000));
+      state.lastT = now;
+
+      // Sub-stepped coupled symplectic spring solver guarantees silky 60/120/240Hz stability
+      const subSteps = Math.max(1, Math.ceil(dt / 0.004));
+      const h = dt / subSteps;
+
+      // Differential stiffness: leading edge surges briskly while trailing edge follows with creamy viscosity
+      const kL = state.dir > 0 ? 232 : state.dir < 0 ? 420 : 350;
+      const dL = state.dir > 0 ? 22.6 : state.dir < 0 ? 31.2 : 28.0;
+      const kR = state.dir > 0 ? 420 : state.dir < 0 ? 232 : 350;
+      const dR = state.dir > 0 ? 31.2 : state.dir < 0 ? 22.6 : 28.0;
+
+      for (let i = 0; i < subSteps; i++) {
+        const al = kL * (state.tl - state.l) - dL * state.vl;
+        const ar = kR * (state.tr - state.r) - dR * state.vr;
+        state.vl += al * h;
+        state.vr += ar * h;
+        state.l += state.vl * h;
+        state.r += state.vr * h;
+        if (state.r - state.l < 24) {
+          const mid = (state.l + state.r) * 0.5;
+          state.l = mid - 12;
+          state.r = mid + 12;
+        }
+
+        // Surface-tension area preservation: elongating horizontally thins the droplet, catching up plumps it softly
+        const curW = state.r - state.l;
+        const targetW = Math.max(36, state.tr - state.tl);
+        const refW = Math.max(state.baseW, targetW);
+        const stretch = clamp((curW - refW) / Math.max(48, targetW), -0.32, 1.15);
+        const targetSy = clamp(1 - stretch * 0.105 - state.press * 0.055, 0.89, 1.055);
+        const ay = 310 * (targetSy - state.sy) - 21.5 * state.vsy;
+        state.vsy += ay * h;
+        state.sy += state.vsy * h;
+
+        // Magnetic bias + ghost hover capsule physics
+        state.mag += (state.magTarget - state.mag) * Math.min(1, 18 * h);
+        const hal = 380 * (state.hoverTL - state.hoverL) - 27 * state.hoverVl;
+        const har = 380 * (state.hoverTR - state.hoverR) - 27 * state.hoverVr;
+        state.hoverVl += hal * h;
+        state.hoverVr += har * h;
+        state.hoverL += state.hoverVl * h;
+        state.hoverR += state.hoverVr * h;
+      }
+
+      const opRate = 1 - Math.exp(-dt * 18);
+      state.op += (state.targetOp - state.op) * opRate;
+      state.hoverOp += (state.hoverTargetOp - state.hoverOp) * (1 - Math.exp(-dt * 20));
+
+      const settledMain =
+        Math.abs(state.tl - state.l) < 0.05 &&
+        Math.abs(state.tr - state.r) < 0.05 &&
+        Math.abs(state.vl) < 0.25 &&
+        Math.abs(state.vr) < 0.25 &&
+        Math.abs(state.sy - 1) < 0.001 &&
+        Math.abs(state.vsy) < 0.012 &&
+        Math.abs(state.magTarget - state.mag) < 0.02 &&
+        Math.abs(state.targetOp - state.op) < 0.002;
+      const settledHover =
+        Math.abs(state.hoverTargetOp - state.hoverOp) < 0.002 &&
+        (state.hoverTargetOp === 0 || (
+          Math.abs(state.hoverTL - state.hoverL) < 0.08 &&
+          Math.abs(state.hoverTR - state.hoverR) < 0.08 &&
+          Math.abs(state.hoverVl) < 0.3 &&
+          Math.abs(state.hoverVr) < 0.3
+        ));
+
+      if (settledMain && settledHover) {
+        state.l = state.tl; state.r = state.tr;
+        state.vl = 0; state.vr = 0;
+        state.sy = 1; state.vsy = 0;
+        state.mag = state.magTarget;
+        state.op = state.targetOp;
+        state.hoverL = state.hoverTL; state.hoverR = state.hoverTR;
+        state.hoverVl = 0; state.hoverVr = 0;
+        state.hoverOp = state.hoverTargetOp;
+        state.dir = 0;
+        applyFrame();
+        return;
+      }
+
+      applyFrame();
+      state.raf = requestAnimationFrame(stepPhysics);
+    };
+
+    const wake = () => {
+      if (!state.raf) {
+        state.lastT = performance.now();
+        state.raf = requestAnimationFrame(stepPhysics);
+      }
+    };
+
+    const linkFromEvent = e => e.target.closest('a');
+    const onPointerEnter = e => {
+      if (e.pointerType === 'touch' || !hasFinePointer() || !canAnimate()) return;
+      const a = linkFromEvent(e);
+      if (!a) return;
+      syncMetrics();
+      const pr = pill.getBoundingClientRect();
+      const ar = a.getBoundingClientRect();
+      const lx = ar.left - pr.left - pill.clientLeft;
+      const rx = lx + ar.width;
+      if (a.classList.contains('active')) {
+        state.hoverTargetOp = 0;
+        state.magTarget = 0;
+      } else {
+        if (state.hoverOp < 0.03) {
+          state.hoverL = lx; state.hoverR = rx;
+          state.hoverVl = 0; state.hoverVr = 0;
+        }
+        state.hoverTL = lx; state.hoverTR = rx;
+        state.hoverTargetOp = 1;
+        const delta = (lx + rx) * 0.5 - (state.tl + state.tr) * 0.5;
+        state.magTarget = clamp(delta * 0.018, -3.5, 3.5);
+      }
+      wake();
+    };
+    const onPointerLeave = () => {
+      state.hoverTargetOp = 0;
+      state.magTarget = 0;
+      state.press = 0;
+      wake();
+    };
+    const onPointerDown = e => {
+      if (!canAnimate()) return;
+      const a = linkFromEvent(e);
+      if (!a) return;
+      state.press = 1;
+      wake();
+    };
+    const onPointerUp = () => {
+      if (!state.press) return;
+      state.press = 0;
+      wake();
+    };
+
+    const syncResponsive = () => {
+      if (getComputedStyle(ind).display === 'none') {
+        if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
+        state.op = 0; state.targetOp = 0;
+        state.hoverOp = 0; state.hoverTargetOp = 0;
+        state.press = 0; state.ready = false;
+        litEl.style.opacity = '0';
+        litEl.style.clipPath = 'inset(0 100% 0 0)';
+        linksEl.style.clipPath = '';
+        hoverEl.style.opacity = '0';
+        return;
+      }
+      syncMetrics();
+      if (!pill.classList.contains('ind-on') || pill.classList.contains('ind-off')) return;
+      const activeA = linksEl.querySelector('a.active');
+      if (!activeA) return;
+      const pr = pill.getBoundingClientRect();
+      const ar = activeA.getBoundingClientRect();
+      const nextL = Math.max(4, ar.left - pr.left - pill.clientLeft);
+      const nextR = nextL + Math.max(24, ar.width);
+      state.tl = nextL;
+      state.tr = nextR;
+      state.baseW = nextR - nextL;
+      state.targetOp = 1;
+      if (!state.raf) {
+        state.l = nextL; state.r = nextR;
+        state.vl = 0; state.vr = 0;
+        state.sy = 1; state.vsy = 0;
+        state.op = 1;
+        state.ready = true;
+        applyFrame();
+      }
+    };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(syncResponsive) : null;
+    if (ro) ro.observe(pill);
+
+    linksEl.addEventListener('pointerover', onPointerEnter, { passive: true });
+    linksEl.addEventListener('pointerleave', onPointerLeave);
+    linksEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
+
+    const destroy = () => {
+      if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
+      if (ro) ro.disconnect();
+      linksEl.removeEventListener('pointerover', onPointerEnter);
+      linksEl.removeEventListener('pointerleave', onPointerLeave);
+      linksEl.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      linksEl.style.clipPath = '';
+      ind.style.width = '';
+      ind.style.transform = '';
+      ind.style.opacity = '';
+      ind.style.removeProperty('--ind-shine');
+      ind.classList.remove('is-flowing');
+      pill.classList.remove('ind-liquid');
+      litEl.remove();
+      hoverEl.remove();
+      navControllers.delete(ind);
+    };
+    addCleanup(destroy);
+
+    ctrl = {
+      update(x, w, visible, animateSlide) {
+        syncMetrics();
+        const safeX = Math.max(4, x || 0);
+        const nextL = safeX;
+        const nextR = safeX + Math.max(24, w || 0);
+        const wasHidden = state.op < 0.05 && state.targetOp === 0;
+        state.targetOp = visible ? 1 : 0;
+
+        if (!visible) {
+          wake();
+          return;
+        }
+        if (!state.ready || !animateSlide) {
+          state.l = nextL; state.r = nextR;
+          state.tl = nextL; state.tr = nextR;
+          state.vl = 0; state.vr = 0;
+          state.baseW = nextR - nextL;
+          state.sy = 1; state.vsy = 0;
+          state.op = 1; state.targetOp = 1;
+          state.dir = 0;
+          state.ready = true;
+          applyFrame();
+          return;
+        }
+
+        if (wasHidden) {
+          state.l = nextL; state.r = nextR;
+          state.tl = nextL; state.tr = nextR;
+          state.vl = 0; state.vr = 0;
+          state.baseW = nextR - nextL;
+          state.sy = 0.94; state.vsy = 0.35;
+          state.dir = 0;
+          state.hoverTargetOp = 0;
+          wake();
+          return;
+        }
+
+        const curMid = (state.l + state.r) * 0.5;
+        const nextMid = (nextL + nextR) * 0.5;
+        const delta = nextMid - curMid;
+        state.baseW = Math.max(state.r - state.l, nextR - nextL);
+        state.dir = Math.abs(delta) > 4 ? Math.sign(delta) : 0;
+        state.tl = nextL;
+        state.tr = nextR;
+        state.magTarget = 0;
+        // Clear hover mist immediately on click of that link so it merges seamlessly into the droplet
+        state.hoverTargetOp = 0;
+        wake();
+      },
+      destroy
+    };
+    navControllers.set(ind, ctrl);
+    return ctrl;
+  }
+
   function animateNavIndicator(ind, x, w, visible, animateSlide) {
-    if (!ind) return false;
-    if (!canAnimate()) return false;
-    const safeX = Math.max(4, x || 0);
-    if (gsap) {
-      if (!visible) {
-        gsap.to(ind, { opacity: 0, duration: 0.1, ease: 'power2.out', overwrite: 'auto' });
-        return true;
-      }
-      if (!animateSlide) {
-        gsap.killTweensOf(ind);
-        gsap.set(ind, { x: safeX, width: w, opacity: 1 });
-        return true;
-      }
-      gsap.to(ind, { x: safeX, width: w, opacity: 1, duration: 0.18, ease: 'power3.out', overwrite: 'auto' });
+    if (!ind || !canAnimate()) return false;
+    const ctrl = getLiquidNav(ind);
+    if (ctrl) {
+      ctrl.update(x, w, visible, animateSlide);
       return true;
     }
-    if (!Motion) return false;
-    safeStop(navIndAnim);
-    if (!visible) {
-      navIndAnim = Motion.animate(ind, { opacity: 0 }, { duration: 0.14, ease: 'easeOut' });
-      return true;
-    }
-    if (!animateSlide) {
-      ind.style.width = w + 'px';
-      ind.style.transform = `translateX(${safeX}px)`;
-      ind.style.opacity = '1';
-      return true;
-    }
-    navIndAnim = Motion.animate(
-      ind,
-      { x: safeX, width: w, opacity: 1 },
-      { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-    );
-    return true;
+    return false;
   }
 
   let menuAnim = null;

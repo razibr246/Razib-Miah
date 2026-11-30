@@ -164,7 +164,7 @@
   const initMagneticControls = () => {
     if (rm && rm.active && (rm.Motion || rm.gsap)) {
       rm.bindMagnetic('.btn-grad, .btn-ghost, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn', el => (el.classList.contains('btn-grad') ? 6.5 : 8));
-      rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .nav-links a, .dp-back, .pc-view, .pc-ico, .ach-btn, .ach-links a, .mini-btn, .lb-btn, .sk-ruler button, .sk-tab, .bx-share, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
+      rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .dp-back, .pc-view, .pc-ico, .ach-btn, .ach-links a, .mini-btn, .lb-btn, .sk-ruler button, .sk-tab, .bx-share, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
       return;
     }
     if (finePointer && motion()) $$('.btn-grad, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn').forEach(el => {

@@ -2049,8 +2049,11 @@
   toTop.addEventListener('click', () => goTo('hero', false));
 
   /* ---------- smooth travel between sections ---------- */
-  // Wheel and trackpad stay 100% native on the browser compositor; button/link clicks glide with immediate attack.
-  const ease = t => 1 - Math.pow(1 - t, 4);
+  // Wheel and trackpad stay 100% native on the browser compositor; clicks glide smoothly with creamy onset & cushion stop.
+  const ease = t => {
+    const c = Math.cos(t * Math.PI * 0.5);
+    return 1 - Math.pow(Math.max(0, c), 3.2);
+  };
   const jumpTo = y => scrollTo({ top: y, behavior: 'instant' });
   let travel = null;
   let pinY = null;
@@ -2095,7 +2098,7 @@
     const from = scrollY;
     const dist = y - from;
     if (!motion() || Math.abs(dist) < 2) { jumpTo(y); if (onDone) onDone(); return; }
-    const dur = Math.min(opts.max || 420, Math.max(opts.min || 180, (opts.base || 160) + Math.abs(dist) * (opts.rate || 0.14)));
+    const dur = Math.min(opts.max || 600, Math.max(opts.min || 240, (opts.base || 220) + Math.abs(dist) * (opts.rate || 0.16)));
     const t0 = performance.now();
     travel = { raf: 0, raf2: 0, timer: 0 };
     const step = now => {
@@ -2117,24 +2120,25 @@
     const y = targetY(el);
     const dist = y - from;
     if (!motion() || Math.abs(dist) < 2) { jumpTo(y); arrive(el, focus); return; }
-    if (Math.abs(dist) > innerHeight * 2.6) {
+    if (Math.abs(dist) > innerHeight * 3.4) {
       const down = dist > 0;
-      root.style.setProperty('--tv-out', down ? '-18px' : '18px');
-      root.style.setProperty('--tv-in', down ? '26px' : '-26px');
+      root.style.setProperty('--tv-out', down ? '-14px' : '14px');
+      root.style.setProperty('--tv-in', down ? '22px' : '-22px');
       travel = { raf: 0, raf2: 0, timer: 0 };
       root.classList.add('travel-out');
       travel.timer = setTimeout(() => {
         jumpTo(targetY(el));
+        if (rm && rm.ScrollTrigger) rm.ScrollTrigger.update();
         root.classList.replace('travel-out', 'travel-in-from');
         travel.raf2 = requestAnimationFrame(() => {
           if (!travel) return;
           root.classList.replace('travel-in-from', 'travel-in');
-          travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 230);
+          travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 320);
         });
-      }, 95);
+      }, 125);
       return;
     }
-    scrollSmoothTo(y, () => arrive(el, focus), { min: 190, max: 440, base: 170, rate: 0.15 });
+    scrollSmoothTo(y, () => arrive(el, focus), { min: 250, max: 620, base: 230, rate: 0.16 });
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
