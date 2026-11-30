@@ -84,7 +84,7 @@
   const initMagneticControls = () => {
     if (rm && rm.active && (rm.Motion || rm.gsap)) {
       rm.bindMagnetic('.btn-grad, .btn-ghost, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn', el => (el.classList.contains('btn-grad') ? 6.5 : 8));
-      rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .dp-back, .pc-view, .pc-ico, .ach-btn, .mini-btn, .lb-btn, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
+      rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .nav-links a, .dp-back, .pc-view, .pc-ico, .ach-btn, .ach-links a, .mini-btn, .lb-btn, .sk-ruler button, .sk-tab, .bx-share, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
       return;
     }
     if (finePointer && motion()) $$('.btn-grad, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn').forEach(el => {
@@ -111,7 +111,7 @@
     const TEXT = 'p, h1, h2, h3, h4, li, dt, dd, figcaption, blockquote, pre, code, small, label, .ach-desc, .tl-org';
     const LINK = 'a, button, [role="tab"], summary, select';
     const FIELD = 'input, textarea, [contenteditable="true"], .lb';
-    const tints = ['var(--trail-1)', 'var(--trail-2)', 'var(--trail-3)'];
+    const tints = ['var(--trail-1)', 'var(--trail-2)', 'var(--trail-3)', 'var(--trail-4)'];
     let lastTrail = 0, px = 0, py = 0, prevX = 0, prevY = 0, raf = 0, mode = '';
     const trail = (x, y) => {
       const s = 4 + Math.random() * 7;

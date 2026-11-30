@@ -6,11 +6,12 @@
   "scripts": {
     "sync-vendor": "node scripts/sync-vendor.js",
     "postinstall": "node scripts/sync-vendor.js",
-    "test": "node --test api/gemini-provider.test.js api/blog.test.js api/assistant-retrieval.test.js"
+    "test": "node --test api/gemini-provider.test.js api/blog.test.js api/assistant-retrieval.test.js api/science-live.test.js"
   },
   "dependencies": {
     "gsap": "^3.15.1",
     "lottie-web": "^5.13.0",
-    "motion": "^14.14.0"
+    "motion": "^14.14.0",
+    "three": "^0.187.0"
   }
 }

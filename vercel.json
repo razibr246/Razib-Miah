@@ -12,6 +12,9 @@
     },
     "api/blog.js": {
       "maxDuration": 15
+    },
+    "api/science-live.js": {
+      "maxDuration": 15
     }
   }
 }

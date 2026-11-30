@@ -63,7 +63,7 @@
     const x = ar.left - pr.left - pill.clientLeft;
     const w = ar.width;
     const ready = pill.classList.contains('ind-on');
-    if (rm && rm.active && rm.Motion) {
+    if (rm && rm.active && (rm.gsap || rm.Motion)) {
       rm.animateNavIndicator(ind, x, w, !pill.classList.contains('ind-off'), ready);
       if (!ready) requestAnimationFrame(() => pill.classList.add('ind-on'));
       return;
@@ -84,7 +84,7 @@
     pill.classList.toggle('ind-off', !inPill);
     if (hireBtn) hireBtn.classList.toggle('is-current', id === 'contact');
     if (!inPill) {
-      if (rm && rm.active && rm.Motion) rm.animateNavIndicator(ind, 0, 0, false, false);
+      if (rm && rm.active && (rm.gsap || rm.Motion)) rm.animateNavIndicator(ind, 0, 0, false, false);
       return;
     }
     moveInd();
@@ -268,15 +268,35 @@
   // so the stack leaves the screen together; a card taller than the screen sticks lower, with its bottom in view.
   const skStack = $('#skStack');
   const skCards = $$('.sk-card', skStack);
-  let skOn = false, skTop = 0, skH = 1, skY0 = 0, skStep = 1;
+  const skRuler = $('#skRuler');
+  const skRulerBtns = skRuler ? $$('[data-sk-idx]', skRuler) : [];
+  const skTabs = $$('.sk-tab[data-sk-idx]', skStack);
+  let skOn = false, skTop = 0, skH = 1, skY0 = 0, skStep = 1, lastSkActive = -1, lastSkProg = '';
   const skLast = skCards.map(() => ({ inn: '', dim: '' }));
+  function syncSkillUi(activeIdx, progress) {
+    if (skRuler) {
+      const pStr = Math.max(0, Math.min(1, progress)).toFixed(3);
+      if (pStr !== lastSkProg) {
+        lastSkProg = pStr;
+        skRuler.style.setProperty('--sk-p', pStr);
+      }
+    }
+    if (activeIdx === lastSkActive) return;
+    lastSkActive = activeIdx;
+    skRulerBtns.forEach(btn => {
+      const on = Number(btn.dataset.skIdx) === activeIdx;
+      btn.classList.toggle('is-active', on);
+      if (on) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
+    });
+    skTabs.forEach(tab => tab.classList.toggle('is-active', Number(tab.dataset.skIdx) === activeIdx));
+  }
   function sizeStack() {
     skOn = motion() && skCards.length > 1;
     root.classList.toggle('sk-anim', skOn);
     skStack.style.removeProperty('--sk-h');
     skStack.style.removeProperty('--sk-top');
     skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
-    if (!skOn) return;
+    if (!skOn) { syncSkillUi(0, 0); return; }
     skH = Math.max(...skCards.map(c => c.querySelector('.sk-panel').offsetHeight));
     const tabH = skCards[0].querySelector('.sk-tab').offsetHeight;
     skTop = Math.min($('.nav').offsetHeight + 14, innerHeight - skH - tabH - 14);
@@ -294,7 +314,7 @@
       const t = Math.min(1, Math.max(0, 1 - (skY0 + i * skStep - y - skTop) / skH));
       return 1 - Math.pow(1 - t, 3);
     });
-    let covered = 0;
+    let covered = 0, activeIdx = 0;
     for (let i = skCards.length - 1; i >= 0; i--) {
       const inn = arrive[i].toFixed(3), dim = Math.min(0.55, covered * 0.45).toFixed(3);
       // only touch styles that changed, so frames away from the section cost nothing
@@ -302,9 +322,23 @@
       if (skLast[i].dim !== dim) { skCards[i].style.setProperty('--dim', dim); skLast[i].dim = dim; }
       if (i > 0) covered += arrive[i];
     }
+    arrive.forEach((v, i) => { if (v > 0.55) activeIdx = i; });
+    const progress = skCards.length > 1 ? arrive.slice(1).reduce((s, v) => s + v, 0) / (skCards.length - 1) : 0;
+    syncSkillUi(activeIdx, progress);
   }
   sizeStack();
   if (mqMotion.addEventListener) mqMotion.addEventListener('change', sizeStack);
+  const jumpToSkillStage = idx => {
+    const card = skCards[idx];
+    if (!card) return;
+    sizeStack();
+    const navH = ($('.nav') && $('.nav').offsetHeight) || 68;
+    const targetY = skOn
+      ? (idx === 0 ? skY0 - Math.max(skTop, navH + 16) : skY0 + idx * skStep - skTop)
+      : card.getBoundingClientRect().top + scrollY - navH - 16;
+    if (typeof scrollSmoothTo === 'function') scrollSmoothTo(targetY, () => { frame(); syncSkillUi(idx, skCards.length > 1 ? idx / (skCards.length - 1) : 0); });
+  };
+  $$('[data-sk-idx]').forEach(btn => btn.addEventListener('click', () => jumpToSkillStage(Number(btn.dataset.skIdx))));
 
   // Behind each drawing, a faint tile of that card's own logos. The logos are folded into one small SVG image.
   const logoText = {};
@@ -2085,6 +2119,26 @@
       el.focus({ preventScroll: true });
     }
   }
+  function scrollSmoothTo(targetTop, onDone, opts = {}) {
+    endTravel();
+    glideStop();
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const y = Math.max(0, Math.min(max, Math.round(targetTop)));
+    const from = scrollY;
+    const dist = y - from;
+    if (!motion() || Math.abs(dist) < 2) { jumpTo(y); if (onDone) onDone(); return; }
+    const dur = Math.min(opts.max || 720, Math.max(opts.min || 360, (opts.base || 260) + Math.abs(dist) * (opts.rate || 0.22)));
+    const t0 = performance.now();
+    travel = { raf: 0, timer: 0 };
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      jumpTo(from + dist * ease(p));
+      if (p < 1) { travel.raf = requestAnimationFrame(step); return; }
+      travel = null;
+      if (onDone) onDone();
+    };
+    travel.raf = requestAnimationFrame(step);
+  }
   function goTo(id, push = true, focus = false) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -2111,17 +2165,7 @@
       }, 240);
       return;
     }
-    const dur = Math.min(900, Math.max(450, 320 + Math.abs(dist) * 0.28));
-    const t0 = performance.now();
-    travel = { raf: 0, timer: 0 };
-    const step = now => {
-      const p = Math.min(1, (now - t0) / dur);
-      jumpTo(from + dist * ease(p));
-      if (p < 1) { travel.raf = requestAnimationFrame(step); return; }
-      travel = null;
-      arrive(el, focus);
-    };
-    travel.raf = requestAnimationFrame(step);
+    scrollSmoothTo(y, () => arrive(el, focus), { min: 450, max: 900, base: 320, rate: 0.28 });
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -2138,6 +2182,8 @@
   progress.className = 'progress';
   progress.setAttribute('aria-hidden', 'true');
   document.body.appendChild(progress);
+  const toTopPct = toTop ? toTop.querySelector('.to-top-pct') : null;
+  let lastTopPct = -1;
   const orbs = $$('.orb');
   let lastY = scrollY, tuckTimer = 0;
   const tuck = on => [fab, toTop].forEach(b => b && b.classList.toggle('is-tucked', on));
@@ -2153,7 +2199,13 @@
     const tlState = gsapOwns ? null : readTimeline();
     const hit = fabHit();
     if (!gsapOwns) {
-      progress.style.transform = 'scaleX(' + (maxY > 0 ? Math.min(1, y / maxY) : 0).toFixed(4) + ')';
+      const sp = maxY > 0 ? Math.min(1, y / maxY) : 0;
+      progress.style.transform = 'scaleX(' + sp.toFixed(4) + ')';
+      if (toTop) toTop.style.setProperty('--scroll-p', sp.toFixed(4));
+      if (toTopPct) {
+        const pct = Math.round(sp * 100);
+        if (pct !== lastTopPct) { lastTopPct = pct; toTopPct.textContent = pct + '%'; }
+      }
       // background glows drift at different speeds for a little depth
       if (finePointer && motion()) orbs.forEach((o, i) => { o.style.transform = 'translate3d(0,' + (-y * (0.04 + i * 0.03)).toFixed(1) + 'px,0)'; });
       drawTimeline(tlState);
@@ -2190,6 +2242,7 @@
   const bootMainMotion = () => {
     if (!rm) return;
     rm.initMainMotion({
+      onSkillStack: syncSkillUi,
       afterInit: () => {
         initTiltAndGlow();
         rm.refreshScroll();
