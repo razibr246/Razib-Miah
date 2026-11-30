@@ -242,7 +242,7 @@
     const safeX = Math.max(4, x || 0);
     if (gsap) {
       if (!visible) {
-        gsap.to(ind, { opacity: 0, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(ind, { opacity: 0, duration: 0.1, ease: 'power2.out', overwrite: 'auto' });
         return true;
       }
       if (!animateSlide) {
@@ -250,7 +250,7 @@
         gsap.set(ind, { x: safeX, width: w, opacity: 1 });
         return true;
       }
-      gsap.to(ind, { x: safeX, width: w, opacity: 1, duration: 0.26, ease: 'power3.out', overwrite: 'auto' });
+      gsap.to(ind, { x: safeX, width: w, opacity: 1, duration: 0.18, ease: 'power3.out', overwrite: 'auto' });
       return true;
     }
     if (!Motion) return false;
@@ -1443,7 +1443,8 @@
 
       const floatPill = document.querySelector('.dp-float');
       if (floatPill && Motion) {
-        Motion.animate(floatPill, { opacity: [0, 1], y: [12, 0] }, { ...SPRINGS.gentle, delay: 0.1 });
+        const anim = Motion.animate(floatPill, { opacity: [0, 1], y: [12, 0] }, { ...SPRINGS.gentle, delay: 0.1 });
+        anim.finished?.then(() => { floatPill.style.opacity = ''; floatPill.style.transform = ''; });
       }
     });
 
