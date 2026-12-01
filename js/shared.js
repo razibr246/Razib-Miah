@@ -140,8 +140,11 @@
       e.preventDefault();
       if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
       const navH = ($('.dp-bar')?.offsetHeight || 64) + 12;
+      const scrollMargin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const dockH = ($('.sci-nav-dock')?.getBoundingClientRect().height || 0);
+      const clearTop = Math.max(navH + (dockH ? dockH + 14 : 0), scrollMargin);
       const maxY = document.documentElement.scrollHeight - innerHeight;
-      const toY = Math.max(0, Math.min(maxY, Math.round(target.getBoundingClientRect().top + scrollY - navH)));
+      const toY = Math.max(0, Math.min(maxY, Math.round(target.getBoundingClientRect().top + scrollY - clearTop)));
       const fromY = scrollY;
       const dist = toY - fromY;
       if (!motion() || Math.abs(dist) < 2) { window.scrollTo({ top: toY, behavior: 'instant' }); return; }

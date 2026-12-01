@@ -74,19 +74,23 @@
     </div>
   </section>
 
-  <nav class="sci-nav" aria-label="Worlds">
-    <a href="#physics" style="--w:#F4C98B"><b>01</b>Physics</a>
-    <a href="#chemistry" style="--w:#92A0FF"><b>02</b>Chemistry</a>
-    <a href="#maths" style="--w:#C4A6FF"><b>03</b>Mathematics</a>
-    <a href="#geometry" style="--w:#E0AE6E"><b>04</b>Geometry</a>
-    <a href="#biology" style="--w:#FFB096"><b>05</b>Biology</a>
-    <a href="#quantum" style="--w:#B794F4"><b>06</b>Quantum</a>
-    <a href="#astronomy" style="--w:#FFD27A"><b>07</b>Astronomy</a>
-    <a href="#cs" style="--w:#9AE6FF"><b>08</b>Computer Science</a>
-    <a href="#earth" style="--w:#7FD3A8"><b>09</b>Earth</a>
-    <a href="#engineering" style="--w:#FFB37A"><b>10</b>Engineering</a>
-    <a href="#robotics" style="--w:#88E6D1"><b>11</b>Robotics</a>
-  </nav>
+  <div class="sci-nav-dock" id="sciNavDock">
+    <button class="sci-nav-btn sci-nav-prev" type="button" aria-label="Scroll worlds left" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <nav class="sci-nav" aria-label="Worlds">
+      <a href="#physics" style="--w:#F4C98B"><b>01</b>Physics</a>
+      <a href="#chemistry" style="--w:#92A0FF"><b>02</b>Chemistry</a>
+      <a href="#maths" style="--w:#C4A6FF"><b>03</b>Mathematics</a>
+      <a href="#geometry" style="--w:#E0AE6E"><b>04</b>Geometry</a>
+      <a href="#biology" style="--w:#FFB096"><b>05</b>Biology</a>
+      <a href="#quantum" style="--w:#B794F4"><b>06</b>Quantum</a>
+      <a href="#astronomy" style="--w:#FFD27A"><b>07</b>Astronomy</a>
+      <a href="#cs" style="--w:#9AE6FF"><b>08</b>Computer Science</a>
+      <a href="#earth" style="--w:#7FD3A8"><b>09</b>Earth</a>
+      <a href="#engineering" style="--w:#FFB37A"><b>10</b>Engineering</a>
+      <a href="#robotics" style="--w:#88E6D1"><b>11</b>Robotics</a>
+    </nav>
+    <button class="sci-nav-btn sci-nav-next" type="button" aria-label="Scroll worlds right" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
 
   <section class="sci-world" id="physics" data-world="physics" style="--w:#F4C98B" aria-labelledby="h-physics">
     <header class="sci-head">

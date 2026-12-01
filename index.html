@@ -950,7 +950,11 @@
               <div class="field"><label for="cf-email">Your email</label><input id="cf-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" aria-describedby="err-email"><span class="err" id="err-email" hidden></span></div>
             </div>
             <div class="field"><div class="field-head"><label for="cf-msg">Message</label><span class="cf-count" id="cfCount">0 / 10+ chars</span></div><textarea id="cf-msg" name="message" rows="5" maxlength="2000" placeholder="What are you building, and how can I help?" aria-describedby="err-message"></textarea><span class="err" id="err-message" hidden></span></div>
-            <button class="btn btn-grad" type="submit" id="cfSend"><span class="lbl">Send Message</span><svg class="ic"><use href="#i-send"/></svg></button>
+            <button class="btn btn-grad cf-submit" type="submit" id="cfSend">
+              <span class="cf-fill" aria-hidden="true"></span>
+              <span class="cf-rest"><span class="lbl">Send Message</span><svg class="ic"><use href="#i-send"/></svg></span>
+              <span class="cf-done" aria-hidden="true"><svg class="cf-check" viewBox="0 0 24 24"><path d="M5.5 12.8 10.2 17.5 18.8 7.5"/></svg><span class="cf-done-lbl">Message Ready</span></span>
+            </button>
             <div class="ready" id="ready" hidden>
               <div class="ready-head">
                 <span class="ready-lottie" id="readyLottie" aria-hidden="true"></span>

@@ -4133,36 +4133,125 @@
         const node = $(sel, worldEl);
         if (node) {
           node.classList.add('sci-rv');
-          node.style.setProperty('--d', `${idx * 65}ms`);
+          node.style.setProperty('--d', `${idx * 45}ms`);
         }
       });
     });
 
     const rvEls = $$('.sci-rv');
     if (rvEls.length) {
+      const revealNode = node => {
+        node.classList.add('in');
+        if (rvIo) rvIo.unobserve(node);
+      };
       const rvIo = new IntersectionObserver(es => {
-        es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rvIo.unobserve(e.target); } });
-      }, { threshold: 0.04 });
+        es.forEach(e => { if (e.isIntersecting) revealNode(e.target); });
+      }, { rootMargin: '160px 0px 220px 0px', threshold: 0.01 });
       rvEls.forEach(el => rvIo.observe(el));
+
+      // Failsafe: if the user jumps straight down (anchor/scrollbar drag), never leave visible or passed sections hidden
+      const sweepVisibleRv = () => {
+        const h = innerHeight || 800;
+        const atBottom = scrollY + h >= document.documentElement.scrollHeight - 40;
+        rvEls.forEach(el => {
+          if (el.classList.contains('in')) return;
+          const top = el.getBoundingClientRect().top;
+          if (atBottom || top < h + 180) revealNode(el);
+        });
+      };
+      let rvScrollRaf = 0;
+      const onRvScroll = () => {
+        if (rvScrollRaf) return;
+        rvScrollRaf = requestAnimationFrame(() => { rvScrollRaf = 0; sweepVisibleRv(); });
+      };
+      on(window, 'scroll', onRvScroll, { passive: true });
+      requestAnimationFrame(sweepVisibleRv);
       cleanups.push(() => rvIo.disconnect());
     }
   }
 
+  const sciNavDock = $('#sciNavDock');
+  const sciNav = $('.sci-nav');
   const navLinks = $$('.sci-nav a');
-  if (navLinks.length) {
+  if (navLinks.length && sciNav) {
+    const prevBtn = $('.sci-nav-prev', sciNavDock);
+    const nextBtn = $('.sci-nav-next', sciNavDock);
+    const updateDockArrows = () => {
+      if (!sciNavDock) return;
+      const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
+      const canL = sciNav.scrollLeft > 4;
+      const canR = maxScroll > 4 && sciNav.scrollLeft < maxScroll - 4;
+      sciNavDock.classList.toggle('can-left', canL);
+      sciNavDock.classList.toggle('can-right', canR);
+      if (prevBtn) prevBtn.hidden = !canL;
+      if (nextBtn) nextBtn.hidden = !canR;
+    };
+    const centerNavPill = link => {
+      if (!link) return;
+      const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
+      if (maxScroll <= 4) return;
+      const target = link.offsetLeft - (sciNav.clientWidth - link.offsetWidth) / 2;
+      const clamped = Math.max(0, Math.min(maxScroll, Math.round(target)));
+      if (Math.abs(sciNav.scrollLeft - clamped) > 4) {
+        sciNav.scrollTo({ left: clamped, behavior: reduce.matches ? 'auto' : 'smooth' });
+      }
+    };
+    const setActiveNav = (id, syncScroll = true) => {
+      const activeLink = linkById.get(id);
+      if (!activeLink) return;
+      navLinks.forEach(a => {
+        const match = a === activeLink;
+        a.classList.toggle('on', match);
+        a.setAttribute('aria-current', match ? 'true' : 'false');
+      });
+      if (syncScroll) centerNavPill(activeLink);
+    };
+
     const linkById = new Map(navLinks.map(a => [a.getAttribute('href').slice(1), a]));
+    const worldEls = $$('.sci-world');
     const spyIo = new IntersectionObserver(es => {
       es.forEach(e => {
-        if (e.isIntersecting) {
-          navLinks.forEach(a => {
-            const match = a === linkById.get(e.target.id);
-            a.classList.toggle('on', match);
-            a.setAttribute('aria-current', match ? 'true' : 'false');
-          });
+        if (e.isIntersecting) setActiveNav(e.target.id, true);
+      });
+    }, { rootMargin: '-28% 0px -54% 0px' });
+    worldEls.forEach(w => spyIo.observe(w));
+
+    // When scrolled right down to the bottom, ensure the final world (Robotics) marks active and slides into view
+    let bottomSpyRaf = 0;
+    on(window, 'scroll', () => {
+      if (bottomSpyRaf) return;
+      bottomSpyRaf = requestAnimationFrame(() => {
+        bottomSpyRaf = 0;
+        const maxY = document.documentElement.scrollHeight - innerHeight;
+        if (maxY > 0 && scrollY >= maxY - 48 && worldEls.length) {
+          setActiveNav(worldEls[worldEls.length - 1].id, true);
         }
       });
-    }, { rootMargin: '-32% 0px -56% 0px' });
-    $$('.sci-world').forEach(w => spyIo.observe(w));
+    }, { passive: true });
+
+    navLinks.forEach(a => on(a, 'click', () => {
+      setActiveNav(a.getAttribute('href').slice(1), true);
+    }));
+    if (prevBtn) on(prevBtn, 'click', () => {
+      const target = sciNav.scrollLeft - Math.round(sciNav.clientWidth * 0.65);
+      sciNav.scrollTo({ left: target <= 28 ? 0 : target, behavior: reduce.matches ? 'auto' : 'smooth' });
+    });
+    if (nextBtn) on(nextBtn, 'click', () => {
+      const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
+      const target = sciNav.scrollLeft + Math.round(sciNav.clientWidth * 0.65);
+      sciNav.scrollTo({ left: target >= maxScroll - 28 ? maxScroll : target, behavior: reduce.matches ? 'auto' : 'smooth' });
+    });
+    on(sciNav, 'scroll', updateDockArrows, { passive: true });
+    on(sciNav, 'wheel', e => {
+      if (sciNav.scrollWidth <= sciNav.clientWidth + 4) return;
+      const absX = Math.abs(e.deltaX), absY = Math.abs(e.deltaY);
+      if (absY > absX && absY > 0) {
+        e.preventDefault();
+        sciNav.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    on(window, 'resize', updateDockArrows, { passive: true });
+    requestAnimationFrame(updateDockArrows);
     cleanups.push(() => spyIo.disconnect());
   }
 

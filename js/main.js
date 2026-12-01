@@ -880,9 +880,35 @@
     fields[key].setAttribute('aria-invalid', String(!ok));
     return ok;
   }
-  Object.keys(fields).forEach(k => fields[k].addEventListener('blur', () => {
-    if (fields[k].value.trim() || fields[k].getAttribute('aria-invalid') === 'true') check(k);
-  }));
+  const cfBtn = $('#cfSend');
+  const cfLabel = cfBtn ? cfBtn.querySelector('.lbl') : null;
+  const cfDoneLabel = cfBtn ? cfBtn.querySelector('.cf-done-lbl') : null;
+  let cfBusy = false;
+  let cfResetTimer = 0;
+  function resetSendState() {
+    clearTimeout(cfResetTimer);
+    if (form) form.classList.remove('is-complete');
+    if (cfBtn) cfBtn.classList.remove('is-sending', 'is-complete');
+    if (cfLabel) cfLabel.textContent = 'Send Message';
+  }
+  function shakeField(el) {
+    const field = el && el.closest('.field');
+    if (!field || !motion()) return;
+    field.classList.remove('is-shaking');
+    void field.offsetWidth;
+    field.classList.add('is-shaking');
+  }
+  Object.keys(fields).forEach(k => {
+    const el = fields[k];
+    if (!el) return;
+    el.addEventListener('blur', () => {
+      if (el.value.trim() || el.getAttribute('aria-invalid') === 'true') check(k);
+    });
+    el.addEventListener('input', () => {
+      if (cfBtn && cfBtn.classList.contains('is-complete')) resetSendState();
+      if (k !== 'message' && el.getAttribute('aria-invalid') === 'true') check(k);
+    });
+  });
   if (fields.message) {
     fields.message.addEventListener('input', () => {
       updateMsgCount();
@@ -913,28 +939,66 @@
   }
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (cfBusy) return;
     const bad = Object.keys(fields).filter(k => !check(k));
-    if (bad.length) { fields[bad[0]].focus(); return; }
+    if (bad.length) {
+      bad.forEach(k => shakeField(fields[k]));
+      fields[bad[0]].focus();
+      return;
+    }
     const data = { name: fields.name.value.trim(), email: fields.email.value.trim(), message: fields.message.value.trim() };
     const endpoint = (form.dataset.endpoint || '').trim();
-    if (!endpoint) { showReady(data); return; }
-    const btn = $('#cfSend');
-    const label = btn.querySelector('.lbl');
-    btn.disabled = true;
-    label.textContent = 'Sending…';
+    clearTimeout(cfResetTimer);
+    if (!endpoint) {
+      if (!cfBtn) { showReady(data); return; }
+      cfBusy = true;
+      cfBtn.disabled = true;
+      cfBtn.classList.remove('is-complete');
+      form.classList.remove('is-complete');
+      if (cfLabel) cfLabel.textContent = 'Preparing…';
+      if (cfDoneLabel) cfDoneLabel.textContent = 'Message Ready';
+      if (motion()) {
+        cfBtn.classList.add('is-sending');
+        await new Promise(resolve => setTimeout(resolve, 260));
+      }
+      cfBtn.classList.remove('is-sending');
+      cfBtn.classList.add('is-complete');
+      form.classList.add('is-complete');
+      cfBtn.disabled = false;
+      if (cfLabel) cfLabel.textContent = 'Send Message';
+      cfBusy = false;
+      showReady(data);
+      return;
+    }
+    cfBusy = true;
+    cfBtn.disabled = true;
+    cfBtn.classList.remove('is-complete');
+    form.classList.remove('is-complete');
+    if (cfLabel) cfLabel.textContent = 'Sending…';
+    if (motion()) cfBtn.classList.add('is-sending');
     try {
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (cfDoneLabel) cfDoneLabel.textContent = 'Sent';
+      cfBtn.classList.remove('is-sending');
+      cfBtn.classList.add('is-complete');
+      form.classList.add('is-complete');
       form.reset();
       updateMsgCount();
       $('#ready').hidden = true;
       toast("Message sent. I'll reply within a day.");
+      cfResetTimer = setTimeout(resetSendState, 2800);
     } catch (err) {
+      if (cfDoneLabel) cfDoneLabel.textContent = 'Message Ready';
+      cfBtn.classList.remove('is-sending');
+      cfBtn.classList.add('is-complete');
+      form.classList.add('is-complete');
       showReady(data);
       toast("Couldn't send just now. Copy the message instead.");
     } finally {
-      btn.disabled = false;
-      label.textContent = 'Send Message';
+      cfBtn.disabled = false;
+      if (cfLabel && !cfBtn.classList.contains('is-complete')) cfLabel.textContent = 'Send Message';
+      cfBusy = false;
     }
   });
   $('#copyMsg').addEventListener('click', e => copyText(composed, $('#readyText'), e.currentTarget));

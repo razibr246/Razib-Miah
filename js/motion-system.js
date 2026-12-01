@@ -107,9 +107,15 @@
       anim,
       container,
       loop,
+      loaded: false,
+      pendingPlay: false,
       stillFrame: opts.stillFrame ?? null,
       visible: true,
       playOnce() {
+        if (!meta.loaded) {
+          meta.pendingPlay = true;
+          return;
+        }
         if (!canAnimate()) {
           const end = Math.max(0, (anim.totalFrames || 40) - 1);
           anim.goToAndStop(end, true);
@@ -124,7 +130,15 @@
       }
     };
     lottieEntries.set(container, meta);
-    anim.addEventListener('DOMLoaded', () => syncLottieItem(meta));
+    anim.addEventListener('DOMLoaded', () => {
+      meta.loaded = true;
+      if (meta.pendingPlay) {
+        meta.pendingPlay = false;
+        meta.playOnce();
+        return;
+      }
+      syncLottieItem(meta);
+    });
     ensureLottieObserver();
     if (lottieVisObs) lottieVisObs.observe(container);
     return meta;
