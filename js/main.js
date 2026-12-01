@@ -444,6 +444,7 @@
     if (!skOn) return;
     // how far each card has slid over the one before it, 0 to 1 (eased, so it lands softly)
     const arrive = skCards.map((c, i) => {
+      if (i === 0) return 1;
       const t = Math.min(1, Math.max(0, 1 - (skY0 + i * skStep - y - skTop) / skH));
       return 1 - Math.pow(1 - t, 3);
     });
