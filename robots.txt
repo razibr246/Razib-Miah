@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://razib-miah.vercel.app/sitemap.xml
