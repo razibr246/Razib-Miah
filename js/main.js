@@ -75,6 +75,27 @@
   const ind = $('#navInd');
   const links = $$('#navLinks a');
   const hireBtn = $('.nav .hire');
+  if (hireBtn) {
+    let hireTimer = 0;
+    const setHireStage = s => { hireBtn.dataset.stage = s; };
+    const startHire = () => {
+      if (!motion() || hireBtn.classList.contains('is-current')) return;
+      clearTimeout(hireTimer);
+      setHireStage('paired');
+      hireTimer = setTimeout(() => {
+        if (hireBtn.dataset.stage === 'paired') setHireStage('engaged');
+      }, 320);
+    };
+    const resetHire = () => {
+      clearTimeout(hireTimer);
+      setHireStage('idle');
+    };
+    hireBtn.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') startHire(); });
+    hireBtn.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') resetHire(); });
+    hireBtn.addEventListener('focus', startHire);
+    hireBtn.addEventListener('blur', resetHire);
+    hireBtn.addEventListener('click', resetHire);
+  }
   // Contact has no tab of its own: while it's on screen, the blue drop steps aside and Hire Me lights up instead
   const spySections = [...links.map(a => document.getElementById(a.hash.slice(1))), document.getElementById('contact')].filter(Boolean);
   let activeId = 'hero';
@@ -908,11 +929,389 @@
   const cfDoneLabel = cfBtn ? cfBtn.querySelector('.cf-done-lbl') : null;
   let cfBusy = false;
   let cfResetTimer = 0;
+
+  /* ---------- WebGL liquid-glass droplet overlay for the contact form (Tidepool physics) ---------- */
+  function createContactLiquid() {
+    const cv = $('#cfWater');
+    const noop = { flow() {}, ripple() {}, shake() {}, setFocus() {}, setPhase() {}, setProgress() {}, setOk() {}, setFill() {}, setErr() {}, pointer() {}, loop() {} };
+    if (!cv || !form) return noop;
+    let gl = null;
+    try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch {}
+    if (!gl) { form.dataset.gl = 'off'; return noop; }
+
+    const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uCard;uniform float uCardR;
+uniform vec4 uBox[2];uniform float uBoxR[2];uniform vec4 uSat[4];uniform vec4 uRip[6];uniform vec3 uMouse;uniform vec3 uFront;
+uniform float uDark;uniform float uAmb;uniform float uFill;uniform float uOk;uniform float uErr;
+float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float dropD(vec2 p){float d=1e4;
+ for(int i=0;i<2;i++){vec4 B=uBox[i];if(B.z>.5){vec2 q=p;
+  if(i==0){float f=exp(-pow(q.x-uFront.x,2.)/220.);q.x+=f*uFront.y*(sin(q.y*.19+uTime*7.)+.5*sin(q.y*.36-uTime*5.));}
+  d=smin(d,sdRB(q-B.xy,B.zw,uBoxR[i]),12.);}}
+ for(int i=0;i<4;i++){vec4 S=uSat[i];if(S.z>.5){d=smin(d,length(p-S.xy)-S.z,12.);}}
+ return d;}
+float cardD(vec2 p){vec2 h=uCard.zw*.5;return sdRB(p-uCard.xy-h,h,uCardR);}
+float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
+float waves(vec2 p){float w=0.;
+ for(int i=0;i<6;i++){vec4 R=uRip[i];if(R.w>0.){float x=length(p-R.xy)-R.z*240.;w+=R.w*exp(-R.z*1.7)*sin(x*.3)*exp(-x*x/700.);}}
+ vec2 m=p-uMouse.xy;w+=uMouse.z*3.6*exp(-dot(m,m)/1500.);
+ w+=uAmb*(sin(p.x*.04+p.y*.02+uTime*1.1)*.45+sin(p.x*.11-uTime*.8+p.y*.13)*.25);return w;}
+float H(vec2 p){float dc=cardD(p);return lens(dc,18.)*2.3+lens(dropD(p),11.)*7.5+waves(p)*smoothstep(0.,9.,-dc);}
+float caus(vec2 p,float t){vec2 q=p;float c=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.1+t),cos(q.x*1.3-t*.7))*.6;c+=1./(1.+16.*abs(sin(q.x)*sin(q.y)));}return c/3.;}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,uRes.y*uDpr-gl_FragCoord.y)/uDpr;
+ float dp=cardD(p);if(dp>1.5){gl_FragColor=vec4(0.);return;}
+ float dd=dropD(p);
+ float h0=H(p);vec3 n=normalize(vec3(h0-H(p+vec2(1.,0.)),h0-H(p+vec2(0.,1.)),1.));
+ vec3 V=vec3(0.,0.,1.);
+ float spec=pow(max(dot(reflect(-normalize(vec3(-.45,-.8,.85)),n),V),0.),66.);
+ float spec2=pow(max(dot(reflect(-normalize(vec3(.6,.75,.7)),n),V),0.),22.)*.3;
+ float fres=clamp((1.-n.z)*4.,0.,1.);
+ vec3 irid=.5+.5*cos(6.2831*(vec3(.05,.36,.68)+fres*.85+p.x*.0028+p.y*.0015+uTime*.04));
+ float pm=smoothstep(.6,-1.,dp);float dm=smoothstep(1.,-1.,dd)*pm;
+ float sh=smoothstep(9.,-9.,dropD(p-vec2(0.,4.5)))*(1.-dm)*pm*(.09+.06*uDark+.07*uFill);
+ vec3 shc=mix(vec3(.22,.12,.06),vec3(.04,.06,.16),.45);
+ vec3 c=shc*sh;float a=sh;
+ float pa=clamp(pm*(fres*.42+spec*.78+spec2),0.,1.);
+ c=mix(vec3(1.,.97,.94),irid,.52*fres)*pa+c*(1.-pa);a=pa+a*(1.-pa);
+ float th=lens(dd,11.);
+ float cs=caus((p+n.xy*th*18.)*.082,uTime*.9);
+ vec3 glassL=mix(vec3(.96,.91,.86),vec3(.76,.88,1.),.42);
+ vec3 glassD=mix(vec3(.32,.23,.18),vec3(.34,.46,.78),.52);
+ vec3 tint=mix(glassL,glassD,uDark);
+ float rim=dm*(1.-smoothstep(0.,8.,-dd));
+ float cres=dm*smoothstep(.12,.55,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,3.,-dd);
+ float body=.5+.5*clamp(-n.y*3.,-1.,1.);
+ float da=dm*(.22+.12*body)*(1.-.28*uDark);vec3 dc=mix(tint,vec3(1.,.98,.95),body*.55);
+ vec3 payWarm=mix(vec3(.94,.64,.24),vec3(.34,.54,.98),clamp(.48-n.y*1.8+th*.28,0.,1.));
+ vec3 payOk=mix(vec3(.16,.78,.48),vec3(.06,.54,.36),clamp(.5-n.y*1.8+th*.25,0.,1.));
+ vec3 bw=mix(payWarm,payOk,uOk);
+ dc=mix(dc,bw,uFill);da=mix(da,dm*.92,uFill);
+ dc=mix(dc,vec3(.90,.28,.26),uErr*.55);
+ float la=rim*.26;
+ vec3 lcL=mix(vec3(.78,.46,.14),vec3(.28,.44,.90),.45);
+ vec3 lcD=mix(vec3(1.,.74,.38),vec3(.56,.68,1.),.42);
+ vec3 lc=mix(mix(lcL,lcD,uDark),vec3(.92,.28,.28),uErr*.75);
+ dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
+ la=clamp(cres*.72+smoothstep(.58,1.,cs)*(.26+.24*uFill)*th*dm,0.,1.);dc=vec3(1.,.98,.96)*la+dc*(1.-la);da=la+da*(1.-la);
+ la=clamp(dm*(spec*1.15+spec2*.5),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
+ la=dm*smoothstep(-2.,0.,dd)*.46;dc=mix(vec3(1.,.97,.93),irid,.55)*la+dc*(1.-la);da=la+da*(1.-la);
+ c=dc+c*(1.-da);a=da+a*(1.-da);
+ gl_FragColor=vec4(c,a);
+}`;
+
+    const mkSh = (t, src) => {
+      const sh = gl.createShader(t);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    };
+    const vs = mkSh(gl.VERTEX_SHADER, VERT);
+    const fs = mkSh(gl.FRAGMENT_SHADER, FRAG);
+    const prog = gl.createProgram();
+    if (!vs || !fs || !prog) { form.dataset.gl = 'off'; return noop; }
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { form.dataset.gl = 'off'; return noop; }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const aLoc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(aLoc);
+    gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+    const u = {};
+    ['uRes', 'uDpr', 'uTime', 'uCard', 'uCardR', 'uBox', 'uBoxR', 'uSat', 'uRip', 'uMouse', 'uFront', 'uDark', 'uAmb', 'uFill', 'uOk', 'uErr'].forEach(n => {
+      u[n] = gl.getUniformLocation(prog, n);
+    });
+
+    form.dataset.gl = 'on';
+    const mkBox = () => ({ x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, vw: 0, vh: 0 });
+    const st = {
+      a: mkBox(), b: mkBox(), lead: 0, lagUntil: 0, sats: [], rips: [],
+      mouse: { x: 0, y: 0, s: 0, on: false },
+      focusKey: 'name', phase: 'edit', prog: 0,
+      fill: 0, fillT: 0, ok: 0, okT: 0, err: 0, errT: 0,
+      dark: document.documentElement.getAttribute('data-theme') === 'dark' ? 1 : 0,
+      darkT: document.documentElement.getAttribute('data-theme') === 'dark' ? 1 : 0,
+      moving: false, split: false, ready: false,
+      w: 0, h: 0, cardR: 22, visible: false, reduce: !motion(), raf: 0, last: 0, time: 0
+    };
+
+    const getTarget = () => {
+      const pr = form.getBoundingClientRect();
+      if (!pr.width || !pr.height) return null;
+      if (st.phase === 'processing' || st.phase === 'success') {
+        if (!cfBtn) return null;
+        const b = cfBtn.getBoundingClientRect();
+        const hh = b.height / 2 + 1;
+        if (st.phase === 'success') {
+          const rr = hh * 0.92;
+          return { x: b.left - pr.left + b.width / 2, y: b.top - pr.top + b.height / 2, w: rr, h: rr, r: rr };
+        }
+        const halfW = Math.max(hh, (b.width / 2 + 1) * st.prog);
+        return { x: b.left - pr.left + halfW, y: b.top - pr.top + b.height / 2, w: halfW, h: hh, r: hh };
+      }
+      const el = fields[st.focusKey] || fields.name;
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      const grow = 3;
+      const h = b.height / 2 + grow;
+      return { x: b.left - pr.left + b.width / 2, y: b.top - pr.top + b.height / 2, w: b.width / 2 + grow, h, r: Math.min(h, 13 + grow) };
+    };
+
+    const draw = () => {
+      if (!st.w || !st.h) return;
+      const head = st.lead === 0 ? st.a : st.b;
+      const tail = st.lead === 0 ? st.b : st.a;
+      const gap = Math.hypot(head.x - tail.x, head.y - tail.y) - (Math.min(head.w, head.h) + Math.min(tail.w, tail.h));
+      const thin = Math.max(0, Math.min(1, (gap + 40) / 60));
+      const T = getTarget();
+      const R0 = T ? T.r : 16;
+      const shape = (B, k) => {
+        const w = B.w * (1 - k * thin);
+        const h = B.h * (1 - k * 0.4 * thin);
+        return { w, h, r: Math.max(0, Math.min(R0 + (Math.min(w, h) - R0) * thin, w, h)) };
+      };
+      const hs = shape(head, 0.25);
+      const ts = shape(tail, 0.55);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform2f(u.uRes, st.w, st.h);
+      gl.uniform1f(u.uDpr, dpr);
+      gl.uniform1f(u.uTime, st.time);
+      gl.uniform4f(u.uCard, 0, 0, st.w, st.h);
+      gl.uniform1f(u.uCardR, st.cardR);
+      const on = B => B.w > 1 && B.h > 1;
+      gl.uniform4fv(u.uBox, new Float32Array([head.x, head.y, on(hs) ? hs.w : 0, hs.h, tail.x, tail.y, on(ts) ? ts.w : 0, ts.h]));
+      gl.uniform1fv(u.uBoxR, new Float32Array([hs.r, ts.r]));
+      const sats = new Float32Array(16);
+      st.sats.slice(0, 4).forEach((d, i) => sats.set([d.x, d.y, d.r, 0], i * 4));
+      gl.uniform4fv(u.uSat, sats);
+      const rips = new Float32Array(24);
+      st.rips.slice(-6).forEach((p, i) => rips.set([p.x, p.y, p.age, p.amp], i * 4));
+      gl.uniform4fv(u.uRip, rips);
+      gl.uniform3f(u.uMouse, st.mouse.x, st.mouse.y, st.mouse.s);
+      gl.uniform3f(u.uFront, head.x + head.w, st.reduce ? 0 : Math.min(Math.abs(head.vw) * 0.01, 3.5), 0);
+      gl.uniform1f(u.uDark, st.dark);
+      gl.uniform1f(u.uAmb, st.reduce ? 0 : 0.72);
+      gl.uniform1f(u.uFill, st.fill);
+      gl.uniform1f(u.uOk, st.ok);
+      gl.uniform1f(u.uErr, st.err);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    const step = (dt, now) => {
+      st.time += dt;
+      const T = getTarget();
+      let still = true;
+      st.fill += (st.fillT - st.fill) * Math.min(1, dt * 6);
+      st.ok += (st.okT - st.ok) * Math.min(1, dt * 6);
+      st.err += (st.errT - st.err) * Math.min(1, dt * 5);
+      st.dark += (st.darkT - st.dark) * Math.min(1, dt * 7);
+      if (Math.abs(st.fillT - st.fill) > 0.01 || Math.abs(st.okT - st.ok) > 0.01 || Math.abs(st.errT - st.err) > 0.01 || Math.abs(st.darkT - st.dark) > 0.01) still = false;
+      if (T) {
+        if (!st.ready) { Object.assign(st.a, T); Object.assign(st.b, T); st.ready = true; }
+        const bodies = [st.a, st.b];
+        if (st.reduce) {
+          bodies.forEach(B => Object.assign(B, { x: T.x, y: T.y, w: T.w, h: T.h, vx: 0, vy: 0, vw: 0, vh: 0 }));
+          st.sats = [];
+        } else {
+          bodies.forEach((B, i) => {
+            const lead = i === st.lead;
+            const k = lead ? 210 : 60, c = lead ? 25 : 13;
+            const f = !lead && now < st.lagUntil ? 0.04 : 1;
+            B.vx += (k * (T.x - B.x) - c * B.vx) * dt * f;
+            B.vy += (k * (T.y - B.y) - c * B.vy) * dt * f;
+            B.vw += (k * (T.w - B.w) - c * B.vw) * dt * f;
+            B.vh += (k * (T.h - B.h) - c * B.vh) * dt * f;
+            B.x += B.vx * dt; B.y += B.vy * dt;
+            B.w = Math.max(0, B.w + B.vw * dt);
+            B.h = Math.max(0, B.h + B.vh * dt);
+            if (Math.abs(T.x - B.x) + Math.abs(T.y - B.y) + Math.abs(T.w - B.w) + Math.abs(T.h - B.h) > 0.6 || Math.abs(B.vx) + Math.abs(B.vy) + Math.abs(B.vw) > 4) still = false;
+          });
+          const head = bodies[st.lead], tail = bodies[1 - st.lead];
+          const dist = Math.hypot(head.x - tail.x, head.y - tail.y);
+          if (!st.split && st.moving && dist > Math.min(head.w, head.h) + Math.min(tail.w, tail.h) + 6) {
+            st.split = true;
+            [0.3, 0.55, 0.8].forEach((t, j) => st.sats.push({
+              x: tail.x + (head.x - tail.x) * t + (Math.random() - 0.5) * 20,
+              y: tail.y + (head.y - tail.y) * t + (Math.random() - 0.5) * 10,
+              vx: (head.vx + tail.vx) * 0.3, vy: (head.vy + tail.vy) * 0.3,
+              r: 7.5 - j * 1.2 + Math.random() * 1.5, k: 60 + Math.random() * 70
+            }));
+          }
+          st.sats = st.sats.filter(d => {
+            d.vx += (d.k * (head.x - d.x) - 9 * d.vx) * dt;
+            d.vy += (d.k * (head.y - d.y) - 9 * d.vy) * dt;
+            d.x += d.vx * dt; d.y += d.vy * dt;
+            if (Math.abs(head.x - d.x) < head.w * 0.8 && Math.abs(head.y - d.y) < head.h * 0.9) d.r -= dt * 30;
+            return d.r > 0.6;
+          });
+          if (st.sats.length) still = false;
+        }
+        if (st.moving && still) {
+          st.moving = false;
+          if (!st.reduce) st.rips.push({ x: T.x, y: T.y, age: 0, amp: st.split ? 1 : 0.5 });
+        }
+      }
+      st.rips.forEach(p => { p.age += dt; });
+      st.rips = st.rips.filter(p => p.age < 2.4);
+      st.mouse.s += ((st.mouse.on ? 1 : 0) - st.mouse.s) * Math.min(1, dt * 7);
+    };
+
+    const loop = () => {
+      if (st.raf || document.visibilityState === 'hidden') return;
+      st.last = performance.now();
+      const tick = now => {
+        if (!st.visible || document.visibilityState === 'hidden') { st.raf = 0; return; }
+        const dt = Math.min((now - st.last) / 1000, 1 / 30);
+        st.last = now;
+        step(dt, now);
+        draw();
+        const busy = st.moving || st.rips.length || st.sats.length || st.mouse.s > 0.01 || Math.abs(st.fillT - st.fill) > 0.01 || Math.abs(st.okT - st.ok) > 0.01 || Math.abs(st.errT - st.err) > 0.01 || Math.abs(st.darkT - st.dark) > 0.01;
+        if (!st.reduce || busy) st.raf = requestAnimationFrame(tick);
+        else st.raf = 0;
+      };
+      st.raf = requestAnimationFrame(tick);
+    };
+
+    const resize = () => {
+      const r = form.getBoundingClientRect();
+      const w = form.clientWidth;
+      const h = form.clientHeight;
+      if (!w || !h) return;
+      if (r.bottom > -120 && r.top < innerHeight + 120) st.visible = true;
+      st.w = w; st.h = h;
+      st.cardR = parseFloat(getComputedStyle(form).borderRadius) || 22;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (cv.width !== pw || cv.height !== ph) {
+        cv.width = pw; cv.height = ph;
+      }
+      if (st.ready && st.reduce) {
+        const T = getTarget();
+        if (T) { Object.assign(st.a, T); Object.assign(st.b, T); }
+      }
+      draw();
+      if (st.visible) loop();
+    };
+
+    const api = {
+      flow(lag = 90) {
+        if (!st.w || !st.h) resize();
+        const T = getTarget();
+        if (T) st.lead = Math.hypot(T.x - st.a.x, T.y - st.a.y) <= Math.hypot(T.x - st.b.x, T.y - st.b.y) ? 0 : 1;
+        st.lagUntil = performance.now() + lag;
+        st.moving = true;
+        st.split = false;
+        loop();
+      },
+      ripple(x, y, amp = 0.7) {
+        if (st.reduce) return;
+        st.rips.push({ x, y, age: 0, amp });
+        loop();
+      },
+      shake() {
+        if (st.reduce) return;
+        const head = st.lead === 0 ? st.a : st.b;
+        head.vx += 420;
+        head.vw -= 160;
+        st.moving = true;
+        loop();
+      },
+      setFocus(k) {
+        if (st.focusKey === k && st.phase === 'edit') return;
+        st.focusKey = k;
+        if (st.phase === 'edit') api.flow();
+      },
+      setPhase(p) {
+        if (st.phase === p) return;
+        st.phase = p;
+        api.flow(p === 'processing' ? 140 : 90);
+      },
+      setProgress(v) { st.prog = Math.max(0, Math.min(1, v)); loop(); },
+      setFill(v) { st.fillT = v; loop(); },
+      setOk(v) { st.okT = v; loop(); },
+      setErr(v) { st.errT = v; loop(); },
+      pointer(x, y, on) { st.mouse.x = x; st.mouse.y = y; st.mouse.on = on; if (st.visible) loop(); },
+      loop
+    };
+
+    const flowToTarget = () => api.flow();
+    if (hasIO) {
+      new IntersectionObserver(([e]) => {
+        st.visible = Boolean(e && e.isIntersecting);
+        if (st.visible) { resize(); loop(); }
+      }, { rootMargin: '120px 0px' }).observe(form);
+    } else {
+      st.visible = true;
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(form);
+    const themeObs = new MutationObserver(() => {
+      st.darkT = document.documentElement.getAttribute('data-theme') === 'dark' ? 1 : 0;
+      if (st.visible) loop();
+    });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (mqMotion.addEventListener) mqMotion.addEventListener('change', () => { st.reduce = !motion(); if (st.visible) { draw(); loop(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st.visible) loop(); });
+    addEventListener('pagehide', () => { cancelAnimationFrame(st.raf); st.raf = 0; });
+    cv.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      cancelAnimationFrame(st.raf);
+      st.raf = 0;
+      form.dataset.gl = 'off';
+    });
+
+    if (finePointer) {
+      form.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse' || st.reduce) return;
+        const r = form.getBoundingClientRect();
+        api.pointer(e.clientX - r.left, e.clientY - r.top, true);
+      }, { passive: true });
+      form.addEventListener('pointerleave', () => api.pointer(0, 0, false));
+    }
+    form.addEventListener('pointerdown', e => {
+      const r = form.getBoundingClientRect();
+      api.ripple(e.clientX - r.left, e.clientY - r.top, 0.65);
+    }, { passive: true });
+    flowToTarget();
+    resize();
+    return api;
+  }
+
+  const cfLiquid = createContactLiquid();
+  let cfProgRaf = 0;
+  function runCfProgress(to, ms, onDone) {
+    cancelAnimationFrame(cfProgRaf);
+    const t0 = performance.now();
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / ms);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      cfLiquid.setProgress(easeOut * to);
+      if (t < 1) cfProgRaf = requestAnimationFrame(tick);
+      else { cfProgRaf = 0; if (onDone) onDone(); }
+    };
+    cfProgRaf = requestAnimationFrame(tick);
+  }
+
   function resetSendState() {
     clearTimeout(cfResetTimer);
+    cancelAnimationFrame(cfProgRaf);
     if (form) form.classList.remove('is-complete');
     if (cfBtn) cfBtn.classList.remove('is-sending', 'is-complete');
     if (cfLabel) cfLabel.textContent = 'Send Message';
+    cfLiquid.setPhase('edit');
+    cfLiquid.setFill(0);
+    cfLiquid.setOk(0);
+    cfLiquid.setProgress(0);
   }
   function shakeField(el) {
     const field = el && el.closest('.field');
@@ -924,10 +1323,16 @@
   Object.keys(fields).forEach(k => {
     const el = fields[k];
     if (!el) return;
+    el.addEventListener('focus', () => {
+      if (cfBtn && cfBtn.classList.contains('is-complete')) resetSendState();
+      cfLiquid.setErr(0);
+      cfLiquid.setFocus(k);
+    });
     el.addEventListener('blur', () => {
       if (el.value.trim() || el.getAttribute('aria-invalid') === 'true') check(k);
     });
     el.addEventListener('input', () => {
+      cfLiquid.setErr(0);
       if (cfBtn && cfBtn.classList.contains('is-complete')) resetSendState();
       if (k !== 'message' && el.getAttribute('aria-invalid') === 'true') check(k);
     });
@@ -966,9 +1371,13 @@
     const bad = Object.keys(fields).filter(k => !check(k));
     if (bad.length) {
       bad.forEach(k => shakeField(fields[k]));
+      cfLiquid.setErr(1);
+      cfLiquid.setFocus(bad[0]);
       fields[bad[0]].focus();
+      setTimeout(() => cfLiquid.shake(), 50);
       return;
     }
+    cfLiquid.setErr(0);
     const data = { name: fields.name.value.trim(), email: fields.email.value.trim(), message: fields.message.value.trim() };
     const endpoint = (form.dataset.endpoint || '').trim();
     clearTimeout(cfResetTimer);
@@ -982,11 +1391,21 @@
       if (cfDoneLabel) cfDoneLabel.textContent = 'Message Ready';
       if (motion()) {
         cfBtn.classList.add('is-sending');
-        await new Promise(resolve => setTimeout(resolve, 260));
+        cfLiquid.setFill(1);
+        cfLiquid.setOk(0);
+        cfLiquid.setProgress(0);
+        cfLiquid.setPhase('processing');
+        await new Promise(resolve => runCfProgress(1, 460, resolve));
       }
       cfBtn.classList.remove('is-sending');
       cfBtn.classList.add('is-complete');
       form.classList.add('is-complete');
+      cfLiquid.setOk(1);
+      cfLiquid.setPhase('success');
+      if (cfBtn && form) {
+        const b = cfBtn.getBoundingClientRect(), pr = form.getBoundingClientRect();
+        cfLiquid.ripple(b.left - pr.left + b.width / 2, b.top - pr.top + b.height / 2, 1.5);
+      }
       cfBtn.disabled = false;
       if (cfLabel) cfLabel.textContent = 'Send Message';
       cfBusy = false;
@@ -998,24 +1417,41 @@
     cfBtn.classList.remove('is-complete');
     form.classList.remove('is-complete');
     if (cfLabel) cfLabel.textContent = 'Sending…';
-    if (motion()) cfBtn.classList.add('is-sending');
+    if (motion()) {
+      cfBtn.classList.add('is-sending');
+      cfLiquid.setFill(1);
+      cfLiquid.setOk(0);
+      cfLiquid.setProgress(0);
+      cfLiquid.setPhase('processing');
+      runCfProgress(0.88, 1200);
+    }
     try {
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (motion()) await new Promise(resolve => runCfProgress(1, 240, resolve));
       if (cfDoneLabel) cfDoneLabel.textContent = 'Sent';
       cfBtn.classList.remove('is-sending');
       cfBtn.classList.add('is-complete');
       form.classList.add('is-complete');
+      cfLiquid.setOk(1);
+      cfLiquid.setPhase('success');
+      if (cfBtn && form) {
+        const b = cfBtn.getBoundingClientRect(), pr = form.getBoundingClientRect();
+        cfLiquid.ripple(b.left - pr.left + b.width / 2, b.top - pr.top + b.height / 2, 1.5);
+      }
       form.reset();
       updateMsgCount();
       $('#ready').hidden = true;
       toast("Message sent. I'll reply within a day.");
       cfResetTimer = setTimeout(resetSendState, 2800);
     } catch (err) {
+      cancelAnimationFrame(cfProgRaf);
       if (cfDoneLabel) cfDoneLabel.textContent = 'Message Ready';
       cfBtn.classList.remove('is-sending');
       cfBtn.classList.add('is-complete');
       form.classList.add('is-complete');
+      cfLiquid.setOk(1);
+      cfLiquid.setPhase('success');
       showReady(data);
       toast("Couldn't send just now. Copy the message instead.");
     } finally {
