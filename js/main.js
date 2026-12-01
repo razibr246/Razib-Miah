@@ -137,29 +137,45 @@
     if (nav.classList.contains('open') && !nav.contains(e.target)) setMenu(false);
   });
 
-  /* ---------- typing ---------- */
-  function typeLoop(el, words, o) {
-    if (!el || !motion()) return;
-    let w = 0;
-    let txt = words[0];
-    let deleting = true;
-    const step = () => {
-      if (deleting) {
-        txt = txt.slice(0, -1);
-        el.textContent = txt;
-        if (!txt) { deleting = false; w = (w + 1) % words.length; setTimeout(step, 380); return; }
-        setTimeout(step, o.erase);
-        return;
+  /* ---------- kinetic tagline rotator (21st.dev spring word-clip exchange) ---------- */
+  function rotateTaglines(el, phrases, pause = 3200, start = 1400) {
+    if (!el || !phrases.length || !motion()) return;
+    const box = el.parentElement || el;
+    let idx = 0;
+    const swap = () => {
+      idx = (idx + 1) % phrases.length;
+      const next = phrases[idx];
+      if (!motion()) { el.textContent = next; return; }
+      if (rm && rm.active && rm.Motion) {
+        const animOut = rm.Motion.animate(
+          box,
+          { opacity: [1, 0], y: [0, -8], filter: ['blur(0px)', 'blur(4px)'] },
+          { duration: 0.18, ease: [0.4, 0, 1, 1] }
+        );
+        animOut.finished.then(() => {
+          el.textContent = next;
+          rm.Motion.animate(
+            box,
+            { opacity: [0, 1], y: [10, 0], filter: ['blur(4px)', 'blur(0px)'] },
+            { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+          ).finished.then(() => {
+            box.style.removeProperty('opacity');
+            box.style.removeProperty('transform');
+            box.style.removeProperty('filter');
+          }).catch(() => {});
+        }).catch(() => { el.textContent = next; });
+      } else {
+        box.classList.add('is-swapping');
+        setTimeout(() => {
+          el.textContent = next;
+          box.classList.remove('is-swapping');
+        }, 180);
       }
-      txt = words[w].slice(0, txt.length + 1);
-      el.textContent = txt;
-      if (txt === words[w]) { deleting = true; setTimeout(step, o.pause); return; }
-      setTimeout(step, o.type);
+      setTimeout(swap, pause);
     };
-    setTimeout(step, o.start + o.pause);
+    setTimeout(swap, start + pause);
   }
-  typeLoop($('#typed'), ['Turning Ideas into Fast Software', 'Building Smart AI Systems', 'Exploring Quantum Machine Learning', 'Where Code Meets Qubits', 'Welcome to My Portfolio'], { type: 95, erase: 55, pause: 1800, start: 700 });
-  typeLoop($('#roleTyped'), ['Full-Stack Engineer', 'AI/ML Engineer', 'Problem Solver'], { type: 100, erase: 55, pause: 2600, start: 2600 });
+  rotateTaglines($('#typed'), ['Turning Ideas into Fast Software', 'Building Smart AI Systems', 'Exploring Quantum Machine Learning', 'Where Code Meets Qubits', 'Welcome to My Portfolio'], 3200, 1400);
 
   /* ---------- section titles rise word by word + scroll reveals ---------- */
   // Defer word-splitting and scroll reveals to RMMotion (GSAP + ScrollTrigger) when active;
@@ -281,26 +297,14 @@
     const cards = $$('.proj-card', projRow1);
     const pad2 = n => String(n).padStart(2, '0');
     let syncRaf = 0;
-    const getStops = () => {
-      const cw = projRow1.clientWidth;
-      const maxScroll = Math.max(0, Math.round(projRow1.scrollWidth - cw));
-      if (!cards.length || maxScroll <= 8) return [0];
-      const minStep = Math.max(48, cards[0].offsetWidth * 0.35);
-      const stops = [0];
-      for (let i = 1; i < cards.length; i++) {
-        const centerPos = Math.round(cards[i].offsetLeft + cards[i].offsetWidth * 0.5 - cw * 0.5);
-        const clamped = Math.max(0, Math.min(maxScroll, centerPos));
-        if (clamped > stops[stops.length - 1] + minStep && clamped < maxScroll - minStep) stops.push(clamped);
-      }
-      stops.push(maxScroll);
-      return stops;
-    };
-    const syncProjNav = () => {
-      syncRaf = 0;
-      if (!cards.length) return;
+    let steppedIdx = 0;
+    let programmaticUntil = 0;
+    const nearestCardIdx = () => {
       const cw = projRow1.clientWidth;
       const maxScroll = Math.max(0, projRow1.scrollWidth - cw);
       const sl = projRow1.scrollLeft;
+      if (sl <= 6) return 0;
+      if (maxScroll > 10 && sl >= maxScroll - 8) return cards.length - 1;
       const anchor = sl + cw * 0.5;
       let activeIdx = 0;
       let bestDist = Infinity;
@@ -309,27 +313,44 @@
         const dist = Math.abs(mid - anchor);
         if (dist < bestDist) { bestDist = dist; activeIdx = i; }
       }
-      if (sl <= 6) activeIdx = 0;
-      else if (maxScroll > 10 && sl >= maxScroll - 8) activeIdx = cards.length - 1;
+      return activeIdx;
+    };
+    const scrollTargetForCard = idx => {
+      const cw = projRow1.clientWidth;
+      const maxScroll = Math.max(0, Math.round(projRow1.scrollWidth - cw));
+      if (!cards.length || maxScroll <= 8 || idx <= 0) return 0;
+      if (idx >= cards.length - 1) return maxScroll;
+      const centerPos = Math.round(cards[idx].offsetLeft + cards[idx].offsetWidth * 0.5 - cw * 0.5);
+      const clamped = Math.max(0, Math.min(maxScroll, centerPos));
+      if (clamped <= 4) return Math.round((maxScroll * idx) / (cards.length - 1));
+      return clamped;
+    };
+    const renderProjNav = activeIdx => {
+      const maxScroll = Math.max(0, projRow1.scrollWidth - projRow1.clientWidth);
       projIdx.textContent = pad2(activeIdx + 1) + ' / ' + pad2(cards.length);
-      projPrev.disabled = sl <= 6;
-      projNext.disabled = maxScroll <= 8 || sl >= maxScroll - 6;
+      projPrev.disabled = activeIdx <= 0;
+      projNext.disabled = maxScroll <= 8 || activeIdx >= cards.length - 1;
+    };
+    const syncProjNav = () => {
+      syncRaf = 0;
+      if (!cards.length) return;
+      const activeIdx = performance.now() < programmaticUntil ? steppedIdx : nearestCardIdx();
+      renderProjNav(activeIdx);
     };
     const stepProj = dir => {
-      const stops = getStops();
-      const sl = projRow1.scrollLeft;
-      let target = sl;
-      if (dir > 0) {
-        target = stops.find(p => p > sl + 24);
-        if (target == null) target = stops[stops.length - 1];
-      } else {
-        for (let i = stops.length - 1; i >= 0; i--) {
-          if (stops[i] < sl - 24) { target = stops[i]; break; }
-        }
-        if (target > sl - 24) target = 0;
-      }
+      if (!cards.length) return;
+      const baseIdx = performance.now() < programmaticUntil ? steppedIdx : nearestCardIdx();
+      const nextIdx = Math.max(0, Math.min(cards.length - 1, baseIdx + dir));
+      steppedIdx = nextIdx;
+      programmaticUntil = performance.now() + 900;
+      renderProjNav(nextIdx);
+      const target = scrollTargetForCard(nextIdx);
       projRow1.scrollTo({ left: target, behavior: motion() ? 'smooth' : 'auto' });
     };
+    const clearStepLock = () => { programmaticUntil = 0; };
+    projRow1.addEventListener('pointerdown', clearStepLock, { passive: true });
+    projRow1.addEventListener('wheel', clearStepLock, { passive: true });
+    projRow1.addEventListener('touchstart', clearStepLock, { passive: true });
     projPrev.addEventListener('click', () => stepProj(-1));
     projNext.addEventListener('click', () => stepProj(1));
     projRow1.addEventListener('scroll', () => { if (!syncRaf) syncRaf = requestAnimationFrame(syncProjNav); }, { passive: true });
@@ -337,7 +358,7 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); stepProj(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); stepProj(-1); }
     });
-    window.addEventListener('resize', () => { if (!syncRaf) syncRaf = requestAnimationFrame(syncProjNav); }, { passive: true });
+    window.addEventListener('resize', () => { programmaticUntil = 0; if (!syncRaf) syncRaf = requestAnimationFrame(syncProjNav); }, { passive: true });
     syncProjNav();
   }
 
@@ -839,6 +860,8 @@
       const seen = new Set();
       const posts = [...((feed && feed.posts) || []), ...(Array.isArray(life.blog) ? life.blog : [])].filter(p => { const k = p.url || p.title; if (seen.has(k)) return false; seen.add(k); return true; });
       fill('blog', posts);
+      const anyFilled = Boolean(bxGrid.querySelector('.bx-card:not(.is-empty)'));
+      bxGrid.classList.toggle('all-empty', !anyFilled);
       const live = $('[data-live]', bxGrid);
       if (live) live.hidden = !(feed && feed.configured && feed.posts && feed.posts.length);
       if (rm && rm.active && rm.Motion) {
@@ -1416,6 +1439,7 @@
   const conversationHistory = [];
   let assistantStatus = 'Checking assistant…';
   let assistantConfigured = false;
+  let assistantStatusFetched = false;
   let assistantRequestFailure = '';
   const statusText = $('#botStatusText');
   const statusRow = statusText.parentElement;
@@ -1477,6 +1501,7 @@
     return fetch('/api/assistant', { headers: { Accept: 'application/json' } })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
+      assistantStatusFetched = true;
       if (!data) {
         assistantConfigured = false;
         assistantStatus = 'Built-in guide · English (UK)';
@@ -1497,6 +1522,7 @@
       }
       return data;
     }).catch(() => {
+      assistantStatusFetched = true;
       assistantConfigured = false;
       assistantStatus = 'Built-in guide · English (UK)';
       statusText.textContent = assistantStatus;
@@ -1714,10 +1740,24 @@
     setAssistantState('searching');
     statusText.textContent = assistantConfigured ? 'Thinking with Gemini 4…' : 'Checking Razib’s portfolio…';
     const fallbackKey = key || route(text);
+    if (assistantStatusFetched && !assistantConfigured) {
+      await new Promise(resolve => setTimeout(resolve, motion() ? 90 : 0));
+      typing.remove();
+      const fallback = A[fallbackKey] || A.fallback;
+      assistantStatus = 'Built-in guide · English (UK)';
+      statusText.textContent = assistantStatus;
+      addMsg('bot', fallback.t, fallback.a || [], fallback.s || [], fallback.f || []);
+      setAssistantState('idle', 'Answered from the built-in portfolio guide.');
+      if (voiceReplies) speakBritish(fallback.t);
+      return;
+    }
+    const ac = new AbortController();
+    const connectTimer = setTimeout(() => ac.abort(new Error('timeout')), 4500);
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: ac.signal,
         body: JSON.stringify({
           question: text,
           mode,
@@ -1728,6 +1768,7 @@
           history: conversationHistory.slice(-6)
         })
       });
+      clearTimeout(connectTimer);
       if (!response.ok) throw new Error(String(response.status));
       let data;
       const contentType = response.headers.get('content-type') || '';
@@ -1770,6 +1811,7 @@
       refreshAssistantStatus();
       if (voiceReplies && data.answer) synthesize(data.answer, 'speech');
     } catch (error) {
+      clearTimeout(connectTimer);
       typing.remove();
       const unconfigured = error.message === '503' || error.message === '404' || !assistantConfigured;
       assistantRequestFailure = unconfigured ? '' : 'connection failed';
@@ -2080,6 +2122,8 @@
   function syncInputHeight() {
     bInput.style.height = 'auto';
     bInput.style.height = Math.min(bInput.scrollHeight, 140) + 'px';
+    const formEl = $('#botForm');
+    if (formEl) formEl.classList.toggle('has-text', bInput.value.trim().length > 0);
   }
   function openBot() {
     botClosing = false;
@@ -2093,6 +2137,7 @@
     positionPanel();
     document.body.classList.add('assistant-open');
     setAssistantState('idle');
+    syncInputHeight();
     fab.setAttribute('aria-expanded', 'true');
     fab.setAttribute('aria-label', 'Close Qubiq');
     if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 70 : 0); }
@@ -2365,7 +2410,11 @@
     const isScrolled = y > 40;
     if (isScrolled !== wasScrolled) { wasScrolled = isScrolled; nav.classList.toggle('scrolled', isScrolled); }
     const showTop = y > 400;
-    if (showTop !== wasShownTop) { wasShownTop = showTop; toTop.classList.toggle('show', showTop); }
+    if (showTop !== wasShownTop) {
+      wasShownTop = showTop;
+      toTop.classList.toggle('show', showTop);
+      document.body.classList.toggle('has-top', showTop);
+    }
     if (hit !== null && hit !== wasFabAway) { wasFabAway = hit; fab.classList.toggle('is-away', hit); }
     if (follow) { pinY = null; setActive(id); }
     if (touchUI.matches && panel.hidden) {

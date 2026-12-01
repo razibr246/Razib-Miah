@@ -738,10 +738,15 @@
       dd.dataset.rmCounted = '1';
       const [, prefix, digits, suffix] = match;
       const target = Number(digits);
+      if (target <= 3) {
+        dd.textContent = raw;
+        gsap.fromTo(dd, { y: 6, opacity: 0.65 }, { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' });
+        return;
+      }
       const state = { val: 0 };
       gsap.to(state, {
         val: target,
-        duration: 0.95,
+        duration: 0.72,
         ease: 'power2.out',
         onUpdate: () => { dd.textContent = `${prefix}${Math.round(state.val)}${suffix}`; },
         onComplete: () => { dd.textContent = raw; }
@@ -1061,9 +1066,26 @@
           if (sun) heroTlScroll.to(sun, { y: 16, scale: 1.045, ease: 'none' }, 0);
           if (rail) heroTlScroll.to(rail, { y: -16, ease: 'none' }, 0);
 
-          // Interactive pointer depth inside the hero stage without fighting ScrollTrigger or CSS drift
+          // Interactive pointer depth & subtle sky-grid node glow across desktop viewport
           const sunGlow = heroEl.querySelector('.sun-glow');
           const ring = heroEl.querySelector('.portrait-ring');
+          const skyEl = document.querySelector('.sky');
+          if (skyEl) {
+            const onSkyMove = e => {
+              if (e.pointerType === 'touch' || !canAnimate()) return;
+              skyEl.style.setProperty('--hx', `${Math.round(e.clientX)}px`);
+              skyEl.style.setProperty('--hy', `${Math.round(e.clientY)}px`);
+              skyEl.classList.add('is-hero-lit');
+            };
+            const onSkyLeave = () => { skyEl.classList.remove('is-hero-lit'); };
+            document.addEventListener('pointermove', onSkyMove, { passive: true });
+            document.addEventListener('pointerleave', onSkyLeave);
+            addCleanup(() => {
+              document.removeEventListener('pointermove', onSkyMove);
+              document.removeEventListener('pointerleave', onSkyLeave);
+              skyEl.classList.remove('is-hero-lit');
+            });
+          }
           if (sunGlow || ring) {
             const qGlowX = sunGlow ? gsap.quickTo(sunGlow, 'x', { duration: 0.28, ease: 'power3.out' }) : null;
             const qGlowY = sunGlow ? gsap.quickTo(sunGlow, 'y', { duration: 0.28, ease: 'power3.out' }) : null;
@@ -1632,19 +1654,19 @@
       const lead = document.querySelector('.cr-lead');
 
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      if (crumbs) tl.from(crumbs, { y: 8, opacity: 0, duration: 0.28, clearProps: 'transform,opacity' }, 0);
-      if (eyebrow) tl.from(eyebrow, { y: 8, scale: 0.96, opacity: 0, duration: 0.3, clearProps: 'transform,opacity' }, 0.02);
+      if (crumbs) tl.from(crumbs, { y: 6, opacity: 0.4, duration: 0.22, clearProps: 'transform,opacity' }, 0);
+      if (eyebrow) tl.from(eyebrow, { y: 6, scale: 0.98, opacity: 0.4, duration: 0.24, clearProps: 'transform,opacity' }, 0);
       if (h1Words.length) {
         tl.from(h1Words, {
-          yPercent: 72,
+          yPercent: 40,
           opacity: 0,
-          duration: 0.44,
-          stagger: 0.032,
+          duration: 0.28,
+          stagger: 0.018,
           clearProps: 'transform,opacity'
-        }, 0.04);
+        }, 0.02);
       }
-      if (meta.length) tl.from(meta, { y: 8, opacity: 0, duration: 0.32, stagger: 0.03, clearProps: 'transform,opacity' }, 0.12);
-      if (lead) tl.from(lead, { y: 10, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' }, 0.16);
+      if (meta.length) tl.from(meta, { y: 6, opacity: 0, duration: 0.24, stagger: 0.02, clearProps: 'transform,opacity' }, 0.08);
+      if (lead) tl.from(lead, { y: 8, opacity: 0, duration: 0.28, clearProps: 'transform,opacity' }, 0.1);
 
       // Detail-page reading telemetry bar + subtle parallax on hero imagery
       let dpProg = document.querySelector('.progress');
@@ -1775,9 +1797,8 @@
       }
 
       const floatPill = document.querySelector('.dp-float');
-      if (floatPill && Motion) {
-        const anim = Motion.animate(floatPill, { opacity: [0, 1], y: [12, 0] }, { ...SPRINGS.gentle, delay: 0.1 });
-        anim.finished?.then(() => { floatPill.style.opacity = ''; floatPill.style.transform = ''; });
+      if (floatPill && gsap) {
+        gsap.from(floatPill, { y: 12, duration: 0.34, ease: 'power3.out', delay: 0.08, clearProps: 'transform' });
       }
     });
 
