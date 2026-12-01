@@ -158,45 +158,30 @@
     if (nav.classList.contains('open') && !nav.contains(e.target)) setMenu(false);
   });
 
-  /* ---------- kinetic tagline rotator (21st.dev spring word-clip exchange) ---------- */
-  function rotateTaglines(el, phrases, pause = 3200, start = 1400) {
-    if (!el || !phrases.length || !motion()) return;
-    const box = el.parentElement || el;
-    let idx = 0;
-    const swap = () => {
-      idx = (idx + 1) % phrases.length;
-      const next = phrases[idx];
-      if (!motion()) { el.textContent = next; return; }
-      if (rm && rm.active && rm.Motion) {
-        const animOut = rm.Motion.animate(
-          box,
-          { opacity: [1, 0], y: [0, -8], filter: ['blur(0px)', 'blur(4px)'] },
-          { duration: 0.18, ease: [0.4, 0, 1, 1] }
-        );
-        animOut.finished.then(() => {
-          el.textContent = next;
-          rm.Motion.animate(
-            box,
-            { opacity: [0, 1], y: [10, 0], filter: ['blur(4px)', 'blur(0px)'] },
-            { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
-          ).finished.then(() => {
-            box.style.removeProperty('opacity');
-            box.style.removeProperty('transform');
-            box.style.removeProperty('filter');
-          }).catch(() => {});
-        }).catch(() => { el.textContent = next; });
-      } else {
-        box.classList.add('is-swapping');
-        setTimeout(() => {
-          el.textContent = next;
-          box.classList.remove('is-swapping');
-        }, 180);
+  /* ---------- typing ---------- */
+  function typeLoop(el, words, o) {
+    if (!el || !words.length || !motion()) return;
+    let w = 0;
+    let txt = words[0];
+    let deleting = true;
+    const step = () => {
+      if (!motion()) { el.textContent = words[0]; return; }
+      if (deleting) {
+        txt = txt.slice(0, -1);
+        el.textContent = txt || '\u200B';
+        if (!txt) { deleting = false; w = (w + 1) % words.length; setTimeout(step, 360); return; }
+        setTimeout(step, o.erase);
+        return;
       }
-      setTimeout(swap, pause);
+      txt = words[w].slice(0, txt.length + 1);
+      el.textContent = txt;
+      if (txt === words[w]) { deleting = true; setTimeout(step, o.pause); return; }
+      setTimeout(step, o.type);
     };
-    setTimeout(swap, start + pause);
+    setTimeout(step, o.start + o.pause);
   }
-  rotateTaglines($('#typed'), ['Turning Ideas into Fast Software', 'Building Smart AI Systems', 'Exploring Quantum Machine Learning', 'Where Code Meets Qubits', 'Welcome to My Portfolio'], 3200, 1400);
+  typeLoop($('#typed'), ['Turning Ideas into Fast Software', 'Building Smart AI Systems', 'Exploring Quantum Machine Learning', 'Where Code Meets Qubits', 'Welcome to My Portfolio'], { type: 95, erase: 55, pause: 1800, start: 700 });
+  typeLoop($('#roleTyped'), ['Full-Stack Engineer', 'AI/ML Engineer', 'Problem Solver'], { type: 100, erase: 55, pause: 2600, start: 2600 });
 
   /* ---------- section titles rise word by word + scroll reveals ---------- */
   // Defer word-splitting and scroll reveals to RMMotion (GSAP + ScrollTrigger) when active;
