@@ -4179,19 +4179,25 @@
     const updateDockArrows = () => {
       if (!sciNavDock) return;
       const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
-      const canL = sciNav.scrollLeft > 4;
-      const canR = maxScroll > 4 && sciNav.scrollLeft < maxScroll - 4;
+      const canL = sciNav.scrollLeft > 6;
+      const canR = maxScroll > 6 && sciNav.scrollLeft < maxScroll - 6;
       sciNavDock.classList.toggle('can-left', canL);
       sciNavDock.classList.toggle('can-right', canR);
-      if (prevBtn) prevBtn.hidden = !canL;
-      if (nextBtn) nextBtn.hidden = !canR;
+      if (prevBtn) {
+        prevBtn.setAttribute('aria-hidden', String(!canL));
+        prevBtn.tabIndex = canL ? 0 : -1;
+      }
+      if (nextBtn) {
+        nextBtn.setAttribute('aria-hidden', String(!canR));
+        nextBtn.tabIndex = canR ? 0 : -1;
+      }
     };
     const centerNavPill = link => {
       if (!link) return;
       const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
-      if (maxScroll <= 4) return;
-      const target = link.offsetLeft - (sciNav.clientWidth - link.offsetWidth) / 2;
-      const clamped = Math.max(0, Math.min(maxScroll, Math.round(target)));
+      if (maxScroll <= 6) return;
+      const raw = link.offsetLeft - (sciNav.clientWidth - link.offsetWidth) / 2;
+      const clamped = raw <= 36 ? 0 : raw >= maxScroll - 36 ? maxScroll : Math.round(raw);
       if (Math.abs(sciNav.scrollLeft - clamped) > 4) {
         sciNav.scrollTo({ left: clamped, behavior: reduce.matches ? 'auto' : 'smooth' });
       }
@@ -4234,12 +4240,12 @@
     }));
     if (prevBtn) on(prevBtn, 'click', () => {
       const target = sciNav.scrollLeft - Math.round(sciNav.clientWidth * 0.65);
-      sciNav.scrollTo({ left: target <= 28 ? 0 : target, behavior: reduce.matches ? 'auto' : 'smooth' });
+      sciNav.scrollTo({ left: target <= 40 ? 0 : target, behavior: reduce.matches ? 'auto' : 'smooth' });
     });
     if (nextBtn) on(nextBtn, 'click', () => {
       const maxScroll = sciNav.scrollWidth - sciNav.clientWidth;
       const target = sciNav.scrollLeft + Math.round(sciNav.clientWidth * 0.65);
-      sciNav.scrollTo({ left: target >= maxScroll - 28 ? maxScroll : target, behavior: reduce.matches ? 'auto' : 'smooth' });
+      sciNav.scrollTo({ left: target >= maxScroll - 40 ? maxScroll : target, behavior: reduce.matches ? 'auto' : 'smooth' });
     });
     on(sciNav, 'scroll', updateDockArrows, { passive: true });
     on(sciNav, 'wheel', e => {
