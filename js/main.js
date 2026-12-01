@@ -124,7 +124,7 @@
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
-    const inPill = links.some(a => a.hash === '#' + id);
+    const inPill = links.some(a => a.hash === '#' + id && a.offsetParent !== null);
     pill.classList.toggle('ind-off', !inPill);
     if (hireBtn) hireBtn.classList.toggle('is-current', id === 'contact');
     if (!inPill) {
@@ -240,34 +240,44 @@
   }
 
   /* ---------- seamless skill ticker loops ---------- */
-  function setLoop(row, speed) {
-    const track = row.querySelector('.track');
-    $$(':scope > .clone', track).forEach(n => n.remove());
-    row.classList.remove('looping');
-    if (!motion() || row.hidden) return;
-    row.classList.add('looping');
-    const originals = Array.from(track.children);
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    const setW = track.scrollWidth + gap;
-    if (setW < 60) { row.classList.remove('looping'); return; }
-    const copies = Math.max(1, Math.ceil(row.clientWidth / setW));
-    for (let k = 0; k < copies; k++) {
-      originals.forEach(ch => {
-        const c = ch.cloneNode(true);
-        c.classList.add('clone');
-        // Keep visual copies out of the tab order, but let their visible links still respond to clicks.
-        c.setAttribute('aria-hidden', 'true');
-        c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-        c.querySelectorAll('a, button').forEach(n => n.setAttribute('tabindex', '-1'));
-        track.appendChild(c);
-      });
-    }
-    track.style.setProperty('--loop', setW + 'px');
-    track.style.setProperty('--dur', (setW / speed).toFixed(1) + 's');
-  }
   const touchUI = matchMedia('(pointer: coarse), (max-width: 760px)');
   const loops = $$('.ticker').map(r => [r, 38]);
-  const applyLoops = () => loops.forEach(([r, s]) => setLoop(r, s));
+  function applyLoops() {
+    loops.forEach(([row]) => {
+      const track = row.querySelector('.track');
+      $$(':scope > .clone', track).forEach(n => n.remove());
+      row.classList.remove('looping');
+    });
+    if (!motion()) return;
+    const measured = loops.map(([row, speed]) => {
+      if (row.hidden) return null;
+      const track = row.querySelector('.track');
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const setW = track.scrollWidth + gap;
+      const rowW = row.clientWidth;
+      return setW >= 60 ? { row, track, speed, setW, rowW } : null;
+    });
+    measured.forEach(m => {
+      if (!m) return;
+      const { row, track, speed, setW, rowW } = m;
+      const originals = Array.from(track.children);
+      const copies = Math.max(1, Math.ceil(rowW / setW));
+      row.classList.add('looping');
+      for (let k = 0; k < copies; k++) {
+        originals.forEach(ch => {
+          const c = ch.cloneNode(true);
+          c.classList.add('clone');
+          // Keep visual copies out of the tab order, but let their visible links still respond to clicks.
+          c.setAttribute('aria-hidden', 'true');
+          c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+          c.querySelectorAll('a, button').forEach(n => n.setAttribute('tabindex', '-1'));
+          track.appendChild(c);
+        });
+      }
+      track.style.setProperty('--loop', setW + 'px');
+      track.style.setProperty('--dur', (setW / speed).toFixed(1) + 's');
+    });
+  }
   applyLoops();
   if (mqMotion.addEventListener) mqMotion.addEventListener('change', applyLoops);
 
@@ -885,7 +895,10 @@
       const anyFilled = Boolean(bxGrid.querySelector('.bx-card:not(.is-empty)'));
       bxGrid.classList.toggle('all-empty', !anyFilled);
       const live = $('[data-live]', bxGrid);
-      if (live) live.hidden = !(feed && feed.configured && feed.posts && feed.posts.length);
+      const blogCount = $('.bx-card[data-kind="blog"] [data-count]', bxGrid);
+      const hasLive = Boolean(feed && feed.configured && feed.posts && feed.posts.length);
+      if (live) live.hidden = !hasLive;
+      if (blogCount) blogCount.hidden = hasLive;
       if (rm && rm.active && rm.Motion) {
         const added = $$('.bx-item, .bx-photo', bxGrid);
         if (added.length) rm.Motion.animate(added, { opacity: [0, 1], y: [8, 0] }, { duration: 0.34, delay: rm.Motion.stagger(0.03), ease: [0.22, 1, 0.36, 1] });
@@ -936,9 +949,15 @@
     const cv = $('#cfWater');
     const noop = { flow() {}, ripple() {}, shake() {}, setFocus() {}, setPhase() {}, setProgress() {}, setOk() {}, setFill() {}, setErr() {}, pointer() {}, loop() {} };
     if (!cv || !form) return noop;
-    let gl = null;
-    try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch {}
-    if (!gl) { form.dataset.gl = 'off'; return noop; }
+    let real = null, booting = false, warmIo = null;
+    const queued = { focusKey: null, phase: null, prog: null, fill: null, ok: null, err: null };
+    const initReal = () => {
+      if (booting) return real;
+      booting = true;
+      if (warmIo) { warmIo.disconnect(); warmIo = null; }
+      let gl = null;
+      try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch {}
+      if (!gl) { form.dataset.gl = 'off'; return null; }
 
     const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
     const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -958,7 +977,7 @@ float dropD(vec2 p){float d=1e4;
  for(int i=0;i<4;i++){vec4 S=uSat[i];if(S.z>.5){d=smin(d,length(p-S.xy)-S.z,12.);}}
  return d;}
 float cardD(vec2 p){vec2 h=uCard.zw*.5;return sdRB(p-uCard.xy-h,h,uCardR);}
-float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
+float lens(float d,float w){float t=clamp(-d/w,0.,1.);return (sqrt(.04+.96*(1.-(1.-t)*(1.-t)))-.2)/.8;}
 float waves(vec2 p){float w=0.;
  for(int i=0;i<6;i++){vec4 R=uRip[i];if(R.w>0.){float x=length(p-R.xy)-R.z*240.;w+=R.w*exp(-R.z*1.7)*sin(x*.3)*exp(-x*x/700.);}}
  vec2 m=p-uMouse.xy;w+=uMouse.z*3.6*exp(-dot(m,m)/1500.);
@@ -1017,9 +1036,9 @@ void main(){
     const vs = mkSh(gl.VERTEX_SHADER, VERT);
     const fs = mkSh(gl.FRAGMENT_SHADER, FRAG);
     const prog = gl.createProgram();
-    if (!vs || !fs || !prog) { form.dataset.gl = 'off'; return noop; }
+    if (!vs || !fs || !prog) { form.dataset.gl = 'off'; return null; }
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { form.dataset.gl = 'off'; return noop; }
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { form.dataset.gl = 'off'; return null; }
     gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1283,9 +1302,44 @@ void main(){
       const r = form.getBoundingClientRect();
       api.ripple(e.clientX - r.left, e.clientY - r.top, 0.65);
     }, { passive: true });
+    if (queued.focusKey !== null) st.focusKey = queued.focusKey;
+    if (queued.phase !== null) st.phase = queued.phase;
+    if (queued.prog !== null) st.prog = queued.prog;
+    if (queued.fill !== null) st.fillT = st.fill = queued.fill;
+    if (queued.ok !== null) st.okT = st.ok = queued.ok;
+    if (queued.err !== null) st.errT = st.err = queued.err;
     flowToTarget();
     resize();
+    real = api;
     return api;
+    };
+
+    // Defer WebGL shader compile & initial FBO draw until the contact card nears the viewport or is interacted with.
+    if (hasIO) {
+      warmIo = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) initReal();
+      }, { rootMargin: '700px 0px' });
+      warmIo.observe(form);
+    } else {
+      initReal();
+    }
+    form.addEventListener('focusin', () => initReal(), { once: true });
+    form.addEventListener('pointerdown', () => initReal(), { once: true, passive: true });
+    if (finePointer) form.addEventListener('pointerenter', () => initReal(), { once: true, passive: true });
+
+    return {
+      flow(lag) { (real || initReal())?.flow(lag); },
+      ripple(x, y, amp) { (real || initReal())?.ripple(x, y, amp); },
+      shake() { (real || initReal())?.shake(); },
+      setFocus(k) { queued.focusKey = k; (real || initReal())?.setFocus(k); },
+      setPhase(p) { queued.phase = p; (real || initReal())?.setPhase(p); },
+      setProgress(v) { queued.prog = v; if (real) real.setProgress(v); },
+      setFill(v) { queued.fill = v; if (real) real.setFill(v); },
+      setOk(v) { queued.ok = v; if (real) real.setOk(v); },
+      setErr(v) { queued.err = v; if (real) real.setErr(v); },
+      pointer(x, y, on) { if (real) real.pointer(x, y, on); },
+      loop() { if (real) real.loop(); }
+    };
   }
 
   const cfLiquid = createContactLiquid();
@@ -1485,7 +1539,9 @@ void main(){
     clockEl.textContent = fTime.format(d);
     clockDate.textContent = fDate.format(d);
     const h = parseInt(fHour.format(d), 10);
-    clockStatus.textContent = (h >= 9 && h < 23) ? 'Working hours in Dhaka. Expect a reply today.' : 'Night in Dhaka. Expect a reply in the morning.';
+    clockStatus.textContent = (h >= 9 && h < 21)
+      ? 'Working hours in Dhaka. Expect a reply today.'
+      : (h >= 21 ? 'Evening in Dhaka. Expect a reply tomorrow.' : 'Night in Dhaka. Expect a reply in the morning.');
   }
   tickClock();
   setInterval(tickClock, 1000);
@@ -2694,7 +2750,7 @@ void main(){
     if (!panel.hidden) return false;
     // Measured from the button's center, which its hide animation (a scale) doesn't move.
     const f = fab.getBoundingClientRect();
-    const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, half = fab.offsetWidth / 2 + 12;
+    const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, half = f.width / 2 + 12;
     const r = rail.getBoundingClientRect();
     return r.right > cx - half && r.left < cx + half && r.bottom > cy - half && r.top < cy + half;
   }

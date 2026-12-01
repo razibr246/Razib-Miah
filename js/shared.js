@@ -97,7 +97,7 @@
   addEventListener('scroll', queueBusy, { passive: true });
   addEventListener('resize', () => { busyEls = null; queueBusy(); }, { passive: true });
   addEventListener('load', () => { busyEls = null; checkBusy(); }, { once: true });
-  checkBusy();
+  requestAnimationFrame(checkBusy);
 
   /* ---------- instant hover prefetch + detail-page smooth anchors ---------- */
   const prefetched = new Set();
@@ -127,6 +127,20 @@
   }, { passive: true });
 
   if (document.body.classList.contains('dp')) {
+    const dpFloat = $('.dp-float');
+    if (dpFloat) {
+      let atEnd = false;
+      const syncFloat = () => dpFloat.classList.toggle('is-hidden', scrollY < 140 || atEnd);
+      const endTarget = $('.dp-end') || $('footer');
+      if (endTarget && 'IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+          atEnd = entries.some(e => e.isIntersecting);
+          syncFloat();
+        }, { threshold: 0.05 }).observe(endTarget);
+      }
+      addEventListener('scroll', syncFloat, { passive: true });
+      syncFloat();
+    }
     let dpScrollRaf = 0;
     const stopDpScroll = () => { if (dpScrollRaf) { cancelAnimationFrame(dpScrollRaf); dpScrollRaf = 0; } };
     ['wheel', 'touchstart', 'mousedown'].forEach(ev => addEventListener(ev, stopDpScroll, { passive: true }));
@@ -257,6 +271,12 @@
       );
     };
     const onPointerTrack = e => {
+      if ((e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') || innerWidth <= 768) {
+        if (shown) { shown = false; cur.classList.remove('on', 'down'); }
+        root.classList.remove('has-cursor');
+        return;
+      }
+      if (!root.classList.contains('has-cursor')) root.classList.add('has-cursor');
       const src = e.getCoalescedEvents ? (e.getCoalescedEvents().at(-1) || e) : e;
       const dx = src.clientX - prevX;
       const dy = src.clientY - prevY;
@@ -281,12 +301,16 @@
     document.addEventListener('onpointerrawupdate' in document ? 'pointerrawupdate' : 'pointermove', onPointerTrack, { passive: true });
     if ('onpointerrawupdate' in document) {
       document.addEventListener('pointermove', e => {
+        if ((e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') || innerWidth <= 768) return;
         const t = e.target instanceof Element ? e.target : null;
         if (t !== lastTarget) { lastTarget = t; setMode(resolveMode(t)); }
       }, { passive: true });
     }
     document.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || innerWidth <= 768) {
+        shown = false; cur.classList.remove('on', 'down'); root.classList.remove('has-cursor'); return;
+      }
+      if (!root.classList.contains('has-cursor')) root.classList.add('has-cursor');
       px = e.clientX;
       py = e.clientY;
       place();
@@ -299,10 +323,15 @@
       if (mode !== 'field') spawnRing(px, py);
     }, { passive: true });
     const release = () => cur.classList.remove('down');
+    const hideCursor = () => { shown = false; cur.classList.remove('on', 'down'); };
     document.addEventListener('pointerup', release, { passive: true });
     document.addEventListener('pointercancel', release, { passive: true });
-    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { shown = false; cur.classList.remove('on', 'down'); } });
-    addEventListener('blur', () => { shown = false; cur.classList.remove('on', 'down'); });
+    document.addEventListener('touchstart', () => { hideCursor(); root.classList.remove('has-cursor'); }, { passive: true });
+    addEventListener('resize', () => {
+      if (innerWidth <= 768 || !matchMedia('(hover: hover) and (pointer: fine)').matches) { hideCursor(); root.classList.remove('has-cursor'); }
+    }, { passive: true });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) hideCursor(); });
+    addEventListener('blur', hideCursor);
     addEventListener('pageshow', () => { cur.classList.remove('down', 'spark'); });
   }
 

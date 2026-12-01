@@ -650,10 +650,13 @@
     if (!Motion || !canAnimate()) return false;
     const gen = ++modalGen;
     const items = shell.querySelectorAll('.bot-head, .bot-presence, .bot-chips button');
-    Motion.animate(panel, { opacity: [0, 1] }, { duration: 0.15, ease: 'easeOut' });
+    Motion.animate(panel, { opacity: [0, 1] }, { duration: 0.12, ease: 'easeOut' }).finished?.then(() => {
+      if (gen === modalGen) panel.style.opacity = '1';
+    });
+    shell.style.opacity = '1';
     Motion.animate(
       shell,
-      { opacity: [0, 1], y: [16, 0], scale: [0.96, 1] },
+      { y: [14, 0], scale: [0.97, 1] },
       SPRINGS.modal
     );
     if (items.length) {
@@ -661,8 +664,8 @@
         items,
         { opacity: [0, 1], y: [8, 0] },
         {
-          duration: 0.22,
-          delay: Motion.stagger(0.015, { startDelay: 0.02 }),
+          duration: 0.2,
+          delay: Motion.stagger(0.014, { startDelay: 0.02 }),
           ease: [0.22, 1, 0.36, 1]
         }
       ).finished?.then(() => {
@@ -1134,8 +1137,8 @@
       });
 
       document.querySelectorAll('.ghost span').forEach(ghost => {
-        gsap.fromTo(ghost, { xPercent: -9 }, {
-          xPercent: 9,
+        gsap.fromTo(ghost, { xPercent: -4 }, {
+          xPercent: 4,
           ease: 'none',
           scrollTrigger: { trigger: ghost.closest('.sec') || ghost, start: 'top bottom', end: 'bottom top', scrub: 0.22 }
         });
@@ -1395,19 +1398,23 @@
             onComplete: opts.onRevealEach ? () => fresh.forEach(opts.onRevealEach) : undefined
           });
         };
-        const syncPassed = () => {
+        const syncPassed = isInit => {
           const limit = innerHeight * 0.97;
           const above = [];
           const inView = [];
+          const pending = [];
           els.forEach(el => {
-            if (el.dataset.rmShown) return;
+            if (!isInit && el.dataset.rmShown) return;
             const r = el.getBoundingClientRect();
             if (r.top <= limit) {
               el.dataset.rmShown = '1';
               if (r.bottom <= 0) above.push(el);
               else inView.push(el);
+            } else if (isInit) {
+              pending.push(el);
             }
           });
+          if (pending.length) gsap.set(pending, { opacity: 0, y: hiddenY, scale: hiddenScale });
           if (above.length) gsap.set(above, { opacity: 1, y: 0, scale: 1, clearProps: 'transform,opacity' });
           if (inView.length) {
             gsap.fromTo(
@@ -1424,11 +1431,10 @@
             );
             if (opts.onRevealEach) inView.forEach(opts.onRevealEach);
           }
+          return pending;
         };
         els.forEach(el => { delete el.dataset.rmShown; });
-        gsap.set(els, { opacity: 0, y: hiddenY, scale: hiddenScale });
-        syncPassed();
-        const remaining = els.filter(el => !el.dataset.rmShown);
+        const remaining = syncPassed(true);
         if (!remaining.length) return;
         ScrollTrigger.batch(remaining, {
           start: 'top 95%',
@@ -1436,7 +1442,7 @@
           onEnter: reveal,
           onEnterBack: reveal,
           onLeave: reveal,
-          onRefresh: syncPassed
+          onRefresh: () => syncPassed(false)
         });
       };
 
