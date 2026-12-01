@@ -1066,26 +1066,9 @@
           if (sun) heroTlScroll.to(sun, { y: 16, scale: 1.045, ease: 'none' }, 0);
           if (rail) heroTlScroll.to(rail, { y: -16, ease: 'none' }, 0);
 
-          // Interactive pointer depth & subtle sky-grid node glow across desktop viewport
+          // Interactive pointer depth on desktop hero elements (no distracting cursor spotlight circle on the sky)
           const sunGlow = heroEl.querySelector('.sun-glow');
           const ring = heroEl.querySelector('.portrait-ring');
-          const skyEl = document.querySelector('.sky');
-          if (skyEl) {
-            const onSkyMove = e => {
-              if (e.pointerType === 'touch' || !canAnimate()) return;
-              skyEl.style.setProperty('--hx', `${Math.round(e.clientX)}px`);
-              skyEl.style.setProperty('--hy', `${Math.round(e.clientY)}px`);
-              skyEl.classList.add('is-hero-lit');
-            };
-            const onSkyLeave = () => { skyEl.classList.remove('is-hero-lit'); };
-            document.addEventListener('pointermove', onSkyMove, { passive: true });
-            document.addEventListener('pointerleave', onSkyLeave);
-            addCleanup(() => {
-              document.removeEventListener('pointermove', onSkyMove);
-              document.removeEventListener('pointerleave', onSkyLeave);
-              skyEl.classList.remove('is-hero-lit');
-            });
-          }
           if (sunGlow || ring) {
             const qGlowX = sunGlow ? gsap.quickTo(sunGlow, 'x', { duration: 0.28, ease: 'power3.out' }) : null;
             const qGlowY = sunGlow ? gsap.quickTo(sunGlow, 'y', { duration: 0.28, ease: 'power3.out' }) : null;

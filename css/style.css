@@ -155,9 +155,7 @@ button{font:inherit;color:inherit}
 /* ---------- sky ---------- */
 .sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:var(--sky)}
 .sky::before{content:"";position:absolute;inset:0;background:radial-gradient(58% 48% at 16% 18%,color-mix(in srgb,var(--a2) 10%,transparent),transparent 72%),radial-gradient(56% 48% at 84% 78%,color-mix(in srgb,var(--blue) 11%,color-mix(in srgb,var(--rose) 6%,transparent)),transparent 74%),radial-gradient(44% 40% at 62% 24%,color-mix(in srgb,var(--quantum-purple) 7%,transparent),transparent 70%)}
-.sky-lit{position:absolute;inset:0;opacity:0;background:radial-gradient(380px circle at var(--hx,50vw) var(--hy,35vh),color-mix(in srgb,var(--a2) 16%,transparent) 0%,color-mix(in srgb,var(--rose) 11%,color-mix(in srgb,var(--blue) 10%,transparent)) 42%,color-mix(in srgb,var(--quantum-purple) 7%,transparent) 68%,transparent 88%);transition:opacity .38s ease}
-.sky.is-hero-lit .sky-lit{opacity:1}
-@media (hover:none),(prefers-reduced-motion:reduce){.sky-lit{display:none}}
+.sky-lit{display:none}
 .sky::after{content:"";position:absolute;inset:-18%;background:radial-gradient(46% 38% at 24% 26%,var(--orb4),transparent 68%),radial-gradient(44% 36% at 78% 64%,var(--orb5),transparent 70%);opacity:.82;animation:skyAurora 24s ease-in-out infinite alternate;will-change:transform,opacity}
 @keyframes skyAurora{0%{transform:translate3d(-1.5%,-1%,0) scale(1);opacity:.72}100%{transform:translate3d(2%,1.5%,0) scale(1.06);opacity:.96}}
 .orb{position:absolute;border-radius:50%}
