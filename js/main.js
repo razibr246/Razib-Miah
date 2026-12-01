@@ -32,18 +32,41 @@
     sel.removeAllRanges();
     sel.addRange(range);
   }
-  function copyText(text, fallbackEl) {
+  const copyState = new WeakMap();
+  function flashCopied(btn) {
+    if (!btn) return;
+    let saved = copyState.get(btn);
+    if (!saved) {
+      saved = { html: btn.innerHTML, timer: 0 };
+      copyState.set(btn, saved);
+    }
+    clearTimeout(saved.timer);
+    const row = btn.closest('.c-row');
+    btn.classList.add('is-copied');
+    if (row) row.classList.add('is-copied');
+    const hasIcon = Boolean(btn.querySelector('.ic'));
+    btn.innerHTML = (hasIcon ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>' : '') + '<span>Copied</span>';
+    saved.timer = setTimeout(() => {
+      btn.classList.remove('is-copied');
+      if (row) row.classList.remove('is-copied');
+      btn.innerHTML = saved.html;
+    }, 1800);
+  }
+  function copyText(text, fallbackEl, triggerBtn) {
     let p;
     try { p = navigator.clipboard.writeText(text); } catch (e) { p = Promise.reject(e); }
     p.then(
-      () => toast('Copied to clipboard'),
+      () => {
+        flashCopied(triggerBtn);
+        toast('Copied to clipboard');
+      },
       () => {
         selectText(fallbackEl);
         toast(fallbackEl ? 'Selected. Copy it with your keyboard or menu.' : 'Email: ' + EMAIL);
       }
     );
   }
-  $$('[data-copy="email"]').forEach(b => b.addEventListener('click', () => copyText(EMAIL, $('#emailText'))));
+  $$('[data-copy="email"]').forEach(b => b.addEventListener('click', () => copyText(EMAIL, $('#emailText'), b)));
 
   /* ---------- nav: menu, scrollspy, sliding indicator ---------- */
   const nav = $('#nav');
@@ -249,6 +272,74 @@
       dragged = false;
     }, true);
   });
+
+  const projRow1 = $('#projRow1');
+  const projPrev = $('#projPrev');
+  const projNext = $('#projNext');
+  const projIdx = $('#projIdx');
+  if (projRow1 && projPrev && projNext && projIdx) {
+    const cards = $$('.proj-card', projRow1);
+    const pad2 = n => String(n).padStart(2, '0');
+    let syncRaf = 0;
+    const getStops = () => {
+      const cw = projRow1.clientWidth;
+      const maxScroll = Math.max(0, Math.round(projRow1.scrollWidth - cw));
+      if (!cards.length || maxScroll <= 8) return [0];
+      const minStep = Math.max(48, cards[0].offsetWidth * 0.35);
+      const stops = [0];
+      for (let i = 1; i < cards.length; i++) {
+        const centerPos = Math.round(cards[i].offsetLeft + cards[i].offsetWidth * 0.5 - cw * 0.5);
+        const clamped = Math.max(0, Math.min(maxScroll, centerPos));
+        if (clamped > stops[stops.length - 1] + minStep && clamped < maxScroll - minStep) stops.push(clamped);
+      }
+      stops.push(maxScroll);
+      return stops;
+    };
+    const syncProjNav = () => {
+      syncRaf = 0;
+      if (!cards.length) return;
+      const cw = projRow1.clientWidth;
+      const maxScroll = Math.max(0, projRow1.scrollWidth - cw);
+      const sl = projRow1.scrollLeft;
+      const anchor = sl + cw * 0.5;
+      let activeIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < cards.length; i++) {
+        const mid = cards[i].offsetLeft + cards[i].offsetWidth * 0.5;
+        const dist = Math.abs(mid - anchor);
+        if (dist < bestDist) { bestDist = dist; activeIdx = i; }
+      }
+      if (sl <= 6) activeIdx = 0;
+      else if (maxScroll > 10 && sl >= maxScroll - 8) activeIdx = cards.length - 1;
+      projIdx.textContent = pad2(activeIdx + 1) + ' / ' + pad2(cards.length);
+      projPrev.disabled = sl <= 6;
+      projNext.disabled = maxScroll <= 8 || sl >= maxScroll - 6;
+    };
+    const stepProj = dir => {
+      const stops = getStops();
+      const sl = projRow1.scrollLeft;
+      let target = sl;
+      if (dir > 0) {
+        target = stops.find(p => p > sl + 24);
+        if (target == null) target = stops[stops.length - 1];
+      } else {
+        for (let i = stops.length - 1; i >= 0; i--) {
+          if (stops[i] < sl - 24) { target = stops[i]; break; }
+        }
+        if (target > sl - 24) target = 0;
+      }
+      projRow1.scrollTo({ left: target, behavior: motion() ? 'smooth' : 'auto' });
+    };
+    projPrev.addEventListener('click', () => stepProj(-1));
+    projNext.addEventListener('click', () => stepProj(1));
+    projRow1.addEventListener('scroll', () => { if (!syncRaf) syncRaf = requestAnimationFrame(syncProjNav); }, { passive: true });
+    projRow1.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepProj(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepProj(-1); }
+    });
+    window.addEventListener('resize', () => { if (!syncRaf) syncRaf = requestAnimationFrame(syncProjNav); }, { passive: true });
+    syncProjNav();
+  }
 
   const moreProjects = $('#moreProj');
   const conceptRow = $('#projRow2');
@@ -766,6 +857,15 @@
   /* ---------- contact form ---------- */
   const form = $('#contactForm');
   const fields = { name: $('#cf-name'), email: $('#cf-email'), message: $('#cf-msg') };
+  const cfCount = $('#cfCount');
+  function updateMsgCount() {
+    if (!cfCount || !fields.message) return;
+    const len = fields.message.value.trim().length;
+    const max = parseInt(fields.message.getAttribute('maxlength') || '2000', 10);
+    cfCount.classList.toggle('is-ok', len >= 10 && len < max - 150);
+    cfCount.classList.toggle('is-warn', len >= max - 150);
+    cfCount.textContent = len >= 10 ? (len >= max - 150 ? len + ' / ' + max + ' chars' : len + ' chars · Ready') : len + ' / 10+ chars';
+  }
   const rules = {
     name: v => v.length >= 2 || 'Add your name so I know who is writing.',
     email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || 'Enter an email address like name@company.com.',
@@ -783,6 +883,13 @@
   Object.keys(fields).forEach(k => fields[k].addEventListener('blur', () => {
     if (fields[k].value.trim() || fields[k].getAttribute('aria-invalid') === 'true') check(k);
   }));
+  if (fields.message) {
+    fields.message.addEventListener('input', () => {
+      updateMsgCount();
+      if (fields.message.getAttribute('aria-invalid') === 'true') check('message');
+    });
+    updateMsgCount();
+  }
   let composed = '';
   let readyLottie = null;
   function showReady(d) {
@@ -819,6 +926,7 @@
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       form.reset();
+      updateMsgCount();
       $('#ready').hidden = true;
       toast("Message sent. I'll reply within a day.");
     } catch (err) {
@@ -829,9 +937,10 @@
       label.textContent = 'Send Message';
     }
   });
-  $('#copyMsg').addEventListener('click', () => copyText(composed, $('#readyText')));
+  $('#copyMsg').addEventListener('click', e => copyText(composed, $('#readyText'), e.currentTarget));
   $$('[data-cv]').forEach(b => b.addEventListener('click', () => {
     if (!fields.message.value.trim()) fields.message.value = 'Hi Razib, could you send me your latest CV? The role is: ';
+    updateMsgCount();
     goTo('contact');
     setTimeout(() => fields.name.focus({ preventScroll: true }), motion() ? 800 : 0);
   }));
