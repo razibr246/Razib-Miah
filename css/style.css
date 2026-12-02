@@ -2,9 +2,9 @@
 @property --rm-btn-spread{syntax:"<percentage>";initial-value:0%;inherits:false}
 
 /* Metric-matched local fallbacks keep display/body line wrapping stable until Google Fonts swap in */
-@font-face{font-family:"DM Serif Fallback";src:local("Times New Roman"),local("Georgia");size-adjust:93%;ascent-override:104%;descent-override:26%;line-gap-override:0%}
-@font-face{font-family:"Instrument Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:82%;ascent-override:108%;descent-override:26%;line-gap-override:0%}
-@font-face{font-family:"Schibsted Fallback";src:local("Helvetica Neue"),local("Arial");size-adjust:102%;ascent-override:96%;descent-override:24%;line-gap-override:0%}
+@font-face{font-family:"DM Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:96%;ascent-override:106%;descent-override:28%;line-gap-override:0%}
+@font-face{font-family:"Instrument Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:74%;ascent-override:118%;descent-override:28%;line-gap-override:0%}
+@font-face{font-family:"Schibsted Fallback";src:local("Helvetica Neue"),local("Arial");size-adjust:102.5%;ascent-override:98%;descent-override:26%;line-gap-override:0%}
 
 /* Base for the standalone site (the preview host added these for us) */
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
