@@ -10,25 +10,29 @@
       <stop offset="50%" stop-color="#5B3928"/>
       <stop offset="100%" stop-color="#2D1B12"/>
     </linearGradient>
-    <linearGradient id="tail" x1=".05" y1=".1" x2=".95" y2=".95">
-      <stop offset="0%" stop-color="#9A5D26"/>
-      <stop offset="52%" stop-color="#E0AE6E"/>
-      <stop offset="100%" stop-color="#FFF2DC"/>
+    <linearGradient id="tail" x1=".06" y1=".08" x2=".95" y2=".95">
+      <stop offset="0%" stop-color="#8A5A2B"/>
+      <stop offset="48%" stop-color="#C58B50"/>
+      <stop offset="100%" stop-color="#E0AE6E"/>
+    </linearGradient>
+    <linearGradient id="orbL" x1="0" y1=".5" x2="1" y2=".5">
+      <stop offset="0%" stop-color="#C58B50" stop-opacity="0"/>
+      <stop offset="14%" stop-color="#C58B50" stop-opacity=".90"/>
+      <stop offset="100%" stop-color="#C58B50" stop-opacity=".92"/>
     </linearGradient>
   </defs>
   <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#bgL)" stroke="#C58B50" stroke-opacity=".55" stroke-width="2"/>
   <g transform="rotate(-12 32 31)">
-    <ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="#3478F6" stroke-width="1.45" stroke-opacity=".38"/>
+    <ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="#3478F6" stroke-width="1.65" stroke-opacity=".46"/>
   </g>
-  <circle cx="43.5" cy="14.2" r="1.2" fill="#C58B50" opacity=".72"/>
-  <circle cx="47.8" cy="15.4" r="1.5" fill="#C58B50" opacity=".92"/>
-  <path d="M32 35.2 C34.5 32.8,39.2 31.8,41.4 33.4 C38 35,35.8 36.4,36.4 38.8 C41.6 41.6,48.2 46.8,54 53.8 C45.8 48.2,37.6 43.4,33 39.8 C31.4 38.6,30.6 36.6,32 35.2 Z" fill="url(#tail)"/>
-  <path d="M32.4 34.8 C37 33.6,40.4 31.2,41 28.4 C41.4 26.2,39.2 24.6,36.2 24.4 C39.2 25.6,39.8 27.8,37.8 29.8 C36.2 31.4,33.6 32.6,31.4 33.6 Z" fill="url(#tail)" opacity=".92"/>
+  <circle cx="43.0" cy="13.6" r="1.45" fill="#C58B50" opacity=".82"/>
+  <circle cx="48.2" cy="15.0" r="1.8" fill="#C58B50" opacity=".95"/>
+  <path d="M31.4 33.4 C34.0 32.2,37.2 31.8,38.8 32.8 C36.6 34.8,35.6 36.8,36.6 39.0 C41.8 41.8,48.4 47.0,54.0 53.8 C45.8 48.2,37.6 43.4,33.0 39.8 C30.8 38.2,30.0 35.4,31.4 33.4 Z" fill="url(#tail)"/>
   <path d="M18.6 10.6 C22.8 16.2,25.4 23.4,25.8 31.2 C26.1 37.8,27 40.4,28.2 41.8 C26.6 44.2,24.2 44.6,21.8 42.6 C18.2 39.6,17.2 32.8,20.2 25.4 C21.8 21.4,21.5 16.4,18.6 10.6 Z" fill="url(#spineL)"/>
   <path d="M21.8 42.6 C24 44.6,26.8 44.4,28.6 41.8 C25.6 42.4,23.2 39.8,22.4 35.8 C21 29.6,22.2 25.8,25.6 24.2 C29.8 22.2,36 23.4,37.8 26.6 C39 29,36.4 31.8,31.4 33.2 C30.8 34.4,32.4 35.2,34.4 34.6 C41.6 32.8,44.8 28.4,42.8 24.6 C39.8 19,29 17.4,22.8 20.8 C17.6 23.8,17.2 33.2,20.8 39.8 C21.1 40.8,21.4 41.8,21.8 42.6 Z" fill="url(#spineL)"/>
   <g transform="rotate(-12 32 31)">
-    <path d="M 55.2 28 A 25 8.5 0 0 1 8.8 34" fill="none" stroke="#C58B50" stroke-width="1.6" stroke-opacity=".88" stroke-linecap="round"/>
-    <circle cx="53.2" cy="26.2" r="2.75" fill="#3478F6"/>
-    <circle cx="52.6" cy="25.6" r="1.05" fill="#FFFFFF"/>
+    <path d="M 55.2 27.83 A 25 8.5 0 0 1 7.8 33.13" fill="none" stroke="url(#orbL)" stroke-width="1.9" stroke-linecap="round"/>
+    <circle cx="53.2" cy="26.2" r="3.0" fill="#3478F6"/>
+    <circle cx="52.6" cy="25.5" r="1.2" fill="#FFFFFF"/>
   </g>
 </svg>

@@ -5,41 +5,49 @@
       <stop offset="100%" stop-color="#FFF1E2"/>
     </linearGradient>
     <linearGradient id="wlTile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFAF4"/>
-      <stop offset="100%" stop-color="#F6DEC6"/>
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="56%" stop-color="#FFF9F2"/>
+      <stop offset="100%" stop-color="#F5E5D5"/>
     </linearGradient>
-    <linearGradient id="wlSp" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+    <linearGradient id="wlSp" x1="0.12" y1="0.05" x2="0.85" y2="0.95">
       <stop offset="0%" stop-color="#8A5A2B"/>
       <stop offset="52%" stop-color="#5B3928"/>
       <stop offset="100%" stop-color="#2D1B12"/>
     </linearGradient>
-    <linearGradient id="wlTl" x1="0.05" y1="0.1" x2="0.95" y2="0.95">
+    <linearGradient id="wlTl" x1="0.06" y1="0.08" x2="0.95" y2="0.95">
       <stop offset="0%" stop-color="#8A5A2B"/>
       <stop offset="52%" stop-color="#C58B50"/>
       <stop offset="100%" stop-color="#E0AE6E"/>
     </linearGradient>
-    <linearGradient id="wlGoldText" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#5B3928"/>
-      <stop offset="52%" stop-color="#8A5A2B"/>
-      <stop offset="100%" stop-color="#C58B50"/>
+    <linearGradient id="wlOrb" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#C58B50" stop-opacity="0"/>
+      <stop offset="14%" stop-color="#C58B50" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#C58B50" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="wlNameMix" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7B4B27"/>
+      <stop offset="28%" stop-color="#A64C45"/>
+      <stop offset="56%" stop-color="#A32E58"/>
+      <stop offset="80%" stop-color="#2D60C8"/>
+      <stop offset="100%" stop-color="#096E62"/>
     </linearGradient>
   </defs>
   <rect x="6" y="14" width="548" height="132" rx="66" fill="url(#wlBg)" stroke="#C58B50" stroke-opacity="0.45" stroke-width="2"/>
-  <rect x="26" y="28" width="104" height="104" rx="28" fill="url(#wlTile)" stroke="#C58B50" stroke-opacity="0.48" stroke-width="1.5"/>
+  <rect x="26" y="28" width="104" height="104" rx="28" fill="url(#wlTile)" stroke="#C58B50" stroke-opacity="0.52" stroke-width="1.8"/>
   <g transform="translate(26 28) scale(1.625)">
     <g transform="rotate(-12 32 31)">
-      <ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="#3478F6" stroke-width="1.2" stroke-opacity=".34"/>
+      <ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="#3478F6" stroke-width="1.52" stroke-opacity=".44"/>
     </g>
-    <circle cx="43.5" cy="14.2" r="1.2" fill="#C58B50" opacity=".7"/>
-    <circle cx="47.8" cy="15.4" r="1.5" fill="#C58B50" opacity=".9"/>
-    <path d="M32 35.2 C34.5 32.8,39.2 31.8,41.4 33.4 C38 35,35.8 36.4,36.4 38.8 C41.6 41.6,48.2 46.8,54 53.8 C45.8 48.2,37.6 43.4,33 39.8 C31.4 38.6,30.6 36.6,32 35.2 Z" fill="url(#wlTl)"/>
+    <circle cx="43.0" cy="13.6" r="1.4" fill="#C58B50" opacity=".82"/>
+    <circle cx="48.2" cy="15.0" r="1.75" fill="#C58B50"/>
+    <path d="M31.4 33.4 C34.0 32.2,37.2 31.8,38.8 32.8 C36.6 34.8,35.6 36.8,36.6 39.0 C41.8 41.8,48.4 47.0,54.0 53.8 C45.8 48.2,37.6 43.4,33.0 39.8 C30.8 38.2,30.0 35.4,31.4 33.4 Z" fill="url(#wlTl)"/>
     <path d="M18.6 10.6 C22.8 16.2,25.4 23.4,25.8 31.2 C26.1 37.8,27 40.4,28.2 41.8 C26.6 44.2,24.2 44.6,21.8 42.6 C18.2 39.6,17.2 32.8,20.2 25.4 C21.8 21.4,21.5 16.4,18.6 10.6 Z" fill="url(#wlSp)"/>
     <path d="M21.8 42.6 C24 44.6,26.8 44.4,28.6 41.8 C25.6 42.4,23.2 39.8,22.4 35.8 C21 29.6,22.2 25.8,25.6 24.2 C29.8 22.2,36 23.4,37.8 26.6 C39 29,36.4 31.8,31.4 33.2 C30.8 34.4,32.4 35.2,34.4 34.6 C41.6 32.8,44.8 28.4,42.8 24.6 C39.8 19,29 17.4,22.8 20.8 C17.6 23.8,17.2 33.2,20.8 39.8 C21.1 40.8,21.4 41.8,21.8 42.6 Z" fill="url(#wlSp)"/>
     <g transform="rotate(-12 32 31)">
-      <path d="M 55.2 28 A 25 8.5 0 0 1 8.8 34" fill="none" stroke="#C58B50" stroke-width="1.4" stroke-opacity=".86" stroke-linecap="round"/>
-      <circle cx="53.2" cy="26.2" r="2.6" fill="#3478F6"/>
-      <circle cx="52.6" cy="25.6" r="1.0" fill="#FFF8F0"/>
+      <path d="M 55.2 27.83 A 25 8.5 0 0 1 7.8 33.13" fill="none" stroke="url(#wlOrb)" stroke-width="1.82" stroke-linecap="round"/>
+      <circle cx="53.2" cy="26.2" r="2.9" fill="#3478F6"/>
+      <circle cx="52.6" cy="25.5" r="1.15" fill="#FFFDF8"/>
     </g>
   </g>
-  <text x="158" y="96" font-family="'DM Serif Display', Georgia, serif" font-size="56" font-weight="400" fill="#5B3928" letter-spacing="-0.5">Razib <tspan font-family="'Instrument Serif', Georgia, serif" font-style="italic" font-size="62" fill="url(#wlGoldText)">Miah</tspan></text>
+  <text x="158" y="96" font-family="'DM Serif Display', Georgia, serif" font-size="56" font-weight="400" fill="#6D3F2D" letter-spacing="-0.5">Razib <tspan font-family="'Instrument Serif', Georgia, serif" font-style="italic" font-size="62" fill="url(#wlNameMix)">Miah</tspan></text>
 </svg>
