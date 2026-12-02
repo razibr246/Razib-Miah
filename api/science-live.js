@@ -17,6 +17,12 @@ function isRateLimited(ip) {
   const entry = ipHits.get(ip);
   if (!entry || now - entry.start > RATE_WINDOW_MS) {
     ipHits.set(ip, { start: now, count: 1 });
+    if (ipHits.size > 2000) {
+      for (const [key, value] of ipHits) {
+        if (now - value.start > RATE_WINDOW_MS) ipHits.delete(key);
+      }
+      if (ipHits.size > 2000) ipHits.delete(ipHits.keys().next().value);
+    }
     return false;
   }
   entry.count += 1;
@@ -130,7 +136,7 @@ async function handler(req, res) {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  const ip = (req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
+  const ip = String(req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   if (isRateLimited(ip)) {
     return res.status(429).json({ error: 'Rate limit exceeded' });
   }
