@@ -1,10 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bgL" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="56%" stop-color="#FFF9F2"/>
-      <stop offset="100%" stop-color="#F6E6D4"/>
+      <stop offset="0%" stop-color="#FFFBF6"/>
+      <stop offset="52%" stop-color="#FCEBDF"/>
+      <stop offset="100%" stop-color="#EAE8FA"/>
     </linearGradient>
+    <radialGradient id="glowWarmL" cx="14%" cy="14%" r="60%">
+      <stop offset="0%" stop-color="#F4BA70" stop-opacity=".34"/>
+      <stop offset="100%" stop-color="#F4BA70" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlueL" cx="88%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#649BFF" stop-opacity=".26"/>
+      <stop offset="100%" stop-color="#649BFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRoseL" cx="86%" cy="88%" r="56%">
+      <stop offset="0%" stop-color="#EE7A64" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="#EE7A64" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTealL" cx="14%" cy="88%" r="54%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity=".18"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="spineL" x1=".12" y1=".05" x2=".85" y2=".95">
       <stop offset="0%" stop-color="#8A5A2B"/>
       <stop offset="50%" stop-color="#5B3928"/>
@@ -17,6 +33,10 @@
     </linearGradient>
   </defs>
   <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#bgL)" stroke="#C58B50" stroke-opacity=".55" stroke-width="2"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="url(#glowWarmL)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="url(#glowBlueL)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="url(#glowRoseL)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="url(#glowTealL)"/>
   <g transform="rotate(-12 32 31)">
     <ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="#3478F6" stroke-width="1.45" stroke-opacity=".38"/>
   </g>
