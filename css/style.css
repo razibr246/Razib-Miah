@@ -47,8 +47,8 @@ img{max-width:100%}
   /* mixed spectrum ring & sun */
   --ring:conic-gradient(#FFE1B4,#E8B979 18%,#EE7A64 34%,#F48FB1 50%,#BA98FF 66%,#2DD4BF 82%,#649BFF 92%,#FFE1B4);
   --sun-fill:radial-gradient(circle at 50% 30%,#FFF4E2 0%,#F5CB90 32%,#D78B62 66%,#7D5278 100%);
-  --mark-bg:radial-gradient(88% 80% at 22% 16%,rgba(255,255,255,.06) 0%,transparent 58%),linear-gradient(155deg,#524C6C 0%,#4C4965 52%,#484562 100%); --mark-ink:#FFF8F0; --mark-edge:rgba(244,201,139,.44); --mark-glow:rgba(82,76,108,.34); --mark-glow-hi:rgba(138,158,235,.44); --mark-shade:rgba(0,0,0,.45); --mark-svg-sh:drop-shadow(0 1.5px 2.5px rgba(16,12,24,.42));
-  --mark-sp-a:#FFFFFF; --mark-sp-b:#C09366; --mark-tl-a:#9A5D26; --mark-tl-b:#FFF2DC;
+  --mark-bg:radial-gradient(68% 64% at 84% 22%,rgba(92,174,255,.44) 0%,rgba(94,234,212,.14) 40%,transparent 70%),radial-gradient(64% 60% at 84% 86%,rgba(242,176,120,.30) 0%,rgba(244,143,177,.15) 42%,transparent 72%),radial-gradient(58% 54% at 16% 16%,rgba(255,234,208,.22) 0%,transparent 62%),radial-gradient(54% 52% at 14% 88%,rgba(167,139,250,.22) 0%,transparent 66%),linear-gradient(148deg,#5B5378 0%,#4C4965 50%,#3A3758 100%); --mark-ink:#FFF8F0; --mark-edge:rgba(244,201,139,.56); --mark-rim-lo:rgba(124,200,255,.32); --mark-glow:rgba(76,73,101,.44); --mark-glow-hi:rgba(124,184,255,.48); --mark-shade:rgba(0,0,0,.45); --mark-svg-sh:drop-shadow(0 1.5px 3px rgba(18,14,32,.56));
+  --mark-sp-a:#FFFFFF; --mark-sp-b:#EED5BA; --mark-tl-a:#E8905A; --mark-tl-m:#F7CB86; --mark-tl-b:#FFF6E6; --mark-orbit-back:#94CEFF; --mark-orbit-back-op:.62; --mark-orb-a:#FFE0A4; --mark-orb-m:#F7A6BA; --mark-orb-b:#7CE8FF; --mark-star-a:#FFE09E; --mark-star-b:#8EE2FF; --mark-spark:#5EA8FF; --mark-spark-halo:rgba(116,198,255,.38);
   --rim-top:rgba(255,240,222,.14); --card-glow:rgba(236,172,112,.14);
   --f-display:"DM Serif Display","Times New Roman",Times,serif;
   --f-italic:"Instrument Serif","DM Serif Display",Georgia,serif;
@@ -88,8 +88,8 @@ img{max-width:100%}
   --fl-a:#6E4632; --fl-b:#93602F; --fl-c:#7A6A60; --fl-hot:#C2352E;
   --sun:none; --moon:block;
   --portrait-light:1;
-  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82); --mark-svg-sh:none;
-  --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-b:#E0AE6E;
+  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-rim-lo:transparent; --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82); --mark-svg-sh:none;
+  --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-m:#C58B50; --mark-tl-b:#E0AE6E; --mark-orbit-back:#3478F6; --mark-orbit-back-op:.38; --mark-orb-a:#C58B50; --mark-orb-m:#C58B50; --mark-orb-b:#C58B50; --mark-star-a:#C58B50; --mark-star-b:#C58B50; --mark-spark:#3478F6; --mark-spark-halo:transparent;
   --rim-top:rgba(255,255,255,.90); --card-glow:rgba(197,139,80,.11);
   color-scheme:light}}
 :root[data-theme="light"]{
@@ -121,8 +121,8 @@ img{max-width:100%}
   --fl-a:#6E4632; --fl-b:#93602F; --fl-c:#7A6A60; --fl-hot:#C2352E;
   --sun:none; --moon:block;
   --portrait-light:1;
-  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82); --mark-svg-sh:none;
-  --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-b:#E0AE6E;
+  --mark-bg:linear-gradient(145deg,#FFFFFF 0%,#FFF8F0 58%,#F5E5D5 100%); --mark-ink:#5B3928; --mark-edge:rgba(197,139,80,.55); --mark-rim-lo:transparent; --mark-glow:rgba(91,57,40,.16); --mark-glow-hi:rgba(52,120,246,.28); --mark-shade:rgba(255,255,255,.82); --mark-svg-sh:none;
+  --mark-sp-a:#8A5A2B; --mark-sp-b:#2D1B12; --mark-tl-a:#8A5A2B; --mark-tl-m:#C58B50; --mark-tl-b:#E0AE6E; --mark-orbit-back:#3478F6; --mark-orbit-back-op:.38; --mark-orb-a:#C58B50; --mark-orb-m:#C58B50; --mark-orb-b:#C58B50; --mark-star-a:#C58B50; --mark-star-b:#C58B50; --mark-spark:#3478F6; --mark-spark-halo:transparent;
   --rim-top:rgba(255,255,255,.90); --card-glow:rgba(197,139,80,.11);
   color-scheme:light}
 
@@ -231,7 +231,7 @@ button{font:inherit;color:inherit}
 .nav-in{position:relative;max-width:1200px;margin-inline:auto;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:inline-flex;align-items:center;gap:10px;min-width:0;text-decoration:none;white-space:nowrap;color:var(--text)}
 /* the Ribbon-R × Quantum Orbit emblem: adapts cleanly across cream and espresso themes */
-.brand-mark{position:relative;isolation:isolate;overflow:hidden;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--mark-bg);box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),0 4px 14px var(--mark-glow);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;animation:brandMarkBreathe 6.4s ease-in-out infinite}
+.brand-mark{position:relative;isolation:isolate;overflow:hidden;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--mark-bg);box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),inset 0 -1px 0 var(--mark-rim-lo,transparent),0 4px 14px var(--mark-glow);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;animation:brandMarkBreathe 6.4s ease-in-out infinite}
 .brand-mark::after{content:"";position:absolute;z-index:1;inset:-45% auto -45% -70%;width:45%;rotate:22deg;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--a2) 24%,white),transparent);filter:blur(1px);animation:brandMarkSheen 7.2s ease-in-out infinite;pointer-events:none}
 .brand-svg{position:relative;z-index:0;width:31px;height:31px;display:block;filter:var(--mark-svg-sh);transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 .brand-svg .bm-spark{transform-origin:53.2px 26.2px;animation:brandSpark 4.6s ease-in-out infinite}
