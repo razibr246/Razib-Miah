@@ -12,7 +12,31 @@
   const ScrollTrigger = window.ScrollTrigger || null;
   const Flip = window.Flip || null;
   const Motion = window.Motion || null;
-  const lottie = window.lottie || null;
+  let lottie = window.lottie || null;
+  let lottiePromise = null;
+
+  function loadLottieLib() {
+    if (lottie) return Promise.resolve(lottie);
+    if (window.lottie) { lottie = window.lottie; return Promise.resolve(lottie); }
+    if (lottiePromise) return lottiePromise;
+    lottiePromise = new Promise(resolve => {
+      const existing = document.querySelector('script[data-rm-lottie], script[src*="lottie_light"]');
+      if (existing) {
+        if (window.lottie) { lottie = window.lottie; resolve(lottie); return; }
+        existing.addEventListener('load', () => { lottie = window.lottie || null; resolve(lottie); }, { once: true });
+        existing.addEventListener('error', () => resolve(null), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = (document.body.classList.contains('dp') ? '../' : '') + 'assets/vendor/lottie_light.min.js';
+      s.async = true;
+      s.dataset.rmLottie = '1';
+      s.onload = () => { lottie = window.lottie || null; resolve(lottie); };
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return lottiePromise;
+  }
 
   if (gsap && ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
@@ -34,6 +58,8 @@
   };
 
   let mm = null;
+  let mmBelow = null;
+  let belowRaf = 0;
   let scrollOwnsChrome = false;
   const cleanups = new Set();
   const lottieEntries = new Map();
@@ -86,66 +112,84 @@
   }
 
   function mountLottie(container, path, opts = {}) {
-    if (!container || !lottie) return null;
+    if (!container) return null;
     if (lottieEntries.has(container)) return lottieEntries.get(container);
     const loop = opts.loop !== false;
-    const autoplay = loop && opts.autoplay !== false && canAnimate();
-    let anim;
-    try {
-      anim = lottie.loadAnimation({
-        container,
-        renderer: 'svg',
-        loop,
-        autoplay,
-        path,
-        rendererSettings: { progressiveLoad: true, hideOnTransparent: true }
-      });
-    } catch {
-      return null;
-    }
     const meta = {
-      anim,
+      anim: null,
       container,
       loop,
       loaded: false,
       pendingPlay: false,
+      destroyed: false,
       stillFrame: opts.stillFrame ?? null,
       visible: true,
       playOnce() {
-        if (!meta.loaded) {
+        if (meta.destroyed) return;
+        if (!meta.anim || !meta.loaded) {
           meta.pendingPlay = true;
           return;
         }
         if (!canAnimate()) {
-          const end = Math.max(0, (anim.totalFrames || 40) - 1);
-          anim.goToAndStop(end, true);
+          const end = Math.max(0, (meta.anim.totalFrames || 40) - 1);
+          meta.anim.goToAndStop(end, true);
           return;
         }
-        anim.goToAndPlay(0, true);
+        meta.anim.goToAndPlay(0, true);
       },
       destroy() {
+        meta.destroyed = true;
         if (lottieVisObs) lottieVisObs.unobserve(container);
-        try { anim.destroy(); } catch {}
+        try { if (meta.anim) meta.anim.destroy(); } catch {}
         lottieEntries.delete(container);
       }
     };
     lottieEntries.set(container, meta);
-    anim.addEventListener('DOMLoaded', () => {
-      meta.loaded = true;
-      if (meta.pendingPlay) {
-        meta.pendingPlay = false;
-        meta.playOnce();
+    const attach = lib => {
+      if (!lib || meta.destroyed || !container.isConnected) return;
+      const autoplay = loop && opts.autoplay !== false && canAnimate();
+      let anim;
+      try {
+        anim = lib.loadAnimation({
+          container,
+          renderer: 'svg',
+          loop,
+          autoplay,
+          path,
+          rendererSettings: { progressiveLoad: true, hideOnTransparent: true }
+        });
+      } catch {
         return;
       }
-      syncLottieItem(meta);
-    });
-    ensureLottieObserver();
-    if (lottieVisObs) lottieVisObs.observe(container);
+      meta.anim = anim;
+      anim.addEventListener('DOMLoaded', () => {
+        if (meta.destroyed) return;
+        meta.loaded = true;
+        if (meta.pendingPlay) {
+          meta.pendingPlay = false;
+          meta.playOnce();
+          return;
+        }
+        syncLottieItem(meta);
+      });
+      ensureLottieObserver();
+      if (lottieVisObs) lottieVisObs.observe(container);
+    };
+    if (lottie) attach(lottie);
+    else loadLottieLib().then(attach);
     return meta;
   }
 
   function destroyAll() {
     scrollOwnsChrome = false;
+    if (belowRaf) {
+      cancelAnimationFrame(belowRaf);
+      belowRaf = 0;
+    }
+    if (mmBelow) {
+      try { mmBelow.revert(); } catch {}
+      mmBelow = null;
+    }
     if (mm) {
       try { mm.revert(); } catch {}
       mm = null;
@@ -155,7 +199,7 @@
     }
     cleanups.forEach(fn => { try { fn(); } catch {} });
     cleanups.clear();
-    lottieEntries.forEach(meta => { try { meta.anim.destroy(); } catch {} });
+    lottieEntries.forEach(meta => { try { if (meta.anim) meta.anim.destroy(); } catch {} });
     lottieEntries.clear();
     if (lottieVisObs) {
       lottieVisObs.disconnect();
@@ -927,16 +971,22 @@
         node.replaceWith(frag);
       } else if (node.nodeType === 1) {
         if (node.tagName === 'EM' || node.classList.contains('grad')) {
-          const text = node.textContent;
-          const wrap = document.createElement('span');
-          wrap.className = 'wm';
           const inner = document.createElement(node.tagName.toLowerCase());
-          inner.className = `${node.className} w`.trim();
-          inner.style.setProperty('--wi', index++);
-          inner.textContent = text;
-          wrap.append(inner);
-          node.replaceWith(wrap);
-          words.push(inner);
+          inner.className = node.className;
+          node.textContent.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { inner.append(part); return; }
+            const wrap = document.createElement('span');
+            wrap.className = 'wm';
+            const word = document.createElement('span');
+            word.className = 'w';
+            word.style.setProperty('--wi', index++);
+            word.textContent = part;
+            wrap.append(word);
+            inner.append(wrap);
+            words.push(word);
+          });
+          node.replaceWith(inner);
           return;
         }
         Array.from(node.childNodes).forEach(walk);
@@ -947,9 +997,54 @@
   }
 
   /* ---------- Main page ScrollTrigger & Hero choreography ---------- */
+  let flushBelowFold = null;
+
+  function revealTarget(targetEl) {
+    if (flushBelowFold) flushBelowFold();
+    if (!canAnimate()) return;
+    const isHeroTop = (!targetEl || targetEl.id === 'hero') && scrollY < 40;
+    const heroNode = document.getElementById('hero');
+    const cutoff = innerHeight * 0.995;
+    if (ScrollTrigger) {
+      ScrollTrigger.getAll().forEach(st => {
+        if (!st || !st.vars || !st.vars.once) return;
+        const trig = st.trigger;
+        if (!trig || !trig.isConnected) return;
+        if (isHeroTop && heroNode && heroNode.contains(trig)) return;
+        const matched = Boolean(targetEl && (trig === targetEl || targetEl.contains(trig) || trig.contains(targetEl)));
+        if (!matched && trig.getBoundingClientRect().top > cutoff) return;
+        if (st._rmRevealed) return;
+        st._rmRevealed = true;
+        if (st.animation) {
+          try { st.animation.progress(1); } catch {}
+        } else if (typeof st.vars.onEnter === 'function') {
+          try { st.vars.onEnter(st); } catch {}
+        }
+        try { st.kill(false); } catch {}
+      });
+    }
+    const sel = '.reveal, .sec-head, .sec-head .eyebrow, .sec-head p, .sec-head .w, .foot-cta, .foot-cta p, .foot-cta .w, .about-text, .about-text .focus-chips li, .about-text .stats > div, .about-card, .about-card .code .l, .cv-badge, .qstrip, .rs-card, .bx-card, .bx-work, .ach-cell, .edu, .c-intro, .c-links li, .form, .tl-card, .tl-side, .tl-sub, .pts li, .dp-text, .cr-how, .dp-facts, .dp-facts dl > div, .dp-steps li, .dp-gallery li, .dp-end';
+    document.querySelectorAll(sel).forEach(node => {
+      if (isHeroTop && heroNode && heroNode.contains(node)) return;
+      const inTarget = Boolean(targetEl && (node === targetEl || targetEl.contains(node)));
+      if (!inTarget && node.getBoundingClientRect().top > cutoff) return;
+      if (node.classList.contains('reveal')) node.classList.add('is-visible');
+      if (node.matches('.rs-card, .bx-card, .bx-work, .dp-gallery li')) node.dataset.rmShown = '1';
+      if (gsap && (node.style.opacity !== '' || node.style.transform !== '')) {
+        gsap.set(node, { opacity: 1, x: 0, y: 0, scale: 1, rotateZ: 0, clearProps: 'transform,opacity' });
+      }
+    });
+  }
+
   function initMainMotion(hooks = {}) {
     if (!gsap || !ScrollTrigger || !canAnimate()) return false;
     syncFlags();
+    if (belowRaf) {
+      cancelAnimationFrame(belowRaf);
+      belowRaf = 0;
+    }
+    flushBelowFold = null;
+    if (mmBelow) { mmBelow.revert(); mmBelow = null; }
     if (mm) mm.revert();
     mm = gsap.matchMedia();
     scrollOwnsChrome = true;
@@ -970,42 +1065,42 @@
         const sunRing = hero.querySelector('.sun-ring');
 
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        if (badge) heroTl.from(badge, { y: -8, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0);
+        if (badge) heroTl.from(badge, { y: -6, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0);
         if (h1Words.length) {
           heroTl.from(h1Words, {
-            yPercent: 72,
-            rotateZ: 1.4,
-            opacity: 0,
-            duration: 0.5,
-            stagger: 0.05,
-            clearProps: 'transform,opacity'
-          }, 0.02);
-        }
-        if (ring) heroTl.from(ring, { scale: 0.96, duration: 0.52, clearProps: 'transform' }, 0.02);
-        if (sunRing) heroTl.from(sunRing, { scale: 0.92, opacity: 0, duration: 0.58, clearProps: 'transform,opacity' }, 0.04);
-        if (roles.length) {
-          heroTl.from(roles, {
-            y: 10,
-            scale: 0.97,
+            yPercent: 56,
+            rotateZ: 1.2,
             opacity: 0,
             duration: 0.34,
-            stagger: 0.03,
+            stagger: 0.032,
             clearProps: 'transform,opacity'
-          }, 0.08);
+          }, 0.01);
         }
-        if (typedLine) heroTl.from(typedLine, { y: 10, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0.14);
-        if (copy) heroTl.from(copy, { y: 10, opacity: 0, duration: 0.34, clearProps: 'transform,opacity' }, 0.18);
-        if (cta) heroTl.from(cta, { y: 10, scale: 0.97, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' }, 0.22);
+        if (ring) heroTl.from(ring, { scale: 0.965, duration: 0.38, clearProps: 'transform' }, 0.01);
+        if (sunRing) heroTl.from(sunRing, { scale: 0.93, opacity: 0, duration: 0.42, clearProps: 'transform,opacity' }, 0.02);
+        if (roles.length) {
+          heroTl.from(roles, {
+            y: 8,
+            scale: 0.975,
+            opacity: 0,
+            duration: 0.24,
+            stagger: 0.02,
+            clearProps: 'transform,opacity'
+          }, 0.05);
+        }
+        if (typedLine) heroTl.from(typedLine, { y: 8, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0.09);
+        if (copy) heroTl.from(copy, { y: 8, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0.12);
+        if (cta) heroTl.from(cta, { y: 8, scale: 0.975, opacity: 0, duration: 0.26, clearProps: 'transform,opacity' }, 0.14);
         if (rails.length) {
           const isMobileHero = innerWidth <= 900;
           heroTl.from(rails, {
-            x: isMobileHero ? 0 : 14,
-            y: isMobileHero ? 10 : 0,
+            x: isMobileHero ? 0 : 12,
+            y: isMobileHero ? 8 : 0,
             opacity: 0,
-            duration: 0.36,
-            stagger: 0.03,
+            duration: 0.26,
+            stagger: 0.02,
             clearProps: 'transform,opacity'
-          }, 0.16);
+          }, 0.1);
         }
       }
 
@@ -1107,150 +1202,156 @@
           }
         }
       }
+    });
 
-      // 3. Kinetic section headlines, eyebrows, dividers & ghost outline parallax (GPU transform + opacity only)
-      document.querySelectorAll('.sec-head, .foot-cta').forEach(head => {
-        const h2 = head.querySelector('h2');
-        const words = h2 ? splitWords(h2) : [];
-        const eyebrow = head.querySelector('.eyebrow');
-        const leadP = head.querySelector('.sec-sub, .bx-intro, p');
-        const tl = gsap.timeline({
-          scrollTrigger: { trigger: head, start: 'top 93%', once: true }
-        });
-        if (eyebrow) {
-          tl.from(eyebrow, { y: 10, scale: 0.96, opacity: 0, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
-        }
-        if (words.length) {
-          tl.from(words, {
-            yPercent: 72,
-            rotateZ: 1.4,
-            opacity: 0,
-            duration: 0.44,
-            stagger: 0.032,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity'
-          }, 0.03);
-        }
-        if (leadP) {
-          tl.from(leadP, { y: 10, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.12);
-        }
-      });
-
-      document.querySelectorAll('.ghost span').forEach(ghost => {
-        gsap.fromTo(ghost, { xPercent: -4 }, {
-          xPercent: 4,
-          ease: 'none',
-          scrollTrigger: { trigger: ghost.closest('.sec') || ghost, start: 'top bottom', end: 'bottom top', scrub: 0.22 }
-        });
-      });
-
-      document.querySelectorAll('.glow-line').forEach(line => {
-        gsap.from(line, {
-          scaleX: 0.55,
-          opacity: 0.4,
-          duration: 0.48,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: line, start: 'top 94%', once: true }
-        });
-      });
-
-      // 4. About section: lead copy, code block lines, Bell state bars + shot counters
-      const about = document.getElementById('about');
-      if (about) {
-        const aboutText = about.querySelector('.about-text');
-        const aboutCard = about.querySelector('.about-card');
-        if (aboutText) {
-          const focusChips = aboutText.querySelectorAll('.focus-chips li');
-          const statCols = aboutText.querySelectorAll('.stats > div');
-          const textTl = gsap.timeline({
-            scrollTrigger: { trigger: aboutText, start: 'top 92%', once: true }
+    const mountBelowFold = () => {
+      flushBelowFold = null;
+      if (!canAnimate() || mmBelow) return;
+      mmBelow = gsap.matchMedia();
+      mmBelow.add('(prefers-reduced-motion: no-preference)', () => {
+        // 3. Kinetic section headlines, eyebrows, dividers & ghost outline parallax (GPU transform + opacity only)
+        document.querySelectorAll('.sec-head, .foot-cta').forEach(head => {
+          const h2 = head.querySelector('h2');
+          const words = h2 ? splitWords(h2) : [];
+          const eyebrow = head.querySelector('.eyebrow');
+          const leadP = head.querySelector('.sec-sub, .bx-intro, p');
+          const tl = gsap.timeline({
+            scrollTrigger: { trigger: head, start: 'top 99%', once: true }
           });
-          textTl.from(aboutText, {
-            x: innerWidth >= 1100 ? -24 : 0,
-            y: innerWidth >= 1100 ? 0 : 18,
-            opacity: 0,
-            duration: 0.44,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity'
-          }, 0);
-          if (focusChips.length) {
-            textTl.from(focusChips, {
-              y: 10,
-              scale: 0.96,
+          if (eyebrow) {
+            tl.from(eyebrow, { y: 10, scale: 0.96, opacity: 0, duration: 0.28, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+          }
+          if (words.length) {
+            tl.from(words, {
+              yPercent: 64,
+              rotateZ: 1.2,
               opacity: 0,
-              duration: 0.3,
-              stagger: 0.035,
+              duration: 0.38,
+              stagger: 0.025,
               ease: 'power3.out',
               clearProps: 'transform,opacity'
-            }, 0.1);
+            }, 0.02);
           }
-          if (statCols.length) {
-            textTl.from(statCols, {
-              y: 10,
-              opacity: 0,
-              duration: 0.32,
-              stagger: 0.04,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              onStart: () => animateStatCounters(aboutText)
-            }, 0.15);
+          if (leadP) {
+            tl.from(leadP, { y: 10, opacity: 0, duration: 0.3, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.08);
           }
-        }
-        if (aboutCard) {
-          const lines = aboutCard.querySelectorAll('.code .l');
-          const cvBadge = aboutCard.querySelector('.cv-badge');
-          const cardTl = gsap.timeline({
-            scrollTrigger: { trigger: aboutCard, start: 'top 92%', once: true }
+        });
+
+        document.querySelectorAll('.ghost span').forEach(ghost => {
+          gsap.fromTo(ghost, { xPercent: -4 }, {
+            xPercent: 4,
+            ease: 'none',
+            scrollTrigger: { trigger: ghost.closest('.sec') || ghost, start: 'top bottom', end: 'bottom top', scrub: 0.22 }
           });
-          cardTl.from(aboutCard, {
-            x: innerWidth >= 1100 ? 24 : 0,
-            y: innerWidth >= 1100 ? 0 : 18,
-            opacity: 0,
-            duration: 0.45,
+        });
+
+        document.querySelectorAll('.glow-line').forEach(line => {
+          gsap.from(line, {
+            scaleX: 0.55,
+            opacity: 0.4,
+            duration: 0.42,
             ease: 'power3.out',
-            clearProps: 'transform,opacity'
-          }, 0);
-          if (lines.length) {
-            cardTl.from(lines, {
-              x: -6,
+            clearProps: 'transform,opacity',
+            scrollTrigger: { trigger: line, start: 'top 99%', once: true }
+          });
+        });
+
+        // 4. About section: lead copy, code block lines, Bell state bars + shot counters
+        const about = document.getElementById('about');
+        if (about) {
+          const aboutText = about.querySelector('.about-text');
+          const aboutCard = about.querySelector('.about-card');
+          if (aboutText) {
+            const focusChips = aboutText.querySelectorAll('.focus-chips li');
+            const statCols = aboutText.querySelectorAll('.stats > div');
+            const textTl = gsap.timeline({
+              scrollTrigger: { trigger: aboutText, start: 'top 99%', once: true }
+            });
+            textTl.from(aboutText, {
+              x: innerWidth >= 1100 ? -24 : 0,
+              y: innerWidth >= 1100 ? 0 : 18,
               opacity: 0,
-              duration: 0.24,
-              stagger: 0.018,
-              ease: 'power2.out',
+              duration: 0.4,
+              ease: 'power3.out',
               clearProps: 'transform,opacity'
-            }, 0.09);
+            }, 0);
+            if (focusChips.length) {
+              textTl.from(focusChips, {
+                y: 10,
+                scale: 0.96,
+                opacity: 0,
+                duration: 0.28,
+                stagger: 0.03,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity'
+              }, 0.08);
+            }
+            if (statCols.length) {
+              textTl.from(statCols, {
+                y: 10,
+                opacity: 0,
+                duration: 0.3,
+                stagger: 0.035,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+                onStart: () => animateStatCounters(aboutText)
+              }, 0.12);
+            }
           }
-          if (cvBadge) {
-            cardTl.from(cvBadge, { scale: 0.9, y: 8, opacity: 0, duration: 0.34, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }, 0.14);
+          if (aboutCard) {
+            const lines = aboutCard.querySelectorAll('.code .l');
+            const cvBadge = aboutCard.querySelector('.cv-badge');
+            const cardTl = gsap.timeline({
+              scrollTrigger: { trigger: aboutCard, start: 'top 99%', once: true }
+            });
+            cardTl.from(aboutCard, {
+              x: innerWidth >= 1100 ? 24 : 0,
+              y: innerWidth >= 1100 ? 0 : 18,
+              opacity: 0,
+              duration: 0.4,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity'
+            }, 0);
+            if (lines.length) {
+              cardTl.from(lines, {
+                x: -6,
+                opacity: 0,
+                duration: 0.22,
+                stagger: 0.015,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity'
+              }, 0.08);
+            }
+            if (cvBadge) {
+              cardTl.from(cvBadge, { scale: 0.9, y: 8, opacity: 0, duration: 0.3, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }, 0.12);
+            }
+          }
+          const qstrip = about.querySelector('.qstrip');
+          if (qstrip) {
+            const bars = qstrip.querySelectorAll('.qh:not(.zero) .bar i');
+            const nums = qstrip.querySelectorAll('.qh:not(.zero) b');
+            const qTl = gsap.timeline({
+              scrollTrigger: { trigger: qstrip, start: 'top 99%', once: true }
+            });
+            qTl.from(qstrip, { y: 18, opacity: 0, duration: 0.4, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+            if (bars.length) {
+              gsap.set(bars, { transformOrigin: 'left center', scaleX: 0 });
+              qTl.to(bars, { scaleX: 1, duration: 0.5, stagger: 0.07, ease: 'power3.out', clearProps: 'transform' }, 0.1);
+            }
+            nums.forEach(numEl => {
+              const target = Number(numEl.textContent.trim());
+              if (!target) return;
+              const c = { v: 0 };
+              qTl.to(c, {
+                v: target,
+                duration: 0.5,
+                ease: 'power2.out',
+                onUpdate: () => { numEl.textContent = String(Math.round(c.v)); },
+                onComplete: () => { numEl.textContent = String(target); }
+              }, 0.1);
+            });
           }
         }
-        const qstrip = about.querySelector('.qstrip');
-        if (qstrip) {
-          const bars = qstrip.querySelectorAll('.qh:not(.zero) .bar i');
-          const nums = qstrip.querySelectorAll('.qh:not(.zero) b');
-          const qTl = gsap.timeline({
-            scrollTrigger: { trigger: qstrip, start: 'top 92%', once: true }
-          });
-          qTl.from(qstrip, { y: 18, opacity: 0, duration: 0.44, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
-          if (bars.length) {
-            gsap.set(bars, { transformOrigin: 'left center', scaleX: 0 });
-            qTl.to(bars, { scaleX: 1, duration: 0.56, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' }, 0.12);
-          }
-          nums.forEach(numEl => {
-            const target = Number(numEl.textContent.trim());
-            if (!target) return;
-            const c = { v: 0 };
-            qTl.to(c, {
-              v: target,
-              duration: 0.56,
-              ease: 'power2.out',
-              onUpdate: () => { numEl.textContent = String(Math.round(c.v)); },
-              onComplete: () => { numEl.textContent = String(target); }
-            }, 0.12);
-          });
-        }
-      }
 
       // 5. Sticky Skills Card Stack + interactive ruler progress telemetry
       const skCards = Array.from(document.querySelectorAll('#skStack .sk-card'));
@@ -1336,7 +1437,7 @@
         const state = { p: 0 };
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 93%',
+          start: 'top 99%',
           once: true,
           onEnter: () => {
             gsap.to(state, {
@@ -1370,10 +1471,10 @@
           x: fromX,
           y: fromX ? 0 : 20,
           opacity: 0,
-          duration: 0.44,
+          duration: 0.4,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: el, start: 'top 93%', once: true }
+          scrollTrigger: { trigger: el, start: 'top 99%', once: true }
         });
       });
 
@@ -1391,7 +1492,7 @@
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: opts.duration ?? 0.38,
+            duration: opts.duration ?? 0.36,
             stagger: opts.stagger ?? 0.03,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
@@ -1399,7 +1500,7 @@
           });
         };
         const syncPassed = isInit => {
-          const limit = innerHeight * 0.97;
+          const limit = innerHeight * 0.995;
           const above = [];
           const inView = [];
           const pending = [];
@@ -1437,7 +1538,7 @@
         const remaining = syncPassed(true);
         if (!remaining.length) return;
         ScrollTrigger.batch(remaining, {
-          start: 'top 95%',
+          start: 'top 99%',
           end: 'bottom 4%',
           onEnter: reveal,
           onEnterBack: reveal,
@@ -1453,11 +1554,11 @@
         gsap.from(cRows, {
           x: -10,
           opacity: 0,
-          duration: 0.34,
-          stagger: 0.04,
+          duration: 0.32,
+          stagger: 0.035,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: '#contact .c-links', start: 'top 93%', once: true }
+          scrollTrigger: { trigger: '#contact .c-links', start: 'top 99%', once: true }
         });
       }
 
@@ -1516,14 +1617,14 @@
         const isDesktop = innerWidth >= 960;
         const dir = idx % 2 === 0 ? -1 : 1;
         const itemTl = gsap.timeline({
-          scrollTrigger: { trigger: item, start: 'top 92%', once: true }
+          scrollTrigger: { trigger: item, start: 'top 99%', once: true }
         });
         if (card) {
           itemTl.from(card, {
             x: isDesktop ? dir * 24 : 0,
             y: isDesktop ? 0 : 18,
             opacity: 0,
-            duration: 0.44,
+            duration: 0.4,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
           }, 0);
@@ -1532,21 +1633,21 @@
           itemTl.from(side, {
             x: -dir * 18,
             opacity: 0,
-            duration: 0.42,
+            duration: 0.38,
             ease: 'power3.out',
             clearProps: 'transform,opacity'
-          }, 0.05);
+          }, 0.04);
         }
         if (details.length) {
           itemTl.from(details, {
             x: isDesktop ? dir * 8 : 0,
             y: isDesktop ? 0 : 8,
             opacity: 0,
-            duration: 0.3,
-            stagger: 0.03,
+            duration: 0.28,
+            stagger: 0.025,
             ease: 'power2.out',
             clearProps: 'transform,opacity'
-          }, 0.1);
+          }, 0.08);
         }
       });
 
@@ -1555,10 +1656,10 @@
         gsap.from(rsCtaIcon, {
           scale: 0.84,
           rotate: -10,
-          duration: 0.4,
+          duration: 0.38,
           ease: 'back.out(1.5)',
           clearProps: 'transform',
-          scrollTrigger: { trigger: '#research .rs-cta', start: 'top 93%', once: true }
+          scrollTrigger: { trigger: '#research .rs-cta', start: 'top 99%', once: true }
         });
       }
 
@@ -1567,11 +1668,11 @@
         gsap.from(bxFacts, {
           x: 12,
           opacity: 0,
-          duration: 0.36,
-          stagger: 0.05,
+          duration: 0.34,
+          stagger: 0.04,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: '#beyond .bx-facts', start: 'top 93%', once: true }
+          scrollTrigger: { trigger: '#beyond .bx-facts', start: 'top 99%', once: true }
         });
       }
 
@@ -1587,15 +1688,15 @@
         gsap.set(eduFill, { transformOrigin: 'left center', scaleX: 0 });
         ScrollTrigger.create({
           trigger: eduProg,
-          start: 'top 93%',
+          start: 'top 99%',
           once: true,
           onEnter: () => {
-            gsap.to(eduFill, { scaleX: 1, duration: 0.56, ease: 'power3.out', clearProps: 'transform' });
+            gsap.to(eduFill, { scaleX: 1, duration: 0.5, ease: 'power3.out', clearProps: 'transform' });
             if (eduPct) {
               const p = { v: 0 };
               gsap.to(p, {
                 v: numTarget,
-                duration: 0.56,
+                duration: 0.5,
                 ease: 'power2.out',
                 onUpdate: () => { eduPct.textContent = Math.round(p.v) + '%'; },
                 onComplete: () => { eduPct.textContent = targetPct; }
@@ -1605,9 +1706,10 @@
         });
       }
 
-      // 9. Mount orbital-spark Lottie medallions inside section dividers (paused offscreen via IntersectionObserver)
-      if (lottie) {
-        document.querySelectorAll('.glow-line').forEach(line => {
+      // 9. Lazily load Lottie only when section dividers approach the viewport
+      const glowLines = Array.from(document.querySelectorAll('.glow-line'));
+      if (glowLines.length) {
+        const mountGlowLine = line => {
           let holder = line.querySelector('.glow-lottie');
           if (!holder) {
             holder = document.createElement('span');
@@ -1616,13 +1718,36 @@
             line.appendChild(holder);
           }
           mountLottie(holder, 'assets/lottie/orbital-spark.json', { loop: true, autoplay: true });
-        });
+        };
+        if ('IntersectionObserver' in window) {
+          const glowObs = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+              if (!entry.isIntersecting) return;
+              glowObs.unobserve(entry.target);
+              mountGlowLine(entry.target);
+            });
+          }, { rootMargin: '420px 0px' });
+          glowLines.forEach(line => glowObs.observe(line));
+          addCleanup(() => glowObs.disconnect());
+        } else {
+          glowLines.forEach(mountGlowLine);
+        }
       }
     });
-
     if (hooks.afterInit) hooks.afterInit();
-    return true;
+  };
+
+  flushBelowFold = mountBelowFold;
+  if (location.hash.length > 1 || scrollY > 40) {
+    mountBelowFold();
+  } else {
+    belowRaf = requestAnimationFrame(() => {
+      belowRaf = 0;
+      mountBelowFold();
+    });
   }
+  return true;
+}
 
   /* ---------- Detail pages (achievements/* & creations/*) choreography ---------- */
   function initDetailMotion() {
@@ -1690,10 +1815,10 @@
           gsap.from(block, {
             y: 16,
             opacity: 0,
-            duration: 0.42,
+            duration: 0.4,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
-            scrollTrigger: { trigger: block, start: 'top 92%', once: true }
+            scrollTrigger: { trigger: block, start: 'top 99%', once: true }
           });
         });
         const stepsWrap = document.querySelector('.dp-steps');
@@ -1702,7 +1827,7 @@
           const stepState = { p: 0 };
           stepsWrap.style.setProperty('--step-p', '0');
           const sTl = gsap.timeline({
-            scrollTrigger: { trigger: stepsWrap, start: 'top 92%', once: true }
+            scrollTrigger: { trigger: stepsWrap, start: 'top 99%', once: true }
           });
           sTl.to(stepState, {
             p: 1,
@@ -1725,7 +1850,7 @@
         const factRows = document.querySelectorAll('.dp-facts dl > div');
         if (factsBox && factRows.length) {
           const fTl = gsap.timeline({
-            scrollTrigger: { trigger: factsBox, start: 'top 92%', once: true }
+            scrollTrigger: { trigger: factsBox, start: 'top 99%', once: true }
           });
           fTl.from(factsBox, { y: 14, opacity: 0, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
           fTl.from(factRows, { x: 8, opacity: 0, duration: 0.24, stagger: 0.025, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.04);
@@ -1739,18 +1864,18 @@
             gsap.to(fresh, {
               opacity: 1,
               y: 0,
-              duration: 0.44,
-              stagger: 0.045,
+              duration: 0.42,
+              stagger: 0.04,
               ease: 'power3.out',
               clearProps: 'transform,opacity'
             });
             fresh.forEach(li => {
               const img = li.querySelector('img');
-              if (img) gsap.fromTo(img, { scale: 1.06 }, { scale: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform' });
+              if (img) gsap.fromTo(img, { scale: 1.06 }, { scale: 1, duration: 0.6, ease: 'power3.out', clearProps: 'transform' });
             });
           };
           const syncGal = () => {
-            const limit = innerHeight * 0.96;
+            const limit = innerHeight * 0.995;
             const passed = galItems.filter(li => !li.dataset.rmShown && li.getBoundingClientRect().top <= limit);
             if (!passed.length) return;
             passed.forEach(li => { li.dataset.rmShown = '1'; });
@@ -1762,7 +1887,7 @@
           const remainingGal = galItems.filter(li => !li.dataset.rmShown);
           if (remainingGal.length) {
             ScrollTrigger.batch(remainingGal, {
-              start: 'top 94%',
+              start: 'top 99%',
               end: 'bottom 4%',
               onEnter: revealGal,
               onEnterBack: revealGal,
@@ -1778,10 +1903,10 @@
         gsap.from(endEl, {
           y: 14,
           opacity: 0,
-          duration: 0.38,
+          duration: 0.36,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: endEl, start: 'top 94%', once: true }
+          scrollTrigger: { trigger: endEl, start: 'top 99%', once: true }
         });
       }
 
@@ -1827,7 +1952,7 @@
     syncFlags();
     if (!canAnimate()) { destroyAll(); return; }
     lottieEntries.forEach(syncLottieItem);
-    if (!mm) {
+    if (!mm && !mmBelow) {
       if (document.body.classList.contains('dp')) initDetailMotion();
       window.dispatchEvent(new CustomEvent('rm:motion-restore'));
       return;
@@ -1859,8 +1984,10 @@
     animateMessage,
     animateStatCounters,
     flipRevealPanel,
+    loadLottie: loadLottieLib,
     mountLottie,
     splitWords,
+    revealTarget,
     initMainMotion,
     initDetailMotion,
     refreshScroll: () => { if (ScrollTrigger && canAnimate()) ScrollTrigger.refresh(); },

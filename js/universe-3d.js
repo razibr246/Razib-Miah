@@ -126,7 +126,8 @@ import * as THREE from '../assets/vendor/three.module.js';
   function ensureEarthResources() {
     if (earthResources || !glAvailable) return earthResources;
 
-    const TW = 1024, TH = 512;
+    const coarse = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+    const TW = coarse ? 512 : 768, TH = coarse ? 256 : 384;
     const dayCv = document.createElement('canvas'); dayCv.width = TW; dayCv.height = TH;
     const dCtx = dayCv.getContext('2d');
 
@@ -672,14 +673,18 @@ import * as THREE from '../assets/vendor/three.module.js';
     const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100);
     camera.position.set(0, 0, 9.2);
 
+    const spinGroup = new THREE.Group();
+    const dynamicGroup = new THREE.Group();
+    spinGroup.add(dynamicGroup);
+    helixGroup.add(spinGroup);
+
     dnaResources = {
       scene, camera, helixGroup, bioDust, helicaseMesh,
       purineGeo, pyrimGeo, phosGeo, hBondGeo,
       matStrandA, matStrandB, matHBondAT, matHBondGC, baseMats,
-      bpMeshes: [], dynamicGroup: new THREE.Group(),
+      bpMeshes: [], spinGroup, dynamicGroup, lastKey: '',
       raycaster: new THREE.Raycaster()
     };
-    helixGroup.add(dnaResources.dynamicGroup);
     return dnaResources;
   }
 
@@ -699,130 +704,139 @@ import * as THREE from '../assets/vendor/three.module.js';
     const synth = clamp(opts.synth || 0, 0, 1);
     const phase = opts.phase || 0;
     const selIdx = opts.selectedIdx ?? -1;
+    const isSpinOnly = unzip === 0 && synth === 0;
+    const geomPhase = isSpinOnly ? 0 : phase;
+    const cacheKey = isSpinOnly
+      ? `${seq}|0|0|${selIdx}`
+      : `${seq}|${unzip.toFixed(3)}|${synth.toFixed(3)}|${selIdx}|${phase.toFixed(3)}`;
 
-    /* Rebuild disposable spline & instanced rungs cleanly per state frame (<= 26 bp: < 0.4ms on modern CPU!) */
     const dg = res.dynamicGroup;
-    while (dg.children.length) {
-      const child = dg.children.pop();
-      if (child.userData?.disposableGeo) child.geometry.dispose();
-    }
-    res.bpMeshes = [];
-
-    const ptsA = [], ptsB = [];
     const len = 7.4;
     const forkIdx = Math.round(bpCount * (0.78 - unzip * 0.46));
 
-    for (let i = 0; i < bpCount; i++) {
-      const x = ((i / (bpCount - 1)) - 0.5) * len;
-      const th = (i * TAU) / 10.5 - phase; // Right-handed 10.5 bp/turn B-DNA twist
-      const thB = th + 2.374;             // 136 deg glycosidic offset -> Major (2.2 nm) & Minor (1.2 nm) grooves
-      const sep = i > forkIdx ? Math.min(1, (i - forkIdx) / 5) * unzip * 1.15 : 0;
+    if (res.lastKey !== cacheKey) {
+      res.lastKey = cacheKey;
+      while (dg.children.length) {
+        const child = dg.children.pop();
+        if (child.userData?.disposableGeo) child.geometry.dispose();
+      }
+      res.bpMeshes = [];
 
-      const rad = 0.96;
-      const pA = new THREE.Vector3(x, Math.sin(th) * rad + sep, Math.cos(th) * rad);
-      const pB = new THREE.Vector3(x, Math.sin(thB) * rad - sep, Math.cos(thB) * rad);
-      ptsA.push(pA);
-      ptsB.push(pB);
+      const ptsA = [], ptsB = [];
+      for (let i = 0; i < bpCount; i++) {
+        const x = ((i / (bpCount - 1)) - 0.5) * len;
+        const th = (i * TAU) / 10.5 - geomPhase; // Right-handed 10.5 bp/turn B-DNA twist
+        const thB = th + 2.374;                 // 136 deg glycosidic offset -> Major (2.2 nm) & Minor (1.2 nm) grooves
+        const sep = i > forkIdx ? Math.min(1, (i - forkIdx) / 5) * unzip * 1.15 : 0;
 
-      const nPhosA = new THREE.Mesh(res.phosGeo, res.matStrandA);
-      nPhosA.position.copy(pA);
-      dg.add(nPhosA);
+        const rad = 0.96;
+        const pA = new THREE.Vector3(x, Math.sin(th) * rad + sep, Math.cos(th) * rad);
+        const pB = new THREE.Vector3(x, Math.sin(thB) * rad - sep, Math.cos(thB) * rad);
+        ptsA.push(pA);
+        ptsB.push(pB);
 
-      const nPhosB = new THREE.Mesh(res.phosGeo, res.matStrandB);
-      nPhosB.position.copy(pB);
-      dg.add(nPhosB);
+        const nPhosA = new THREE.Mesh(res.phosGeo, res.matStrandA);
+        nPhosA.position.copy(pA);
+        dg.add(nPhosA);
 
-      const b1 = seq[i];
-      const b2 = COMP[b1] || 'T';
-      const broken = i > forkIdx && unzip > 0.22;
+        const nPhosB = new THREE.Mesh(res.phosGeo, res.matStrandB);
+        nPhosB.position.copy(pB);
+        dg.add(nPhosB);
 
-      const dir = new THREE.Vector3().subVectors(pB, pA);
-      const chord = dir.length();
-      const uDir = dir.clone().normalize();
-      const refAxis = Math.abs(uDir.x) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
-      const yA = new THREE.Vector3().crossVectors(refAxis, uDir).normalize();
-      const zA = new THREE.Vector3().crossVectors(uDir, yA).normalize();
-      const quatA = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(uDir, yA, zA));
-      const uOpp = uDir.clone().negate();
-      const yB = new THREE.Vector3().crossVectors(refAxis, uOpp).normalize();
-      const zB = new THREE.Vector3().crossVectors(uOpp, yB).normalize();
-      const quatB = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(uOpp, yB, zB));
+        const b1 = seq[i];
+        const b2 = COMP[b1] || 'T';
+        const broken = i > forkIdx && unzip > 0.22;
 
-      const mat1 = res.baseMats[b1] || res.baseMats.A;
-      const mat2 = res.baseMats[b2] || res.baseMats.T;
-      const isHi = i === selIdx;
+        const dir = new THREE.Vector3().subVectors(pB, pA);
+        const chord = dir.length();
+        const uDir = dir.clone().normalize();
+        const refAxis = Math.abs(uDir.x) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+        const yA = new THREE.Vector3().crossVectors(refAxis, uDir).normalize();
+        const zA = new THREE.Vector3().crossVectors(uDir, yA).normalize();
+        const quatA = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(uDir, yA, zA));
+        const uOpp = uDir.clone().negate();
+        const yB = new THREE.Vector3().crossVectors(refAxis, uOpp).normalize();
+        const zB = new THREE.Vector3().crossVectors(uOpp, yB).normalize();
+        const quatB = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(uOpp, yB, zB));
 
-      if (!broken) {
-        const sc1 = chord * 0.88;
-        const sc2 = chord * 0.88;
-        const m1 = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
-        m1.position.copy(pA);
-        m1.quaternion.copy(quatA);
-        m1.scale.set(sc1 * 0.9, isHi ? 1.55 : 1.0, isHi ? 1.8 : 1.0);
-        m1.userData.bpIdx = i;
-        dg.add(m1);
-        res.bpMeshes.push(m1);
+        const mat1 = res.baseMats[b1] || res.baseMats.A;
+        const mat2 = res.baseMats[b2] || res.baseMats.T;
+        const isHi = i === selIdx;
 
-        const m2 = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
-        m2.position.copy(pB);
-        m2.quaternion.copy(quatB);
-        m2.scale.set(sc2 * 0.9, isHi ? 1.55 : 1.0, isHi ? 1.8 : 1.0);
-        m2.userData.bpIdx = i;
-        dg.add(m2);
-        res.bpMeshes.push(m2);
+        if (!broken) {
+          const sc1 = chord * 0.88;
+          const sc2 = chord * 0.88;
+          const m1 = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
+          m1.position.copy(pA);
+          m1.quaternion.copy(quatA);
+          m1.scale.set(sc1 * 0.9, isHi ? 1.55 : 1.0, isHi ? 1.8 : 1.0);
+          m1.userData.bpIdx = i;
+          dg.add(m1);
+          res.bpMeshes.push(m1);
 
-        /* Hydrogen bonds bridging center gap (2 for A=T, 3 for G===C) */
-        const nH = (b1 === 'G' || b1 === 'C') ? 3 : 2;
-        const midFrac = IS_PURINE[b1] ? 0.57 : 0.43;
-        const mid = pA.clone().lerp(pB, midFrac);
-        const hMat = nH === 3 ? res.matHBondGC : res.matHBondAT;
-        for (let k = 0; k < nH; k++) {
-          const offsetZ = (k - (nH - 1) * 0.5) * 0.085;
-          const hb = new THREE.Mesh(res.hBondGeo, hMat);
-          hb.position.copy(mid).add(new THREE.Vector3(0, 0, offsetZ));
-          hb.quaternion.copy(quatA);
-          dg.add(hb);
-        }
-      } else {
-        /* Exposed template strands + incoming daughter nucleotide polymerization */
-        const m1 = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
-        m1.position.copy(pA);
-        m1.quaternion.copy(quatA);
-        m1.scale.set(0.85, isHi ? 1.5 : 1.0, 1.0);
-        m1.userData.bpIdx = i;
-        dg.add(m1);
-        res.bpMeshes.push(m1);
+          const m2 = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
+          m2.position.copy(pB);
+          m2.quaternion.copy(quatB);
+          m2.scale.set(sc2 * 0.9, isHi ? 1.55 : 1.0, isHi ? 1.8 : 1.0);
+          m2.userData.bpIdx = i;
+          dg.add(m2);
+          res.bpMeshes.push(m2);
 
-        const m2 = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
-        m2.position.copy(pB);
-        m2.quaternion.copy(quatB);
-        m2.scale.set(0.85, isHi ? 1.5 : 1.0, 1.0);
-        m2.userData.bpIdx = i;
-        dg.add(m2);
-        res.bpMeshes.push(m2);
+          /* Hydrogen bonds bridging center gap (2 for A=T, 3 for G===C) */
+          const nH = (b1 === 'G' || b1 === 'C') ? 3 : 2;
+          const midFrac = IS_PURINE[b1] ? 0.57 : 0.43;
+          const mid = pA.clone().lerp(pB, midFrac);
+          const hMat = nH === 3 ? res.matHBondGC : res.matHBondAT;
+          for (let k = 0; k < nH; k++) {
+            const offsetZ = (k - (nH - 1) * 0.5) * 0.085;
+            const hb = new THREE.Mesh(res.hBondGeo, hMat);
+            hb.position.copy(mid).add(new THREE.Vector3(0, 0, offsetZ));
+            hb.quaternion.copy(quatA);
+            dg.add(hb);
+          }
+        } else {
+          /* Exposed template strands + incoming daughter nucleotide polymerization */
+          const m1 = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
+          m1.position.copy(pA);
+          m1.quaternion.copy(quatA);
+          m1.scale.set(0.85, isHi ? 1.5 : 1.0, 1.0);
+          m1.userData.bpIdx = i;
+          dg.add(m1);
+          res.bpMeshes.push(m1);
 
-        const synF = synth > 0.04 ? clamp((synth * (bpCount - forkIdx) - (i - forkIdx)) * 0.85, 0, 1) : 0;
-        if (synF > 0.06) {
-          const dA = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
-          dA.position.copy(pA).lerp(pB, 0.25 + 0.14 * synF).add(new THREE.Vector3(0, (1 - synF) * 0.85, 0));
-          dA.quaternion.copy(quatB);
-          dA.scale.setScalar(0.82 * synF);
-          dg.add(dA);
+          const m2 = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
+          m2.position.copy(pB);
+          m2.quaternion.copy(quatB);
+          m2.scale.set(0.85, isHi ? 1.5 : 1.0, 1.0);
+          m2.userData.bpIdx = i;
+          dg.add(m2);
+          res.bpMeshes.push(m2);
 
-          const dB = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
-          dB.position.copy(pB).lerp(pA, 0.25 + 0.14 * synF).add(new THREE.Vector3(0, -(1 - synF) * 0.85, 0));
-          dB.quaternion.copy(quatA);
-          dB.scale.setScalar(0.82 * synF);
-          dg.add(dB);
+          const synF = synth > 0.04 ? clamp((synth * (bpCount - forkIdx) - (i - forkIdx)) * 0.85, 0, 1) : 0;
+          if (synF > 0.06) {
+            const dA = new THREE.Mesh(IS_PURINE[b2] ? res.purineGeo : res.pyrimGeo, mat2);
+            dA.position.copy(pA).lerp(pB, 0.25 + 0.14 * synF).add(new THREE.Vector3(0, (1 - synF) * 0.85, 0));
+            dA.quaternion.copy(quatB);
+            dA.scale.setScalar(0.82 * synF);
+            dg.add(dA);
+
+            const dB = new THREE.Mesh(IS_PURINE[b1] ? res.purineGeo : res.pyrimGeo, mat1);
+            dB.position.copy(pB).lerp(pA, 0.25 + 0.14 * synF).add(new THREE.Vector3(0, -(1 - synF) * 0.85, 0));
+            dB.quaternion.copy(quatA);
+            dB.scale.setScalar(0.82 * synF);
+            dg.add(dB);
+          }
         }
       }
+
+      const tubeA = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsA), 92, 0.068, 10, false), res.matStrandA);
+      tubeA.userData.disposableGeo = true;
+      const tubeB = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsB), 92, 0.068, 10, false), res.matStrandB);
+      tubeB.userData.disposableGeo = true;
+      dg.add(tubeA, tubeB);
     }
 
-    const tubeA = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsA), 92, 0.068, 10, false), res.matStrandA);
-    tubeA.userData.disposableGeo = true;
-    const tubeB = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsB), 92, 0.068, 10, false), res.matStrandB);
-    tubeB.userData.disposableGeo = true;
-    dg.add(tubeA, tubeB);
+    res.spinGroup.rotation.x = isSpinOnly ? phase : 0;
 
     if (unzip > 0.15 && forkIdx < bpCount) {
       res.helicaseMesh.visible = true;

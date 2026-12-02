@@ -98,6 +98,13 @@
   }
   // Contact has no tab of its own: while it's on screen, the blue drop steps aside and Hire Me lights up instead
   const spySections = [...links.map(a => document.getElementById(a.hash.slice(1))), document.getElementById('contact')].filter(Boolean);
+  let spyTops = [];
+  let lastSpyDocH = 0;
+  function measureSpy() {
+    const sy = scrollY;
+    lastSpyDocH = document.documentElement.scrollHeight;
+    spyTops = spySections.map(s => s.getBoundingClientRect().top + sy);
+  }
   let activeId = 'hero';
   function moveInd() {
     const a = links.find(l => l.classList.contains('active'));
@@ -139,9 +146,11 @@
     }
   }
   function spyId() {
-    const line = innerHeight * 0.45;
+    const docH = document.documentElement.scrollHeight;
+    if (!spyTops.length || Math.abs(docH - lastSpyDocH) > 12) measureSpy();
+    const line = scrollY + innerHeight * 0.45;
     for (let i = spySections.length - 1; i >= 0; i--) {
-      if (spySections[i].getBoundingClientRect().top <= line) return spySections[i].id;
+      if (spyTops[i] <= line) return spySections[i].id;
     }
     return spySections[0].id;
   }
@@ -254,6 +263,7 @@
           c.classList.add('clone');
           // Keep visual copies out of the tab order, but let their visible links still respond to clicks.
           c.setAttribute('aria-hidden', 'true');
+          c.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
           c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
           c.querySelectorAll('a, button').forEach(n => n.setAttribute('tabindex', '-1'));
           track.appendChild(c);
@@ -263,7 +273,6 @@
       track.style.setProperty('--dur', (setW / speed).toFixed(1) + 's');
     });
   }
-  applyLoops();
   if (mqMotion.addEventListener) mqMotion.addEventListener('change', applyLoops);
 
   /* ---------- mouse dragging for the project strip ---------- */
@@ -420,20 +429,34 @@
   }
   function sizeStack() {
     skOn = motion() && skCards.length > 1;
-    root.classList.toggle('sk-anim', skOn);
+    if (!skOn) {
+      root.classList.toggle('sk-anim', false);
+      skStack.style.removeProperty('--sk-h');
+      skStack.style.removeProperty('--sk-top');
+      skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
+      syncSkillUi(0, 0);
+      return;
+    }
+    // Batch all DOM measurements before mutating styles to avoid synchronous layout thrashing.
     skStack.style.removeProperty('--sk-h');
     skStack.style.removeProperty('--sk-top');
-    skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
-    if (!skOn) { syncSkillUi(0, 0); return; }
-    skH = Math.max(...skCards.map(c => c.querySelector('.sk-panel').offsetHeight));
+    const panelHeights = skCards.map(c => c.querySelector('.sk-panel').offsetHeight);
     const tabH = skCards[0].querySelector('.sk-tab').offsetHeight;
-    skTop = Math.min($('.nav').offsetHeight + 14, innerHeight - skH - tabH - 14);
+    const navH = $('.nav').offsetHeight;
+    const stackTop = skStack.getBoundingClientRect().top + scrollY;
+    const rowGap = parseFloat(getComputedStyle(skStack).rowGap) || 0;
+    skH = Math.max(...panelHeights);
+    skTop = Math.min(navH + 14, innerHeight - skH - tabH - 14);
+    skY0 = stackTop;
+    skStep = skH + tabH + rowGap;
+
+    root.classList.toggle('sk-anim', true);
     skStack.style.setProperty('--sk-h', skH + 'px');
     skStack.style.setProperty('--sk-top', skTop + 'px');
-    // where the cards sit before they stick: equal heights, evenly spaced
-    skY0 = skStack.getBoundingClientRect().top + scrollY;
-    skStep = skH + tabH + (parseFloat(getComputedStyle(skStack).rowGap) || 0);
-    updStack();
+    if (!rm || !rm.scrollOwnsChrome) {
+      skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
+      updStack();
+    }
   }
   function updStack(y = scrollY) {
     if (!skOn) return;
@@ -455,7 +478,6 @@
     const progress = skCards.length > 1 ? arrive.slice(1).reduce((s, v) => s + v, 0) / (skCards.length - 1) : 0;
     syncSkillUi(activeIdx, progress);
   }
-  sizeStack();
   if (mqMotion.addEventListener) mqMotion.addEventListener('change', sizeStack);
   const jumpToSkillStage = idx => {
     const card = skCards[idx];
@@ -528,24 +550,53 @@
         art.querySelector('.sk-bloch')?.style.removeProperty('--bloch-ry');
       });
     }
-    const srcs = $$('.sk-logos img', art).map(i => i.getAttribute('src'));
-    if (!srcs.length) return;
-    const texts = await Promise.all(srcs.map(readLogo));
-    const parser = new DOMParser(), xml = new XMLSerializer();
-    const marks = SLOTS.map(([x, y], k) => {
-      const doc = parser.parseFromString(texts[k % texts.length], 'image/svg+xml');
-      const svg = doc.documentElement;
-      if (svg.nodeName !== 'svg') return '';
-      svg.querySelectorAll('script, foreignObject').forEach(n => n.remove());
-      svg.setAttribute('x', x); svg.setAttribute('y', y);
-      svg.setAttribute('width', 20); svg.setAttribute('height', 20);
-      return xml.serializeToString(svg);
-    }).join('');
-    if (!marks) return;
-    const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92" viewBox="0 0 92 92">' + marks + '</svg>';
-    art.style.setProperty('--pat', 'url("data:image/svg+xml,' + encodeURIComponent(tile) + '")');
-    art.classList.add('has-pat');
   });
+  let skillsWarmed = false;
+  function warmSkillsSection() {
+    if (skillsWarmed) return;
+    skillsWarmed = true;
+    const skillsSec = document.getElementById('skills');
+    if (skillsSec) {
+      // Chromium defers offscreen loading="lazy" images inside horizontal marquee/overflow containers until eager.
+      skillsSec.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
+    }
+    skCards.forEach(async (card, idx) => {
+      const art = card.querySelector('.sk-art');
+      if (!art) return;
+      const srcs = $$('.sk-logos img', art).map(i => i.getAttribute('src'));
+      if (!srcs.length) return;
+      const texts = await Promise.all(srcs.map(readLogo));
+      const applyPat = () => {
+        const parser = new DOMParser(), xml = new XMLSerializer();
+        const marks = SLOTS.map(([x, y], k) => {
+          const doc = parser.parseFromString(texts[k % texts.length], 'image/svg+xml');
+          const svg = doc.documentElement;
+          if (svg.nodeName !== 'svg') return '';
+          svg.querySelectorAll('script, foreignObject').forEach(n => n.remove());
+          svg.setAttribute('x', x); svg.setAttribute('y', y);
+          svg.setAttribute('width', 20); svg.setAttribute('height', 20);
+          return xml.serializeToString(svg);
+        }).join('');
+        if (!marks) return;
+        const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92" viewBox="0 0 92 92">' + marks + '</svg>';
+        art.style.setProperty('--pat', 'url("data:image/svg+xml,' + encodeURIComponent(tile) + '")');
+        art.classList.add('has-pat');
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(applyPat, { timeout: 300 + idx * 80 });
+      else setTimeout(applyPat, idx * 45);
+    });
+  }
+  const skillsRoot = document.getElementById('skills');
+  if (skillsRoot && 'IntersectionObserver' in window) {
+    const skWarmIo = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      skWarmIo.disconnect();
+      warmSkillsSection();
+    }, { rootMargin: '500px 0px' });
+    skWarmIo.observe(skillsRoot);
+  } else {
+    warmSkillsSection();
+  }
 
   /* ---------- quantum card: the Bloch sphere turns and a qubit rides its orbit ---------- */
   // Geodesic sphere: an icosahedron with each face split into n×n triangles, pushed out to the unit sphere.
@@ -1299,11 +1350,13 @@ void main(){
     return api;
     };
 
-    // Defer WebGL shader compile & initial FBO draw until the contact card nears the viewport or is interacted with.
+    // Wait for scroll idle before compiling the WebGL shader; pointer/focus still warms synchronously.
     if (hasIO) {
       warmIo = new IntersectionObserver(entries => {
-        if (entries.some(e => e.isIntersecting)) initReal();
-      }, { rootMargin: '700px 0px' });
+        if (!entries.some(e => e.isIntersecting)) return;
+        if ('requestIdleCallback' in window) requestIdleCallback(() => initReal(), { timeout: 650 });
+        else setTimeout(() => initReal(), 180);
+      }, { rootMargin: '420px 0px' });
       warmIo.observe(form);
     } else {
       initReal();
@@ -1393,7 +1446,7 @@ void main(){
     const r = $('#ready');
     const playBadge = () => {
       const box = $('#readyLottie');
-      if (!box || !rm || !rm.lottie) return;
+      if (!box || !rm || !rm.mountLottie) return;
       if (!readyLottie) readyLottie = rm.mountLottie(box, 'assets/lottie/check-burst.json', { loop: false, autoplay: false });
       if (readyLottie) readyLottie.playOnce();
     };
@@ -1887,7 +1940,7 @@ void main(){
     t.className = 'msg bot typing';
     t.setAttribute('aria-hidden', 'true');
     t.innerHTML = '<span></span><span></span><span></span>';
-    if (rm && rm.lottie && rm.canAnimate()) {
+    if (rm && rm.mountLottie && rm.canAnimate()) {
       const slot = document.createElement('span');
       slot.className = 'typing-lottie';
       t.classList.add('has-lottie');
@@ -2007,7 +2060,11 @@ void main(){
       syncStatusRow(botPresence.dataset.state);
     });
   }
-  refreshAssistantStatus();
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => { if (!assistantStatusFetched) refreshAssistantStatus(); }, { timeout: 1400 });
+  } else {
+    setTimeout(() => { if (!assistantStatusFetched) refreshAssistantStatus(); }, 700);
+  }
   function offerVoiceFeedback(provider) {
     const message = [...log.querySelectorAll('.msg.bot')].reverse().find(item => !item.classList.contains('typing'));
     if (!message || message.querySelector('.voice-feedback')) return;
@@ -2604,6 +2661,7 @@ void main(){
     if (formEl) formEl.classList.toggle('has-text', bInput.value.trim().length > 0);
   }
   function openBot() {
+    if (!assistantStatusFetched) refreshAssistantStatus();
     botClosing = false;
     const shell = $('.bot-shell', panel);
     if (rm) rm.openBotModal(panel, shell);
@@ -2774,11 +2832,11 @@ void main(){
   function arrive(el, focus) {
     pinY = scrollY;
     frame();
+    if (rm && rm.revealTarget) rm.revealTarget(el);
     const head = el.querySelector('.sec-head');
     if (head && motion()) {
       head.classList.remove('arrive');
-      void head.offsetWidth;
-      head.classList.add('arrive');
+      requestAnimationFrame(() => head.classList.add('arrive'));
       const eye = head.querySelector('.eyebrow');
       if (eye && rm && rm.Motion) rm.Motion.animate(eye, { scale: [1, 1.07, 1] }, rm.SPRINGS.snappy);
     }
@@ -2794,7 +2852,7 @@ void main(){
     const from = scrollY;
     const dist = y - from;
     if (!motion() || Math.abs(dist) < 2) { jumpTo(y); if (onDone) onDone(); return; }
-    const dur = Math.min(opts.max || 600, Math.max(opts.min || 240, (opts.base || 220) + Math.abs(dist) * (opts.rate || 0.16)));
+    const dur = Math.min(opts.max || 360, Math.max(opts.min || 180, (opts.base || 150) + Math.abs(dist) * (opts.rate || 0.11)));
     const t0 = performance.now();
     travel = { raf: 0, raf2: 0, timer: 0 };
     const step = now => {
@@ -2809,6 +2867,7 @@ void main(){
   function goTo(id, push = true, focus = false) {
     const el = document.getElementById(id);
     if (!el) return;
+    if (id === 'skills') warmSkillsSection();
     endTravel();
     if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
     if (spySections.some(s => s.id === id)) setActive(id);
@@ -2824,17 +2883,18 @@ void main(){
       root.classList.add('travel-out');
       travel.timer = setTimeout(() => {
         jumpTo(targetY(el));
+        if (rm && rm.revealTarget) rm.revealTarget(el);
         if (rm && rm.ScrollTrigger) rm.ScrollTrigger.update();
         root.classList.replace('travel-out', 'travel-in-from');
         travel.raf2 = requestAnimationFrame(() => {
           if (!travel) return;
           root.classList.replace('travel-in-from', 'travel-in');
-          travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 320);
+          travel.timer = setTimeout(() => { endTravel(); arrive(el, focus); }, 200);
         });
-      }, 125);
+      }, 75);
       return;
     }
-    scrollSmoothTo(y, () => arrive(el, focus), { min: 250, max: 620, base: 230, rate: 0.16 });
+    scrollSmoothTo(y, () => arrive(el, focus), { min: 180, max: 360, base: 150, rate: 0.11 });
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -2906,6 +2966,10 @@ void main(){
   addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(frame); }
   }, { passive: true });
+  const scheduleScrollRefresh = debounce(() => {
+    measureSpy();
+    if (rm) rm.refreshScroll();
+  }, 90);
   let lastW = innerWidth;
   let lastH = innerHeight;
   addEventListener('resize', debounce(() => {
@@ -2917,6 +2981,7 @@ void main(){
     if (wChanged || (finePointer && innerHeight !== lastH)) sizeStack();
     lastH = innerHeight;
     fabClear();
+    measureSpy();
     if (rm) rm.refreshScroll();
   }, 180));
   const bootMainMotion = () => {
@@ -2925,7 +2990,6 @@ void main(){
       onSkillStack: syncSkillUi,
       afterInit: () => {
         initTiltAndGlow();
-        rm.refreshScroll();
       }
     });
   };
@@ -2933,19 +2997,31 @@ void main(){
   // Jump before ScrollTrigger boots so in-view cards settle immediately without a mid-load jump.
   const hashTarget = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (hashTarget) {
+    if (hashTarget.id === 'skills') warmSkillsSection();
     let userMoved = false;
     const stop = () => { userMoved = true; };
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(t => addEventListener(t, stop, { once: true, passive: true }));
-    const jump = () => { if (!userMoved) hashTarget.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+    const jump = () => {
+      if (userMoved) return;
+      hashTarget.scrollIntoView({ behavior: 'instant', block: 'start' });
+      if (rm && rm.revealTarget) rm.revealTarget(hashTarget);
+    };
     jump();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { jump(); if (rm) rm.refreshScroll(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { jump(); scheduleScrollRefresh(); });
     if (document.readyState === 'complete') setTimeout(jump, 40);
-    else addEventListener('load', () => setTimeout(() => { jump(); if (rm) rm.refreshScroll(); }, 40), { once: true });
+    else addEventListener('load', () => setTimeout(() => { jump(); scheduleScrollRefresh(); }, 40), { once: true });
   }
+  const bootLayout = () => {
+    applyLoops();
+    sizeStack();
+    measureSpy();
+  };
   frame();
   moveInd();
   bootMainMotion();
+  if (hashTarget || scrollY > 40) bootLayout();
+  else requestAnimationFrame(bootLayout);
   addEventListener('rm:motion-restore', bootMainMotion);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); if (rm) rm.refreshScroll(); });
-  addEventListener('load', () => { sizeStack(); if (rm) rm.refreshScroll(); }, { once: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); scheduleScrollRefresh(); });
+  addEventListener('load', () => { sizeStack(); scheduleScrollRefresh(); }, { once: true });
 })();

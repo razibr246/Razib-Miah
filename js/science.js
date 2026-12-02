@@ -271,6 +271,8 @@
   }
 
   /* ---------- Canvas Mount Runner: HiDPI, Bloom Buffer, Visibility & Reduced-Motion ---------- */
+  const worldBooters = new Map();
+
   function mount(root, world) {
     const canvas = root.querySelector('canvas');
     if (!canvas) return;
@@ -330,6 +332,10 @@
       draw(performance.now(), 0.016);
     };
 
+    let inited = false;
+    let ro = null;
+    let bootIo = null;
+
     const tick = now => {
       if (!st.running) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - st.last) / 1000));
@@ -339,6 +345,7 @@
     };
 
     const sync = () => {
+      if (!inited) return;
       const should = st.visible && !st.paused && !document.hidden && !reduce.matches;
       if (should && !st.running) {
         st.running = true;
@@ -351,25 +358,50 @@
       if (!should && (!st.drawn || st.paused)) draw(performance.now(), 0.016);
     };
 
-    world.init(root, canvas, { drawNow: () => draw(performance.now(), 0.016), st, fx });
-    fit();
+    const boot = () => {
+      if (inited) return;
+      inited = true;
+      if (bootIo) { bootIo.disconnect(); bootIo = null; }
+      world.init(root, canvas, { drawNow: () => draw(performance.now(), 0.016), st, fx });
+      fit();
+      ro = new ResizeObserver(fit);
+      ro.observe(canvas);
+      sync();
+    };
 
-    const ro = new ResizeObserver(fit);
-    ro.observe(canvas);
-    const io = new IntersectionObserver(es => { st.visible = es[0].isIntersecting; sync(); }, { threshold: 0.04 });
+    if (root.id) worldBooters.set(root.id, boot);
+
+    const io = new IntersectionObserver(es => {
+      st.visible = es[0].isIntersecting;
+      if (st.visible && !inited) boot();
+      sync();
+    }, { threshold: 0.04 });
     io.observe(root);
+
+    const isInitialTarget = root.dataset.world === 'intro' || (location.hash && location.hash.slice(1) === root.id);
+    if (isInitialTarget || !('IntersectionObserver' in window)) {
+      boot();
+    } else {
+      bootIo = new IntersectionObserver(es => {
+        if (es.some(e => e.isIntersecting)) boot();
+      }, { rootMargin: '900px 0px' });
+      bootIo.observe(root);
+    }
 
     cleanups.push(() => {
       st.running = false;
       cancelAnimationFrame(st.raf);
-      ro.disconnect();
+      if (ro) ro.disconnect();
+      if (bootIo) bootIo.disconnect();
       io.disconnect();
     });
 
     on(document, 'visibilitychange', sync);
     on(reduce, 'change', sync);
     on(window, 'pageshow', sync);
-    on(window, 'rm:universe3d-ready', () => draw(performance.now(), 0.016));
+    on(window, 'rm:universe3d-ready', () => {
+      if (inited && (st.visible || !st.drawn)) draw(performance.now(), 0.016);
+    });
 
     const pBtn = $('[data-pause]', root);
     if (pBtn) {
@@ -4236,8 +4268,14 @@
     }, { passive: true });
 
     navLinks.forEach(a => on(a, 'click', () => {
-      setActiveNav(a.getAttribute('href').slice(1), true);
+      const targetId = a.getAttribute('href').slice(1);
+      worldBooters.get(targetId)?.();
+      setActiveNav(targetId, true);
     }));
+    on(window, 'hashchange', () => {
+      const targetId = decodeURIComponent(location.hash.slice(1));
+      if (targetId) worldBooters.get(targetId)?.();
+    });
     if (prevBtn) on(prevBtn, 'click', () => {
       const target = sciNav.scrollLeft - Math.round(sciNav.clientWidth * 0.65);
       sciNav.scrollTo({ left: target <= 40 ? 0 : target, behavior: reduce.matches ? 'auto' : 'smooth' });

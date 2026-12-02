@@ -21,6 +21,7 @@
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     const apply = () => {
       root.setAttribute('data-theme', next);
+      document.querySelectorAll('.hero-img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
       const meta = $('meta[name="theme-color"]');
       if (meta) meta.content = next === 'dark' ? '#140D09' : '#FFF1E2';
       const icon = $('link[rel="icon"]');
@@ -63,27 +64,39 @@
     }, { passive: true });
     g.addEventListener('pointerleave', () => g.classList.remove('lit'));
   });
-  // Capsules frost up over busy visuals without running hit-tests on every scroll frame.
+  // Capsules frost up over busy visuals using cached document-space bounds (zero DOM rect loop per scroll).
   const floating = glass.filter(g => g.closest('.nav, .dp-bar, .dp-float'));
   const BUSY = 'img, video, canvas, .ach-photo, .thumb, .dp-hero, .q-visual, .code';
-  let busyEls = null;
-  const getBusyEls = () => (busyEls && busyEls.length ? busyEls : (busyEls = $$(BUSY).filter(el => !el.closest('.brand-mark'))));
+  let busyBands = null;
+  let lastDocH = 0;
+  const measureBusyBands = () => {
+    const sy = scrollY;
+    lastDocH = document.documentElement.scrollHeight;
+    busyBands = $$(BUSY)
+      .filter(el => el.isConnected && !el.closest('.brand-mark'))
+      .map(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 24 || r.height <= 24) return null;
+        return { top: r.top + sy, bottom: r.bottom + sy, left: r.left, right: r.right };
+      })
+      .filter(Boolean);
+  };
   const checkBusy = () => {
     if (!floating.length) return;
-    const pillRects = floating.map(g => {
+    const docH = document.documentElement.scrollHeight;
+    if (!busyBands || Math.abs(docH - lastDocH) > 12) measureBusyBands();
+    const sy = scrollY;
+    const ih = innerHeight;
+    const visibleBands = [];
+    for (let i = 0; i < busyBands.length; i++) {
+      const b = busyBands[i];
+      if (b.bottom > sy && b.top < sy + ih) visibleBands.push(b);
+    }
+    floating.forEach(g => {
       const r = g.getBoundingClientRect();
-      return { g, r, active: r.width > 0 && r.height > 0 };
-    });
-    const busyRects = [];
-    getBusyEls().forEach(el => {
-      if (!el.isConnected) return;
-      const r = el.getBoundingClientRect();
-      if (r.width > 24 && r.height > 24 && r.bottom > 0 && r.top < innerHeight) busyRects.push(r);
-    });
-    pillRects.forEach(({ g, r, active }) => {
-      if (!active) return;
-      const yMid = r.top + r.height * 0.5;
-      const hit = busyRects.some(br => br.top < yMid + 14 && br.bottom > yMid - 14 && br.left < r.right && br.right > r.left);
+      if (r.width <= 0 || r.height <= 0) return;
+      const yMid = sy + r.top + r.height * 0.5;
+      const hit = visibleBands.some(br => br.top < yMid + 14 && br.bottom > yMid - 14 && br.left < r.right && br.right > r.left);
       g.classList.toggle('is-busy', hit);
     });
   };
@@ -92,12 +105,13 @@
     clearTimeout(busyTimer);
     busyTimer = setTimeout(() => {
       if (!busyRaf) busyRaf = requestAnimationFrame(() => { busyRaf = 0; checkBusy(); });
-    }, 120);
+    }, 140);
   };
   addEventListener('scroll', queueBusy, { passive: true });
-  addEventListener('resize', () => { busyEls = null; queueBusy(); }, { passive: true });
-  addEventListener('load', () => { busyEls = null; checkBusy(); }, { once: true });
-  requestAnimationFrame(checkBusy);
+  addEventListener('resize', () => { busyBands = null; queueBusy(); }, { passive: true });
+  addEventListener('load', () => { busyBands = null; checkBusy(); }, { once: true });
+  if ('requestIdleCallback' in window) requestIdleCallback(() => checkBusy(), { timeout: 600 });
+  else setTimeout(checkBusy, 160);
 
   /* ---------- instant hover prefetch + detail-page smooth anchors ---------- */
   const prefetched = new Set();
@@ -161,16 +175,16 @@
       const toY = Math.max(0, Math.min(maxY, Math.round(target.getBoundingClientRect().top + scrollY - clearTop)));
       const fromY = scrollY;
       const dist = toY - fromY;
-      if (!motion() || Math.abs(dist) < 2) { window.scrollTo({ top: toY, behavior: 'instant' }); return; }
+      if (!motion() || Math.abs(dist) < 2) { window.scrollTo({ top: toY, behavior: 'instant' }); rm?.revealTarget?.(target); return; }
       stopDpScroll();
-      const dur = Math.min(420, Math.max(180, 140 + Math.abs(dist) * 0.14));
+      const dur = Math.min(290, Math.max(110, 95 + Math.abs(dist) * 0.085));
       const t0 = performance.now();
       const step = now => {
         const p = Math.min(1, (now - t0) / dur);
         const eased = 1 - Math.pow(1 - p, 4);
         window.scrollTo({ top: fromY + dist * eased, behavior: 'instant' });
         if (p < 1) dpScrollRaf = requestAnimationFrame(step);
-        else dpScrollRaf = 0;
+        else { dpScrollRaf = 0; rm?.revealTarget?.(target); }
       };
       dpScrollRaf = requestAnimationFrame(step);
     });
