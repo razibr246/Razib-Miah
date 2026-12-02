@@ -47,8 +47,8 @@ img{max-width:100%}
   /* mixed spectrum ring & sun */
   --ring:conic-gradient(#FFE1B4,#E8B979 18%,#EE7A64 34%,#F48FB1 50%,#BA98FF 66%,#2DD4BF 82%,#649BFF 92%,#FFE1B4);
   --sun-fill:radial-gradient(circle at 50% 30%,#FFF4E2 0%,#F5CB90 32%,#D78B62 66%,#7D5278 100%);
-  --mark-bg:radial-gradient(68% 64% at 84% 22%,rgba(92,174,255,.44) 0%,rgba(94,234,212,.14) 40%,transparent 70%),radial-gradient(64% 60% at 84% 86%,rgba(242,176,120,.30) 0%,rgba(244,143,177,.15) 42%,transparent 72%),radial-gradient(58% 54% at 16% 16%,rgba(255,234,208,.22) 0%,transparent 62%),radial-gradient(54% 52% at 14% 88%,rgba(167,139,250,.22) 0%,transparent 66%),linear-gradient(148deg,#5B5378 0%,#4C4965 50%,#3A3758 100%); --mark-ink:#FFF8F0; --mark-edge:rgba(244,201,139,.56); --mark-rim-lo:rgba(124,200,255,.32); --mark-glow:rgba(76,73,101,.44); --mark-glow-hi:rgba(124,184,255,.48); --mark-shade:rgba(0,0,0,.45); --mark-svg-sh:drop-shadow(0 1.5px 3px rgba(18,14,32,.56));
-  --mark-sp-a:#FFFFFF; --mark-sp-b:#EED5BA; --mark-tl-a:#E8905A; --mark-tl-m:#F7CB86; --mark-tl-b:#FFF6E6; --mark-orbit-back:#94CEFF; --mark-orbit-back-op:.62; --mark-orb-a:#FFE0A4; --mark-orb-m:#F7A6BA; --mark-orb-b:#7CE8FF; --mark-star-a:#FFE09E; --mark-star-b:#8EE2FF; --mark-spark:#5EA8FF; --mark-spark-halo:rgba(116,198,255,.38);
+  --mark-bg:radial-gradient(64% 60% at 84% 22%,rgba(92,174,255,.52) 0%,rgba(94,234,212,.16) 44%,transparent 72%),radial-gradient(68% 64% at 16% 80%,rgba(235,148,96,.28) 0%,transparent 64%),radial-gradient(56% 52% at 18% 16%,rgba(255,234,206,.20) 0%,transparent 60%),radial-gradient(58% 54% at 84% 86%,rgba(244,143,177,.20) 0%,transparent 66%),linear-gradient(146deg,#4F3C66 0%,#3E3D68 48%,#232C56 100%); --mark-ink:#FFF8F0; --mark-edge:rgba(244,201,139,.56); --mark-rim-lo:rgba(124,200,255,.32); --mark-glow:rgba(30,26,56,.56); --mark-glow-hi:rgba(104,178,255,.52); --mark-shade:rgba(0,0,0,.45); --mark-svg-sh:drop-shadow(0 1.5px 3px rgba(14,10,28,.58));
+  --mark-sp-a:#FFFFFF; --mark-sp-b:#F4E0C8; --mark-tl-a:#E5884E; --mark-tl-m:#F7CB82; --mark-tl-b:#FFF7EA; --mark-orbit-back:#8ECAFF; --mark-orbit-back-op:.62; --mark-orb-a:#FFE1A8; --mark-orb-m:#FFF2DA; --mark-orb-b:#72E0FF; --mark-star-a:#FFE09E; --mark-star-b:#8EE2FF; --mark-spark:#5EA8FF; --mark-spark-halo:rgba(116,198,255,.42);
   --rim-top:rgba(255,240,222,.14); --card-glow:rgba(236,172,112,.14);
   --f-display:"DM Serif Display","Times New Roman",Times,serif;
   --f-italic:"Instrument Serif","DM Serif Display",Georgia,serif;
@@ -231,18 +231,23 @@ button{font:inherit;color:inherit}
 .nav-in{position:relative;max-width:1200px;margin-inline:auto;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:inline-flex;align-items:center;gap:10px;min-width:0;text-decoration:none;white-space:nowrap;color:var(--text)}
 /* the Ribbon-R × Quantum Orbit emblem: adapts cleanly across cream and espresso themes */
-.brand-mark{position:relative;isolation:isolate;overflow:hidden;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--mark-bg);box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),inset 0 -1px 0 var(--mark-rim-lo,transparent),0 4px 14px var(--mark-glow);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;animation:brandMarkBreathe 6.4s ease-in-out infinite}
-.brand-mark::after{content:"";position:absolute;z-index:1;inset:-45% auto -45% -70%;width:45%;rotate:22deg;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--a2) 24%,white),transparent);filter:blur(1px);animation:brandMarkSheen 7.2s ease-in-out infinite;pointer-events:none}
+.brand-mark{position:relative;isolation:isolate;overflow:hidden;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--mark-bg);box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),0 4px 14px var(--mark-glow);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;animation:brandMarkBreathe 6.4s ease-in-out infinite}
+:root[data-theme="dark"] .brand-mark{border:1px solid transparent;background:var(--mark-bg) padding-box,linear-gradient(135deg,rgba(255,222,175,.74) 0%,rgba(190,154,255,.44) 50%,rgba(104,186,255,.70) 100%) border-box;box-shadow:inset 0 1px 0 rgba(255,244,230,.30),0 6px 18px var(--mark-glow);animation-name:brandMarkBreatheD}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .brand-mark{border:1px solid transparent;background:var(--mark-bg) padding-box,linear-gradient(135deg,rgba(255,222,175,.74) 0%,rgba(190,154,255,.44) 50%,rgba(104,186,255,.70) 100%) border-box;box-shadow:inset 0 1px 0 rgba(255,244,230,.30),0 6px 18px var(--mark-glow);animation-name:brandMarkBreatheD}}
+.brand-mark::after{content:"";position:absolute;z-index:1;inset:-45% auto -45% -70%;width:45%;rotate:22deg;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--a2) 38%,rgba(255,255,255,.65)),transparent);filter:blur(1.5px);animation:brandMarkSheen 7.2s ease-in-out infinite;pointer-events:none}
 .brand-svg{position:relative;z-index:0;width:31px;height:31px;display:block;filter:var(--mark-svg-sh);transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 .brand-svg .bm-spark{transform-origin:53.2px 26.2px;animation:brandSpark 4.6s ease-in-out infinite}
 .brand-svg .bm-orbit-f{transition:stroke-opacity .3s ease}
 .brand:hover .brand-mark{transform:translateY(-2px) rotate(-4deg) scale(1.07);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a2) 70%,transparent),inset 0 1px 0 var(--rim-top),0 8px 22px var(--mark-glow-hi);animation-play-state:paused}
+:root[data-theme="dark"] .brand:hover .brand-mark,:root[data-theme="dark"] .foot-brand:hover .brand-mark{box-shadow:inset 0 1px 0 rgba(255,244,230,.42),0 8px 24px var(--mark-glow-hi);animation-play-state:paused}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .brand:hover .brand-mark,:root:not([data-theme="light"]) .foot-brand:hover .brand-mark{box-shadow:inset 0 1px 0 rgba(255,244,230,.42),0 8px 24px var(--mark-glow-hi);animation-play-state:paused}}
 .brand:hover .brand-svg{transform:scale(1.04) rotate(4deg)}
 .brand:hover .brand-svg .bm-orbit-f{stroke-opacity:1}
 .brand:hover .brand-mark::after{animation-duration:1.2s}
 @keyframes brandSpark{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.22);opacity:1}}
 @keyframes brandMarkBreathe{0%,100%{translate:0 0;box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),0 4px 14px var(--mark-glow)}50%{translate:0 -1px;box-shadow:inset 0 0 0 1px var(--mark-edge),inset 0 1px 0 var(--rim-top),0 6px 18px var(--mark-glow-hi)}}
-@keyframes brandMarkSheen{0%,70%,100%{left:-70%;opacity:0}76%{opacity:.72}92%{left:130%;opacity:0}}
+@keyframes brandMarkBreatheD{0%,100%{translate:0 0;box-shadow:inset 0 1px 0 rgba(255,244,230,.30),0 6px 18px var(--mark-glow)}50%{translate:0 -1px;box-shadow:inset 0 1px 0 rgba(255,244,230,.38),0 8px 22px var(--mark-glow-hi)}}
+@keyframes brandMarkSheen{0%,70%,100%{left:-70%;opacity:0}76%{opacity:.38}92%{left:130%;opacity:0}}
 .brand-name{display:inline-flex;align-items:baseline;gap:.24em;font:400 1.15rem/1.2 var(--f-display);color:var(--head);letter-spacing:-.01em}
 .brand-name .bn-first{font-weight:400;color:var(--head)}
 .brand-name .bn-last{font-family:var(--f-italic);font-style:italic;font-size:1.1em;padding-right:.06em}
