@@ -21,13 +21,15 @@ razib-portfolio/
 │   ├── main.js                   main page only: menu, animations, chat, form, clock, Beyond the Code
 │   ├── heart.js                  the Heartbeat page's particle heart
 │   └── science.js                the Science Universe's opening and eleven simulations
-├── api/                          Vercel Functions
+├── api/                          Vercel Functions (each file here is a public endpoint)
 │   ├── assistant.js              Qubiq, the AI assistant (answers, voice, retrieval)
-│   ├── portfolio-knowledge.js    the facts Qubiq may use (keep in step with the page)
-│   ├── gemini-provider.js        shared Gemini client with key rotation
 │   ├── live-token.js, voices.js  live transcription token and the British voice list
 │   ├── blog.js                   latest posts from your blog's RSS feed (BLOG_FEED_URL)
-│   └── *.test.js                 tests: node --test api/gemini-provider.test.js api/blog.test.js api/assistant-retrieval.test.js
+│   └── science-live.js           live CO₂ and DNA data for the Science Universe
+├── lib/                          shared server code the functions require (not endpoints)
+│   ├── portfolio-knowledge.js    the facts Qubiq may use (keep in step with the page)
+│   └── gemini-provider.js        shared Gemini client with key rotation
+├── test/                         API tests, run with npm test (kept out of the deploy)
 ├── rust/bloch/                   Rust source for the Quantum ML card's turning sphere (see below)
 └── assets/
     ├── favicon.svg               browser tab icon
@@ -63,7 +65,7 @@ python -m http.server 8000
 
 ### Portfolio assistant
 
-The movable voice orb calls the same-origin `/api/assistant` Vercel Function. Portfolio answers are grounded only in `api/portfolio-knowledge.js`; questions asking for recent social activity can also use Gemini Google Search grounding, limited to the exact public profile links supplied by the owner. Search citations appear with the answer. The chat does not store Gemini conversation history. Narration mode accepts scripts up to 20,000 characters, breaks them at sentence boundaries, and plays the chunks in sequence without changing the submitted wording.
+The movable voice orb calls the same-origin `/api/assistant` Vercel Function. Portfolio answers are grounded only in `lib/portfolio-knowledge.js`; questions asking for recent social activity can also use Gemini Google Search grounding, limited to the exact public profile links supplied by the owner. Search citations appear with the answer. The chat does not store Gemini conversation history. Narration mode accepts scripts up to 20,000 characters, breaks them at sentence boundaries, and plays the chunks in sequence without changing the submitted wording.
 
 #### Provider compatibility matrix
 
