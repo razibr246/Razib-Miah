@@ -96,6 +96,28 @@
     hireBtn.addEventListener('blur', resetHire);
     hireBtn.addEventListener('click', resetHire);
   }
+  const researchCta = $('#researchCta');
+  if (researchCta) {
+    let bookTimer = 0;
+    const setBookStage = s => { researchCta.dataset.stage = s; };
+    const startBook = () => {
+      if (!motion()) return;
+      clearTimeout(bookTimer);
+      setBookStage('paired');
+      bookTimer = setTimeout(() => {
+        if (researchCta.dataset.stage === 'paired') setBookStage('engaged');
+      }, 540);
+    };
+    const resetBook = () => {
+      clearTimeout(bookTimer);
+      setBookStage('idle');
+    };
+    researchCta.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') startBook(); });
+    researchCta.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') resetBook(); });
+    researchCta.addEventListener('focus', startBook);
+    researchCta.addEventListener('blur', resetBook);
+    researchCta.addEventListener('click', resetBook);
+  }
   // Contact has no tab of its own: while it's on screen, the blue drop steps aside and Hire Me lights up instead
   const spySections = [...links.map(a => document.getElementById(a.hash.slice(1))), document.getElementById('contact')].filter(Boolean);
   let spyTops = [];
@@ -433,7 +455,7 @@
       root.classList.toggle('sk-anim', false);
       skStack.style.removeProperty('--sk-h');
       skStack.style.removeProperty('--sk-top');
-      skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
+      skCards.forEach((c, i) => { c.style.removeProperty('--cover'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
       syncSkillUi(0, 0);
       return;
     }
@@ -454,7 +476,7 @@
     skStack.style.setProperty('--sk-h', skH + 'px');
     skStack.style.setProperty('--sk-top', skTop + 'px');
     if (!rm || !rm.scrollOwnsChrome) {
-      skCards.forEach((c, i) => { c.style.removeProperty('--dim'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
+      skCards.forEach((c, i) => { c.style.removeProperty('--cover'); c.style.removeProperty('--in'); skLast[i].inn = skLast[i].dim = ''; });
       updStack();
     }
   }
@@ -471,7 +493,7 @@
       const inn = arrive[i].toFixed(3), dim = Math.min(0.55, covered * 0.45).toFixed(3);
       // only touch styles that changed, so frames away from the section cost nothing
       if (skLast[i].inn !== inn) { skCards[i].style.setProperty('--in', inn); skLast[i].inn = inn; }
-      if (skLast[i].dim !== dim) { skCards[i].style.setProperty('--dim', dim); skLast[i].dim = dim; }
+      if (skLast[i].dim !== dim) { skCards[i].style.setProperty('--cover', dim); skLast[i].dim = dim; }
       if (i > 0) covered += arrive[i];
     }
     arrive.forEach((v, i) => { if (v > 0.55) activeIdx = i; });
@@ -3025,3 +3047,4 @@ void main(){
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); scheduleScrollRefresh(); });
   addEventListener('load', () => { sizeStack(); scheduleScrollRefresh(); }, { once: true });
 })();
+

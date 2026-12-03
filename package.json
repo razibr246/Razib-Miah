@@ -6,7 +6,7 @@
   "scripts": {
     "sync-vendor": "node scripts/sync-vendor.js",
     "postinstall": "node scripts/sync-vendor.js",
-    "test": "node --test api/gemini-provider.test.js api/blog.test.js api/assistant-retrieval.test.js api/science-live.test.js"
+    "test": "node --test test/gemini-provider.test.js test/blog.test.js test/assistant-retrieval.test.js test/science-live.test.js"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const blog = require('./blog');
+const blog = require('../api/blog');
 
 function fakeRes() {
   return {

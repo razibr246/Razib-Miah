@@ -28,7 +28,7 @@ test('Gemini rotates exhausted keys, recovers the preferred key, and reports onl
   };
 
   try {
-    const provider = require('./gemini-provider');
+    const provider = require('../lib/gemini-provider');
     const payload = { model: 'test-model', input: 'Hello', store: false };
     const rotated = await provider.request(payload, { deadline: now + 3000 });
     assert.equal(rotated.keyIndex, 1);
@@ -79,7 +79,7 @@ test('narration endpoint uses the selected voice profile and returns audio witho
     return response(200, { steps: [{ type: 'model_output', content: [{ type: 'audio', data: 'dGVzdA==', mime_type: 'audio/wav' }] }] });
   };
   try {
-    const assistant = require('./assistant');
+    const assistant = require('../api/assistant');
     const script = 'Good evening, and welcome to the programme. '.repeat(12);
     let body;
     const res = {
@@ -115,7 +115,7 @@ test('short spoken replies use the faster Gemini Flash-Lite speech model', async
     return response(200, { steps: [{ type: 'model_output', content: [{ type: 'audio', data: 'dGVzdA==', mime_type: 'audio/wav' }] }] });
   };
   try {
-    const assistant = require('./assistant');
+    const assistant = require('../api/assistant');
     let body;
     const res = {
       status(code) { this.code = code; return this; },
@@ -145,7 +145,7 @@ test('portfolio answers return before an optional voice request and preserve rec
     return response(200, { steps: [{ type: 'model_output', content: [{ type: 'text', text: 'FieldShift 360 uses NASA Earth observations.' }] }] });
   };
   try {
-    const assistant = require('./assistant');
+    const assistant = require('../api/assistant');
     let body;
     const res = {
       status(code) { this.code = code; return this; },
@@ -185,7 +185,7 @@ test('Live transcription receives a single-use scoped token without returning a 
     return response(200, { name: 'short-lived-test-token' });
   };
   try {
-    const liveToken = require('./live-token');
+    const liveToken = require('../api/live-token');
     let body;
     const res = {
       status(code) { this.code = code; return this; },
@@ -222,7 +222,7 @@ test('voice catalogue exposes only British English voice options from Gemini', a
     ] });
   };
   try {
-    const voices = require('./voices');
+    const voices = require('../api/voices');
     let body;
     const res = {
       status(code) { this.code = code; return this; },
@@ -267,7 +267,7 @@ test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling 
     });
   };
   try {
-    const assistant = require('./assistant');
+    const assistant = require('../api/assistant');
     let body;
     const res = {
       status(code) { this.code = code; return this; },
@@ -297,7 +297,7 @@ test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling 
 });
 
 test('stream answer extractor decodes JSON string deltas incrementally across escape boundaries', () => {
-  const { createAnswerStreamExtractor, parseStructuredAnswer } = require('./assistant');
+  const { createAnswerStreamExtractor, parseStructuredAnswer } = require('../api/assistant');
   const extractor = createAnswerStreamExtractor();
   const chunks = [
     '{"ans',
@@ -335,7 +335,7 @@ test('streaming chat endpoint emits SSE deltas and final structured metadata', a
     return { ok: true, status: 200, body: stream };
   };
   try {
-    const assistant = require('./assistant');
+    const assistant = require('../api/assistant');
     const written = [];
     let ended = false;
     const headers = {};

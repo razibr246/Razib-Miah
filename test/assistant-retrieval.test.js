@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { rankSources } = require('./assistant');
+const { rankSources } = require('../api/assistant');
 
 const ids = q => rankSources(q).map(d => d.id);
 

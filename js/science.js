@@ -4290,6 +4290,11 @@
       if (sciNav.scrollWidth <= sciNav.clientWidth + 4) return;
       const absX = Math.abs(e.deltaX), absY = Math.abs(e.deltaY);
       if (absY > absX && absY > 0) {
+        // Only take the wheel while the dock can still move that way; at either end, hand it back to the
+        // page, or a pointer resting on the dock would freeze the page's scrolling
+        const maxLeft = sciNav.scrollWidth - sciNav.clientWidth;
+        const canMove = e.deltaY > 0 ? sciNav.scrollLeft < maxLeft - 1 : sciNav.scrollLeft > 1;
+        if (!canMove) return;
         e.preventDefault();
         sciNav.scrollLeft += e.deltaY;
       }

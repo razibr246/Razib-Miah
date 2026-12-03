@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const scienceLive = require('./science-live');
+const scienceLive = require('../api/science-live');
 
 function fakeRes() {
   return {

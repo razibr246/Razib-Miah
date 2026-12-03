@@ -1,4 +1,4 @@
-const gemini = require('./gemini-provider');
+const gemini = require('../lib/gemini-provider');
 
 const URL = 'https://generativelanguage.googleapis.com/v1beta/voices?language_code=en-GB&region_code=GB&accent=British&type=prebuilt&page_size=100';
 let voiceCache = null;

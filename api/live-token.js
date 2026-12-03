@@ -1,4 +1,4 @@
-const gemini = require('./gemini-provider');
+const gemini = require('../lib/gemini-provider');
 
 const TOKEN_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
 

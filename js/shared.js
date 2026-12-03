@@ -154,6 +154,25 @@
       }
       addEventListener('scroll', syncFloat, { passive: true });
       syncFloat();
+      // Fade the bar while the pointer is over (or pressing on) a creation's stage, so it never covers the
+      // simulation. This used to be a body:has(...:hover) rule, which Chrome re-checks across the whole page
+      // on every hover change; pointerover only fires when the element under the pointer changes.
+      const STAGES = '.cr-stage, .sci-world, .sci-intro, .sci-stage';
+      if ($(STAGES)) {
+        let over = false, pressed = false;
+        const syncShy = () => dpFloat.classList.toggle('is-shy', over || pressed);
+        document.addEventListener('pointerover', e => {
+          const now = e.target instanceof Element && Boolean(e.target.closest(STAGES));
+          if (now !== over) { over = now; syncShy(); }
+        }, { passive: true });
+        document.addEventListener('pointerdown', e => {
+          if (e.target instanceof Element && e.target.closest(STAGES)) { pressed = true; syncShy(); }
+        }, { passive: true });
+        const lift = () => { if (pressed) { pressed = false; syncShy(); } };
+        document.addEventListener('pointerup', lift, { passive: true });
+        document.addEventListener('pointercancel', lift, { passive: true });
+        document.documentElement.addEventListener('pointerleave', () => { over = false; syncShy(); });
+      }
     }
     let dpScrollRaf = 0;
     const stopDpScroll = () => { if (dpScrollRaf) { cancelAnimationFrame(dpScrollRaf); dpScrollRaf = 0; } };
@@ -209,6 +228,18 @@
     });
   };
   initMagneticControls();
+
+  /* ---------- pause decorative CSS loops in sections that are off screen ---------- */
+  // Floating logos, sheens and glows run forever; off screen they still cost style work on every frame.
+  // Each section gets .is-idle while it is well out of view (CSS pauses its CSS animations). The 300px
+  // margin wakes a section before it scrolls in, so nothing visibly starts late. GSAP, Motion and
+  // element.animate() effects are not CSS animations, so they are unaffected.
+  if ('IntersectionObserver' in window) {
+    const idleIo = new IntersectionObserver(entries => {
+      entries.forEach(en => en.target.classList.toggle('is-idle', !en.isIntersecting));
+    }, { rootMargin: '300px 0px' });
+    $$('main section, footer').forEach(sec => idleIo.observe(sec));
+  }
   addEventListener('rm:motion-restore', initMagneticControls);
 
   /* ---------- "R" pointer: zero-layout GPU transform, pooled rings/trails, O(1) hover cache ---------- */

@@ -1,5 +1,5 @@
-const knowledge = require('./portfolio-knowledge');
-const gemini = require('./gemini-provider');
+const knowledge = require('../lib/portfolio-knowledge');
+const gemini = require('../lib/gemini-provider');
 
 const STOP_WORDS = new Set([
   'a', 'about', 'an', 'and', 'are', 'did', 'do', 'does', 'for', 'from', 'he',

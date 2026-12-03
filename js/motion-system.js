@@ -252,7 +252,7 @@
       };
       const move = e => {
         if (!canAnimate() || el.matches(':disabled')) return;
-        const r = cachedRect || (cachedRect = el.getBoundingClientRect());
+        const r = el.classList.contains('cta-book') ? el.getBoundingClientRect() : (cachedRect || (cachedRect = el.getBoundingClientRect()));
         if (!r.width || !r.height) return;
         const max = typeof getRange === 'function' ? getRange(el) : (el.classList.contains('bot-fab') ? 6 : 8);
         const dx = ((e.clientX - r.left) / r.width - 0.5) * 2 * max;
@@ -1382,7 +1382,7 @@
           let lastIn = '';
           let lastDim = '';
           card.style.setProperty('--in', i === 0 ? '1' : '0');
-          card.style.setProperty('--dim', '0');
+          card.style.setProperty('--cover', '0');
           if (i > 0) {
             ScrollTrigger.create({
               trigger: card,
@@ -1412,7 +1412,7 @@
               const dimVal = (p * 0.44).toFixed(3);
               if (dimVal !== lastDim) {
                 lastDim = dimVal;
-                card.style.setProperty('--dim', dimVal);
+                card.style.setProperty('--cover', dimVal);
               }
               if (panel && innerWidth > 760) {
                 panel.style.transform = `scale(${(1 - p * 0.032).toFixed(4)})`;
@@ -1421,7 +1421,7 @@
               }
             },
             onLeaveBack: () => {
-              if (lastDim !== '0') { lastDim = '0'; card.style.setProperty('--dim', '0'); }
+              if (lastDim !== '0') { lastDim = '0'; card.style.setProperty('--cover', '0'); }
               if (panel && panel.style.transform) panel.style.transform = '';
             }
           });
