@@ -3,7 +3,7 @@
 A portfolio site: a main page plus a details page for each featured achievement. Plain HTML, CSS and JavaScript, with no build step and no frameworks.
 
 ## What's inside 
-
+ 
 ```
 razib-portfolio/
 ├── index.html                    the main page
