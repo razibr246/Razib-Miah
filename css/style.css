@@ -1,5 +1,7 @@
 @property --rm-btn-angle{syntax:"<angle>";initial-value:315deg;inherits:false}
 @property --rm-btn-spread{syntax:"<percentage>";initial-value:0%;inherits:false}
+@property --ms-gx{syntax:"<percentage>";initial-value:36%;inherits:false}
+@property --ms-gy{syntax:"<percentage>";initial-value:34%;inherits:false}
 
 /* Metric-matched local fallbacks keep display/body line wrapping stable until Google Fonts swap in */
 @font-face{font-family:"DM Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:96%;ascent-override:106%;descent-override:28%;line-gap-override:0%}
@@ -2549,5 +2551,180 @@ body.av-page .dp-float{display:none}
   .av-scene-item{grid-template-columns:16px 1fr auto;grid-template-areas:"h el acts" "h dur trans" "h cap cap"}
   .av-sc-handle{grid-area:h}.av-sc-el{grid-area:el}.av-sc-acts{grid-area:acts}.av-sc-dur{grid-area:dur}.av-sc-trans{grid-area:trans}.av-sc-cap{grid-area:cap}
   .av-rad-row{grid-template-columns:108px 1fr 48px}
+}
+
+/* ---------- motionsites-inspired craft polish (grain glow, hairline ring, specular buttons, frame-ring hover, tabular clock) ---------- */
+@keyframes msGlowShift{
+  0%,100%{--ms-gx:36%;--ms-gy:34%}
+  40%{--ms-gx:66%;--ms-gy:52%}
+  72%{--ms-gx:28%;--ms-gy:64%}
+}
+
+/* 1. Soft radial-animated hero wordmark glow tailored to Razib's caramel-rose-blue-teal spectrum */
+.hero-name .grad{
+  position:relative;
+  display:inline-block;
+  background-image:
+    radial-gradient(88% 118% at var(--ms-gx) var(--ms-gy),rgba(255,233,200,.98) 0%,rgba(244,190,124,.92) 32%,rgba(244,143,177,.86) 62%,rgba(94,234,212,.88) 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:msGlowShift 7s ease-in-out infinite;
+}
+:root[data-theme="light"] .hero-name .grad{
+  background-image:
+    radial-gradient(88% 118% at var(--ms-gx) var(--ms-gy),#7B4B27 0%,#B47438 28%,#A32E58 58%,#1F5BD4 84%,#096E62 100%);
+}
+.hero-name .grad::after{
+  content:"Miah";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-image:inherit;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  filter:blur(12px);
+  opacity:.28;
+  z-index:-1;
+}
+:root[data-theme="light"] .hero-name .grad::after{opacity:.14}
+
+/* 2. 1px mask-composite gradient hairline ring on the hero availability badge */
+.hero-head .badge{
+  position:relative;
+  border-color:transparent;
+  background-clip:padding-box;
+  box-shadow:inset 0 1px 0 var(--rim-top),var(--shadow-sm);
+}
+.hero-head{overflow-x:clip}
+.hero-head .badge::before{
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border-radius:inherit;
+  padding:1px;
+  pointer-events:none;
+  background:linear-gradient(125deg,var(--a2),var(--rose) 42%,var(--blue) 74%,var(--teal));
+  opacity:.62;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+
+/* 3. Machined specular top-lip highlight + tactile press physics on primary CTAs */
+.btn-grad,.hire,.cta-collab{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),var(--shadow-sm);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background .22s ease;
+}
+.btn-grad:hover,.cta-collab:hover{
+  transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 14px 34px -10px var(--a1-glow-hi);
+}
+.btn-grad:active,.hire:active,.cta-collab:active{
+  transform:translateY(0) scale(.985);
+}
+
+/* 4. Illuminated frame-ring hover on project & Creative Lab cards (crisp 1px ring, zero image jitter) */
+.proj-card,.bx-work{
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,border-color .24s ease;
+}
+.proj-card:hover,.bx-work:hover{
+  transform:translateY(-4px);
+  box-shadow:0 16px 40px -16px rgba(0,0,0,.42);
+}
+:root[data-theme="light"] .proj-card:hover,:root[data-theme="light"] .bx-work:hover{
+  box-shadow:0 18px 38px -18px rgba(61,38,28,.22);
+}
+.proj-card .thumb,.bx-work .bx-work-shot{
+  transition:box-shadow .22s ease-out;
+}
+.proj-card:hover .thumb,.bx-work:hover .bx-work-shot{
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--a2) 58%,transparent);
+}
+
+/* 5. Crisp dashed spec-sheet divider above card tags & tabular-nums on live clock/progress */
+.proj-card .pc-body .tags,.bx-work .bx-work-tags{
+  padding-top:12px;
+  border-top:1px dashed var(--line-hi);
+}
+#clock,.to-top-pct{font-variant-numeric:tabular-nums}
+
+/* ---------- horizonx-inspired polish (optical tracking, horizon eclipse footer, hover-gated lift & mobile clip) ---------- */
+/* 6. Zero horizontal overflow on phones from ambient orbs, sun glow or horizontal reveals */
+.hero,main,.foot{overflow-x:clip}
+
+/* 7. Optical negative tracking & refined editorial measure (adapted to Razib's serif/grotesk stack) */
+.sec-head h2,.foot-cta h2{letter-spacing:-0.032em}
+.proj-card h3,.bx-work-title{letter-spacing:-0.018em}
+.about-lead,.sec-sub,.pc-desc{max-width:65ch}
+
+/* 8. Subtle architectural hairline + horizon eclipse atmospheric arc crowning the footer */
+.foot{position:relative}
+.foot::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:-120px;
+  width:min(1300px,140vw);
+  height:320px;
+  transform:translateX(-50%);
+  pointer-events:none;
+  z-index:0;
+  border-radius:50%;
+  background:
+    radial-gradient(60% 56% at 50% 62%,var(--a2-glow) 0%,rgba(244,143,177,.13) 38%,rgba(45,212,191,.09) 62%,transparent 76%);
+  filter:blur(26px);
+  opacity:.72;
+}
+:root[data-theme="light"] .foot::before{opacity:.42}
+.foot > *{position:relative;z-index:1}
+
+/* 9. Hover-only precision lift so touch devices never get stuck mid-hover */
+@media (hover:none),(pointer:coarse){
+  .proj-card:hover,.bx-work:hover,.btn-grad:hover,.cta-collab:hover{
+    transform:none;
+  }
+}
+
+/* 10. Crisp link underline wipe inside footer nav & smooth focus ring */
+.foot nav a,.foot ul a{
+  position:relative;
+  display:inline-block;
+}
+.foot nav a::after,.foot ul a::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-2px;
+  height:1px;
+  background:linear-gradient(90deg,var(--a2),var(--teal));
+  transform:scaleX(0);
+  transform-origin:left center;
+  transition:transform .24s cubic-bezier(.22,1,.36,1);
+}
+.foot nav a:hover::after,.foot ul a:hover::after,.foot nav a:focus-visible::after,.foot ul a:focus-visible::after{
+  transform:scaleX(1);
+}
+
+/* 11. Subtle optical edge sheen on floating controls (.to-top & .sq-btn) */
+.to-top,.sq-btn{
+  box-shadow:inset 0 1px 0 var(--rim-top),var(--shadow-sm);
+}
+
+/* 12. Subtle scroll-blur settle on reveal headings (disabled automatically under reduced motion) */
+.sec-head h2.reveal,.sec-head .eyebrow.reveal{
+  transition:opacity .58s cubic-bezier(.16,1,.3,1),transform .58s cubic-bezier(.16,1,.3,1),filter .58s cubic-bezier(.16,1,.3,1);
+}
+html.motion .sec-head h2.reveal:not(.in){filter:blur(6px)}
+html.motion .sec-head h2.reveal.in{filter:blur(0)}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-name .grad{animation:none!important}
+  .btn-grad:hover,.cta-collab:hover,.proj-card:hover,.bx-work:hover{transform:none}
+  html.motion .sec-head h2.reveal:not(.in){filter:none}
+  .foot nav a::after,.foot ul a::after{transition:none}
 }
 
