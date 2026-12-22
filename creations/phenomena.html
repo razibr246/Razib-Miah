@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah</title>
+<meta name="theme-color" content="#FFF1E2">
+<link rel="icon" href="../assets/favicon.svg?v=14" type="image/svg+xml">
+<script>
+/* Light theme first for every visitor; a saved choice from the theme button wins. */
+(function(){var t='light';try{if(localStorage.getItem('rm-theme')==='dark')t='dark'}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#140D09':'#FFF1E2';var i=document.querySelector('link[rel="icon"]');if(i)i.href='../assets/'+(t==='dark'?'favicon-dark.svg':'favicon.svg')+'?v=14'})();
+</script>
+<link rel="apple-touch-icon" href="../assets/images/brand/razib-icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600;700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600;700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap"></noscript>
+<link rel="stylesheet" href="../css/style.css?v=14">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[download],[target=_blank]"}}]},"eagerness":"moderate"}]}
+</script>
+  <meta name="description" content="PHENOMENA: The Living Atlas — Bilingual (English & Bengali) 3D geographic atlas of Bangladesh spanning 8 divisions, real GIS rivers & terrain, Sundarbans ecosystems, and a 64-district historical architecture documentary.">
+  <meta name="author" content="Razib Miah">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <link rel="canonical" href="https://razib-miah.vercel.app/creations/phenomena.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Razib Miah">
+  <meta property="og:title" content="PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah">
+  <meta property="og:description" content="Interactive 3D Bangladesh atlas built with Next.js, Three.js, verified GIS geometry, photorealistic heritage plates, and a 64-district bilingual documentary.">
+  <meta property="og:url" content="https://razib-miah.vercel.app/creations/phenomena.html">
+  <meta property="og:image" content="https://razib-miah.vercel.app/assets/images/creations/phenomena.webp?v=2">
+  <meta property="og:image:alt" content="PHENOMENA: The Living Atlas photorealistic showcase of Bangladesh architecture and 3D GIS map">
+  <meta property="og:locale" content="en_BD">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah">
+  <meta name="twitter:description" content="Bilingual 3D geographic atlas of Bangladesh across 8 divisions, Sundarbans ecosystems, and 64 districts.">
+  <meta name="twitter:image" content="https://razib-miah.vercel.app/assets/images/creations/phenomena.webp?v=2">
+  <style>
+    .ph-badge-gold{color:#E5C783;background:rgba(16,43,33,.88);border-color:rgba(197,161,90,.48)}
+    :root[data-theme="light"] .ph-badge-gold{color:#7B5816;background:rgba(197,161,90,.16);border-color:rgba(197,161,90,.46)}
+    .ph-stage-shell{margin-top:24px;border-radius:22px;overflow:hidden;border:1px solid rgba(197,161,90,.46);background:#071711;color:#F1E6CC;box-shadow:0 28px 64px -26px rgba(3,8,6,.75)}
+    .ph-stage{position:relative;aspect-ratio:16/10;min-height:360px;width:100%;overflow:hidden;background:radial-gradient(circle at 50% 45%,#102B21 0%,#071711 64%,#030806 100%);touch-action:none}
+    .ph-stage canvas{display:block;width:100%;height:100%;cursor:grab}
+    .ph-stage canvas:active{cursor:grabbing}
+    .ph-hud-top{position:absolute;inset:14px 14px auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:3}
+    .ph-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(7,23,17,.8);border:1px solid rgba(197,161,90,.44);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:#F1E6CC;pointer-events:auto}
+    .ph-pill i{width:7px;height:7px;border-radius:50%;background:#E5C783;box-shadow:0 0 10px #E5C783}
+    .ph-ctrls{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+    .ph-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(7,23,17,.82);border:1px solid rgba(197,161,90,.44);color:#F1E6CC;font:600 .72rem var(--f-mono);letter-spacing:.06em;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+    .ph-btn:hover{border-color:#E5C783;background:rgba(16,43,33,.94);transform:translateY(-1px)}
+    .ph-btn:focus-visible{outline:2px solid #E5C783;outline-offset:2px}
+    .ph-btn[aria-pressed="true"]{background:rgba(197,161,90,.24);border-color:#E5C783;color:#FFEBC2}
+    .ph-hud-cap{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:16px;background:linear-gradient(180deg,rgba(7,23,17,.74),rgba(3,8,6,.9));border:1px solid rgba(197,161,90,.36);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none;z-index:3}
+    .ph-hud-eyebrow{display:block;font:600 .66rem var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#E5C783}
+    .ph-hud-title{display:block;margin-top:2px;font-family:'Cinzel',Georgia,serif;font-size:clamp(1.25rem,2.4vw,1.85rem);font-weight:700;letter-spacing:.14em;color:#F1E6CC;line-height:1.15}
+    .ph-hud-bn{display:block;margin-top:2px;font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:1.05rem;color:#E5C783}
+    .ph-hud-sub{font-size:.82rem;color:rgba(241,230,204,.82);max-width:34ch;text-align:right}
+    .ph-toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-top:1px solid rgba(197,161,90,.28);background:#091d15}
+    .ph-chip{appearance:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(16,43,33,.72);border:1px solid rgba(197,161,90,.3);color:#F1E6CC;font:500 .76rem var(--f-body);cursor:pointer;transition:border-color .2s,background .2s}
+    .ph-chip:hover{border-color:#E5C783}
+    .ph-chip:focus-visible{outline:2px solid #E5C783;outline-offset:2px}
+    .ph-chip.is-active{background:linear-gradient(135deg,rgba(197,161,90,.28),rgba(23,110,104,.45));border-color:#E5C783;color:#FFF4D9;font-weight:600}
+    .ph-chip-num{font:600 .66rem var(--f-mono);color:#E5C783}
+    .ph-dossier{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:18px 20px;border-top:1px solid rgba(197,161,90,.24);background:linear-gradient(180deg,#081A13,#05100C)}
+    .ph-dos-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+    .ph-dos-count{font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(23,110,104,.35);border:1px solid rgba(72,201,188,.38);color:#A8EFE6}
+    .ph-dos-era{font:500 .74rem var(--f-mono);color:#C5A15A}
+    .ph-dos-title{margin:0;font-family:'Cinzel',Georgia,serif;font-size:1.3rem;color:#F1E6CC}
+    .ph-dos-bn{margin:2px 0 8px;font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:.98rem;color:#E5C783}
+    .ph-dos-desc{margin:0;font-size:.9rem;line-height:1.62;color:rgba(241,230,204,.86)}
+    .ph-dos-box{padding:14px 16px;border-radius:14px;background:rgba(16,43,33,.52);border:1px solid rgba(197,161,90,.28);display:flex;flex-direction:column;justify-content:center;gap:6px}
+    .ph-dos-box small{font:600 .66rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#C5A15A}
+    .ph-dos-box strong{font-size:.95rem;color:#F1E6CC;line-height:1.45}
+    .ph-plate{margin-top:34px}
+    .ph-plate img{width:100%;height:auto;display:block;border-radius:20px;border:1px solid var(--line-hi)}
+    .ph-plate figcaption{margin-top:10px;font-size:.82rem;color:var(--sub);text-align:center}
+    .ph-div-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+    .ph-div-card{padding:16px;border-radius:16px;background:var(--bg3);border:1px solid var(--line-hi);display:flex;flex-direction:column;gap:5px}
+    .ph-div-card span{font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--a1-ink)}
+    .ph-div-card h3{margin:0;font:500 1.04rem/1.25 var(--f-display);color:var(--head)}
+    .ph-div-card .ph-bn{font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:.86rem;color:var(--teal-ink)}
+    .ph-div-card p{margin:4px 0 0;font-size:.84rem;line-height:1.5;color:var(--sub)}
+    @media (max-width:900px){.ph-div-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-dossier{grid-template-columns:minmax(0,1fr)}}
+    @media (max-width:600px){
+      .ph-stage{aspect-ratio:4/4.3;min-height:380px}
+      .ph-hud-cap{padding:12px 14px}
+      .ph-hud-sub{text-align:left;max-width:none}
+      .ph-div-grid{grid-template-columns:minmax(0,1fr)}
+    }
+  </style>
+</head>
+<body class="dp">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="dp-bar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"><svg class="brand-svg" viewBox="0 0 64 64" width="31" height="31"><defs><linearGradient id="bmhSp" x1=".12" y1=".05" x2=".85" y2=".95"><stop offset="0%" stop-color="var(--mark-sp-a)"/><stop offset="100%" stop-color="var(--mark-sp-b)"/></linearGradient><linearGradient id="bmhTl" x1=".06" y1=".08" x2=".95" y2=".95"><stop offset="0%" stop-color="var(--mark-tl-a)"/><stop offset="36%" stop-color="var(--mark-tl-m,var(--a2))"/><stop offset="100%" stop-color="var(--mark-tl-b)"/></linearGradient><linearGradient id="bmhOrb" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0%" stop-color="var(--mark-orb-a,var(--a2))" stop-opacity="0"/><stop offset="14%" stop-color="var(--mark-orb-a,var(--a2))" stop-opacity=".94"/><stop offset="54%" stop-color="var(--mark-orb-m,var(--a2))" stop-opacity=".96"/><stop offset="100%" stop-color="var(--mark-orb-b,var(--a2))" stop-opacity=".98"/></linearGradient></defs><g transform="rotate(-12 32 31)"><ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="var(--mark-orbit-back,var(--blue))" stroke-width="1.52" stroke-opacity="var(--mark-orbit-back-op,.44)"/></g><circle cx="43.0" cy="13.6" r="1.4" fill="var(--mark-star-a,var(--a2))" opacity=".9"/><circle cx="48.2" cy="15.0" r="1.75" fill="var(--mark-star-b,var(--a2))"/><path d="M31.4 33.4 C34.0 32.2,37.2 31.8,38.8 32.8 C36.6 34.8,35.6 36.8,36.6 39.0 C41.8 41.8,48.4 47.0,54.0 53.8 C45.8 48.2,37.6 43.4,33.0 39.8 C30.8 38.2,30.0 35.4,31.4 33.4 Z" fill="url(#bmhTl)"/><path d="M18.6 10.6 C22.8 16.2,25.4 23.4,25.8 31.2 C26.1 37.8,27 40.4,28.2 41.8 C26.6 44.2,24.2 44.6,21.8 42.6 C18.2 39.6,17.2 32.8,20.2 25.4 C21.8 21.4,21.5 16.4,18.6 10.6 Z" fill="url(#bmhSp)"/><path d="M21.8 42.6 C24 44.6,26.8 44.4,28.6 41.8 C25.6 42.4,23.2 39.8,22.4 35.8 C21 29.6,22.2 25.8,25.6 24.2 C29.8 22.2,36 23.4,37.8 26.6 C39 29,36.4 31.8,31.4 33.2 C30.8 34.4,32.4 35.2,34.4 34.6 C41.6 32.8,44.8 28.4,42.8 24.6 C39.8 19,29 17.4,22.8 20.8 C17.6 23.8,17.2 33.2,20.8 39.8 C21.1 40.8,21.4 41.8,21.8 42.6 Z" fill="url(#bmhSp)"/><g transform="rotate(-12 32 31)"><path class="bm-orbit-f" d="M 55.2 27.83 A 25 8.5 0 0 1 7.8 33.13" fill="none" stroke="url(#bmhOrb)" stroke-width="1.82" stroke-linecap="round"/><g class="bm-spark"><circle cx="53.2" cy="26.2" r="5.0" fill="var(--mark-spark-halo,transparent)"/><circle cx="53.2" cy="26.2" r="2.9" fill="var(--mark-spark,var(--blue))"/><circle cx="52.6" cy="25.5" r="1.15" fill="#FFFDF8"/></g></g></svg></span><span class="brand-name"><b class="bn-first">Razib</b> <em class="bn-last grad">Miah</em></span></a>
+  <a class="dp-back" href="../index.html#beyond"><svg class="ic"><use href="#i-arrow-r"/></svg>Back to Portfolio</a>
+  <button class="sq-btn" id="themeBtn" type="button" aria-label="Change color theme"><svg class="ic i-sun"><use href="#i-sun"/></svg><svg class="ic i-moon"><use href="#i-moon"/></svg></button>
+</header>
+
+<main id="main" class="dp-main">
+  <nav class="dp-crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span aria-hidden="true">/</span><a href="../index.html#beyond">Beyond the Code</a><span aria-hidden="true">/</span><span aria-current="page">PHENOMENA: The Living Atlas</span></nav>
+
+  <header class="dp-head">
+    <span class="eyebrow">Creative lab · Living Atlas</span>
+    <h1>PHENOMENA: <em>The Living Atlas</em></h1>
+    <div class="ach-meta dp-meta">
+      <span class="ach-badge">Next.js · Three.js</span>
+      <span class="ach-badge dp-badge-alt">GIS &amp; 64 Districts</span>
+      <span class="ach-badge ph-badge-gold">Bilingual EN / বাংলা</span>
+    </div>
+    <p class="cr-lead"><strong>BANGLADESH / বাংলাদেশ</strong> — A bilingual 3D geographic atlas and historical architecture documentary spanning all eight divisions and 64 districts of Bangladesh, combining verified GIS boundaries, custom GLSL teal river water, Sundarbans mangrove ecosystems, and photorealistic architectural heritage.</p>
+  </header>
+
+  <section class="ph-stage-shell" aria-label="Interactive 3D Bangladesh Living Atlas preview">
+    <div class="ph-stage" id="phenomenaStage">
+      <canvas id="phCanvas" role="img" aria-label="Interactive 3D geographic atlas of Bangladesh with eight division landmarks, golden borders, rotating gear pedestal, and teal rivers"></canvas>
+      <div class="ph-hud-top">
+        <span class="ph-pill"><i aria-hidden="true"></i><span id="phKicker">8 Divisions · 64 Districts · 3D Atlas</span></span>
+        <div class="ph-ctrls" role="toolbar" aria-label="3D Atlas controls">
+          <button class="ph-btn" id="phLangBtn" type="button" aria-pressed="false" title="Switch language between English and Bengali">বাংলা / EN</button>
+          <button class="ph-btn" id="phModeBtn" type="button" aria-pressed="true" title="Toggle between guided tour and free orbit">Tour Mode</button>
+          <button class="ph-btn" id="phPlayBtn" type="button" aria-pressed="false" aria-label="Pause animation" title="Pause or resume animation">Pause / Play</button>
+          <button class="ph-btn" id="phResetBtn" type="button" title="Reset camera to full Bangladesh overview">Reset</button>
+        </div>
+      </div>
+      <div class="ph-hud-cap">
+        <div>
+          <span class="ph-hud-eyebrow" id="phHudEyebrow">PHENOMENA · THE LIVING ATLAS</span>
+          <strong class="ph-hud-title" id="phHudTitle">BANGLADESH</strong>
+          <span class="ph-hud-bn" id="phHudBn">বাংলাদেশ — নদী, ঐতিহ্য ও সৌন্দর্যের দেশ</span>
+        </div>
+        <span class="ph-hud-sub" id="phHudSub">Select any division below or drag to orbit in 3D</span>
+      </div>
+    </div>
+
+    <div class="ph-toolbar" role="toolbar" aria-label="Fly to Bangladesh division">
+      <button class="ph-chip is-active" type="button" data-ph-div="overview" aria-pressed="true"><span class="ph-chip-num">BD</span><span class="ph-chip-lbl">All Bangladesh</span></button>
+      <button class="ph-chip" type="button" data-ph-div="chattogram" aria-pressed="false"><span class="ph-chip-num">01</span><span class="ph-chip-lbl">Chattogram</span></button>
+      <button class="ph-chip" type="button" data-ph-div="barishal" aria-pressed="false"><span class="ph-chip-num">02</span><span class="ph-chip-lbl">Barishal</span></button>
+      <button class="ph-chip" type="button" data-ph-div="khulna" aria-pressed="false"><span class="ph-chip-num">03</span><span class="ph-chip-lbl">Khulna</span></button>
+      <button class="ph-chip" type="button" data-ph-div="rajshahi" aria-pressed="false"><span class="ph-chip-num">04</span><span class="ph-chip-lbl">Rajshahi</span></button>
+      <button class="ph-chip" type="button" data-ph-div="rangpur" aria-pressed="false"><span class="ph-chip-num">05</span><span class="ph-chip-lbl">Rangpur</span></button>
+      <button class="ph-chip" type="button" data-ph-div="mymensingh" aria-pressed="false"><span class="ph-chip-num">06</span><span class="ph-chip-lbl">Mymensingh</span></button>
+      <button class="ph-chip" type="button" data-ph-div="sylhet" aria-pressed="false"><span class="ph-chip-num">07</span><span class="ph-chip-lbl">Sylhet</span></button>
+      <button class="ph-chip" type="button" data-ph-div="dhaka" aria-pressed="false"><span class="ph-chip-num">08</span><span class="ph-chip-lbl">Dhaka</span></button>
+    </div>
+
+    <div class="ph-dossier" aria-live="polite">
+      <div>
+        <div class="ph-dos-meta">
+          <span class="ph-dos-count" id="phDosCount">64 Districts</span>
+          <span class="ph-dos-era" id="phDosEra">64 Districts · Verified GIS &amp; River Delta</span>
+        </div>
+        <h2 class="ph-dos-title" id="phDosTitle">Bangladesh National Overview</h2>
+        <p class="ph-dos-bn" id="phDosBn">বাংলাদেশ · ৮টি বিভাগ</p>
+        <p class="ph-dos-desc" id="phDosDesc">Real divisional boundaries and river ribbons extruded above a brushed-gold gear pedestal. Click any of the eight divisions to fly directly to its landmark diorama.</p>
+      </div>
+      <div class="ph-dos-box">
+        <small>Featured Architectural &amp; Natural Heritage</small>
+        <strong id="phDosLandmark">Chattogram → Barishal → Khulna → Rajshahi → Rangpur → Mymensingh → Sylhet → Dhaka</strong>
+      </div>
+    </div>
+  </section>
+
+  <figure class="ph-plate">
+    <img src="../assets/images/creations/phenomena.webp?v=2" srcset="../assets/images/creations/phenomena-720.webp?v=2 720w, ../assets/images/creations/phenomena.webp?v=2 1440w, ../assets/images/creations/phenomena-2x.webp?v=2 2880w" sizes="(max-width:900px) 94vw, 1120px" alt="PHENOMENA: The Living Atlas photorealistic architectural plates featuring Jatiya Sangsad Bhaban, the Sundarbans mangrove biosphere, Tajhat Palace, and Puthia Rajbari surrounding a 3D GIS map of Bangladesh" width="1440" height="900">
+    <figcaption>Photorealistic architectural &amp; ecosystem plates paired with verified geoBoundaries ADM1 &amp; Natural Earth river GIS geometry: Jatiya Sangsad Bhaban (Dhaka), Sundarbans Mangrove Biosphere (Khulna), Tajhat Palace (Rangpur), and Puthia Rajbari (Rajshahi).</figcaption>
+  </figure>
+
+  <section class="cr-how" aria-labelledby="phDivisionsTitle">
+    <h2 id="phDivisionsTitle" class="cr-h2">Eight Divisions, 64 Districts</h2>
+    <div class="ph-div-grid">
+      <article class="ph-div-card"><span>01 · 11 Districts</span><h3>Chattogram</h3><div class="ph-bn">চট্টগ্রাম</div><p>Maritime port on the Karnaphuli, Andarkilla Shahi Mosque, Mainamati Shalban Vihara, and Hill Tracts monasteries.</p></article>
+      <article class="ph-div-card"><span>02 · 6 Districts</span><h3>Barishal</h3><div class="ph-bn">বরিশাল</div><p>Delta waterways, historic twin-funnel Rocket paddle steamers, and Oxford Mission Epiphany Church.</p></article>
+      <article class="ph-div-card"><span>03 · 10 Districts</span><h3>Khulna</h3><div class="ph-bn">খুলনা</div><p>Sundarbans tidal mangrove biosphere with arching prop roots, Rupsha Bridge, and Bagerhat's Sixty Dome Mosque.</p></article>
+      <article class="ph-div-card"><span>04 · 8 Districts</span><h3>Rajshahi</h3><div class="ph-bn">রাজশাহী</div><p>Puthia Rajbari terracotta complex, Somapura Mahavihara (Paharpur), Mahasthangarh, and Choto Sona Mosque.</p></article>
+      <article class="ph-div-card"><span>05 · 8 Districts</span><h3>Rangpur</h3><div class="ph-bn">রংপুর</div><p>Tajhat Palace Indo-Saracenic dome, Dinajpur's Kantajew terracotta temple, and Saidpur's Chini Mosque.</p></article>
+      <article class="ph-div-card"><span>06 · 4 Districts</span><h3>Mymensingh</h3><div class="ph-bn">ময়মনসিংহ</div><p>Shashi Lodge portico and reflecting pools, Alexandra Castle, and Netrokona's Susang Durgapur heritage.</p></article>
+      <article class="ph-div-card"><span>07 · 4 Districts</span><h3>Sylhet</h3><div class="ph-bn">সিলেট</div><p>Emerald tea-garden terraces, misty haors, crimson arch of Keane Bridge, and Ali Amjad's Clock Tower.</p></article>
+      <article class="ph-div-card"><span>08 · 13 Districts</span><h3>Dhaka · Capital</h3><div class="ph-bn">ঢাকা · রাজধানী</div><p>Jatiya Sangsad Bhaban concrete-and-marble monumentality, Crescent Lake, Lalbagh Fort, and Sonargaon's Panam Nagar.</p></article>
+    </div>
+  </section>
+
+  <section class="cr-how" aria-labelledby="phArchTitle">
+    <h2 id="phArchTitle" class="cr-h2">Architecture &amp; Documentary Pipeline</h2>
+    <ul class="bx-facts">
+      <li><b>Verified GIS &amp; Elevation Data.</b> Built on geoBoundaries (CC BY 4.0) ADM0/ADM1/ADM2 polygons, Natural Earth river centerlines, and Copernicus DEM GLO-90 elevation grids under a shared planar projection.</li>
+      <li><b>Dual Experience Modes.</b> Automated Cinematic Journey with GSAP camera choreography, bilingual subtitles, and ambient soundtrack alongside an Interactive Explorer with 64-district search and a non-WebGL 2D SVG fallback.</li>
+      <li><b>64-District Heritage Documentary.</b> Companion headless rendering pipeline combining deterministic 3D/2D canvas frames, synthesized soundtrack, and synchronized English/Bengali WebVTT captions across every district of Bangladesh.</li>
+      <li><b>Full-Stack Next.js + Prisma CMS.</b> Strict TypeScript App Router endpoints backed by Prisma ORM (SQLite local parity and PostgreSQL production schema) and an RBAC-protected admin editor with audit logging.</li>
+    </ul>
+  </section>
+
+  <div class="dp-end">
+    <a class="btn btn-grad" href="../index.html#beyond"><svg class="ic dp-flip"><use href="#i-arrow-r"/></svg>Back to Beyond the Code</a>
+    <a class="btn btn-line" href="atomverse.html">Explore ATOMVERSE</a>
+  </div>
+</main>
+
+<nav class="dp-float" aria-label="Quick links">
+  <a href="../index.html">Home</a>
+  <a href="../index.html#beyond">Back to Beyond the Code</a>
+</nav>
+
+<script src="../assets/vendor/gsap.min.js" defer></script>
+<script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="../assets/vendor/motion.min.js" defer></script>
+<script src="../js/motion-system.js?v=14" defer></script>
+<script src="../js/shared.js?v=14" defer></script>
+<script type="module" src="../js/phenomena-preview.js?v=14"></script>
+</body>
+</html>

@@ -63,3 +63,12 @@ test('concept study questions reach portfolio design concepts', () => {
 test('robotics simulation question reaches Creative lab', () => {
   assert.equal(ids('Does he have a robotics inverse kinematics simulation?')[0], 'creative-lab');
 });
+
+test('ATOMVERSE periodic table and orbital visualizer reaches Creative lab', () => {
+  assert.equal(ids('Tell me about ATOMVERSE and the 118 elements orbital visualizer')[0], 'creative-lab');
+});
+
+test('PHENOMENA Bangladesh Living Atlas reaches Creative lab', () => {
+  assert.equal(ids('Tell me about PHENOMENA and the Bangladesh Living Atlas')[0], 'creative-lab');
+  assert.equal(ids('What is the bangladesh atlas 64 districts experiment?')[0], 'creative-lab');
+});

@@ -13,14 +13,20 @@ razib-portfolio/
 │   └── agent-x-ai-prompting.html
 ├── creations/                    one page per Creative lab piece
 │   ├── heartbeat.html            the particle heart
-│   └── science.html              The Infinite Science Universe (eleven worlds)
-├── data/life.json                stories, poems, books, photos and blog posts for "Beyond the Code"
+│   ├── science.html              The Infinite Science Universe (eleven worlds)
+│   └── atomverse.html            ATOMVERSE (118 elements, GLSL orbitals, video studio)
+├── data/
+│   ├── life.json                 stories, poems, books, photos and blog posts for "Beyond the Code"
+│   └── elements-118.json         verified 118-element scientific dataset for ATOMVERSE
 ├── css/style.css                 all styles for every page (colors are at the top)
 ├── js/
 │   ├── shared.js                 every page: theme, "R" cursor, photo viewer, page transitions
 │   ├── main.js                   main page only: menu, animations, chat, form, clock, Beyond the Code
 │   ├── heart.js                  the Heartbeat page's particle heart
-│   └── science.js                the Science Universe's opening and eleven simulations
+│   ├── science.js                the Science Universe's opening and eleven simulations
+│   ├── atomverse-orbitals.js     exact hydrogenic quantum orbital math
+│   ├── atomverse-engine.js       Three.js + GLSL Fresnel atomic renderer & compositor
+│   └── atomverse-ui.js           periodic table, Orbital Lab, video studio & grounded AI
 ├── api/                          Vercel Functions (each file here is a public endpoint)
 │   ├── assistant.js              Qubiq, the AI assistant (answers, voice, retrieval)
 │   ├── live-token.js, voices.js  live transcription token and the British voice list

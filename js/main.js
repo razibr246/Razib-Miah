@@ -1684,7 +1684,7 @@ void main(){
       f: ['What is his tech stack?', 'Tell me about his featured projects']
     },
     beyond: {
-      t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs — collected in **Beyond the Code** alongside his auto-synced blog.\nIts **Creative lab** features interactive Canvas experiments:\n- **Heartbeat**: a 3D glowing particle heart that beats, reacts to touch, and bursts and rebuilds.\n- **The Infinite Science Universe**: eleven interactive simulations built on real formulas across physics, chemistry, maths, geometry, biology, quantum, astronomy, CS, Earth’s climate, engineering, and robotics.',
+      t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs — collected in **Beyond the Code** alongside his auto-synced blog.\nIts **Creative lab** features interactive experiments:\n- **Heartbeat**: a 3D glowing particle heart that beats, reacts to touch, and bursts and rebuilds.\n- **The Infinite Science Universe**: eleven interactive simulations built on real formulas across physics, chemistry, maths, geometry, biology, quantum, astronomy, CS, Earth’s climate, engineering, and robotics.\n- **ATOMVERSE**: a Three.js & GLSL 3D atomic orbital visualizer covering all 118 elements, verified radii, real s/p/d/f orbitals, relativistic oganesson electron gas, Orbital Lab, and a timeline video generator.\n- **PHENOMENA: The Living Atlas**: a bilingual (`EN` / `বাংলা`) 3D geographic atlas and documentary of Bangladesh across all 8 divisions, Sundarbans ecosystems, and 64-district historical architecture.',
       a: [['Explore Beyond the Code', 'beyond']],
       f: ['Tell me about his quantum work', 'What are his featured projects?']
     },
@@ -1712,7 +1712,7 @@ void main(){
     ['kotha', /\bkotha\b|shop support|order #|কথা/],
     ['hire', /hire|hiring|contact|email|mail|reach|available|availab|freelance|job|rate|price|cost|\bcv\b|resume|résumé|যোগাযোগ|চাকরি|ইমেইল/],
     ['wins', /achiev|award|\bwin|\bwon|hackathon|buildathon|aignite|yunet|ostad|finalist|certif|icpc|prize|runner|undp|agent ?x|netcom|prompt|অর্জন|পুরস্কার|হ্যাকাথন/],
-    ['beyond', /hobb|poem|poet|story|stories|book|reading|photo|blog|heart|beyond|free time|outside (of )?(work|code)|creative lab|science universe|simulation|mandelbrot|double.?slit|orbital|robotics|inverse kinematics|শখ|গল্প|কবিতা/],
+    ['beyond', /hobb|poem|poet|story|stories|book|reading|photo|blog|heart|beyond|free time|outside (of )?(work|code)|creative lab|science universe|simulation|mandelbrot|double.?slit|orbital|robotics|inverse kinematics|atomverse|phenomena|living atlas|bangladesh.*atlas|64.?district|sundarbans|শখ|গল্প|কবিতা/],
     ['research', /research|paper|publication|journal|thesis|collaborat|research wing|\blab\b|গবেষণা/],
     ['experience', /experience|career|learning|journey|timeline|company|history|worked|years|education|degree|university|diu|daffodil|study|studied|club|ar ?\/?vr|অভিজ্ঞতা|পড়াশোনা|বিশ্ববিদ্যালয়/],
     ['projects', /project|built|build|portfolio|\bapp|github|open.?source|featured|প্রজেক্ট/],

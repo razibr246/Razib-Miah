@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATOMVERSE — 3D Atomic Orbital Visualizer &amp; Video Studio | Razib Miah</title>
+<meta name="theme-color" content="#FFF1E2">
+<link rel="icon" href="../assets/favicon.svg?v=14" type="image/svg+xml">
+<script>
+/* Light theme first for every visitor; a saved choice from the theme button wins. */
+(function(){var t='light';try{if(localStorage.getItem('rm-theme')==='dark')t='dark'}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#140D09':'#FFF1E2';var i=document.querySelector('link[rel="icon"]');if(i)i.href='../assets/'+(t==='dark'?'favicon-dark.svg':'favicon.svg')+'?v=14'})();
+</script>
+<link rel="apple-touch-icon" href="../assets/images/brand/razib-icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap"></noscript>
+<link rel="stylesheet" href="../css/style.css?v=14">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[download],[target=_blank]"}}]},"eagerness":"moderate"}]}
+</script>
+  <meta name="description" content="ATOMVERSE: explore all 118 chemical elements in 3D with custom GLSL Fresnel shells, real hydrogenic quantum orbitals (s, p, d, f), relativistic Oganesson electron gas, an interactive periodic table, Orbital Lab, Video Creation Studio and grounded science assistant.">
+  <meta name="author" content="Razib Miah">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <link rel="canonical" href="https://razib-miah.vercel.app/creations/atomverse.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Razib Miah">
+  <meta property="og:title" content="ATOMVERSE — Explore the Invisible Universe | Razib Miah">
+  <meta property="og:description" content="Interactive 118-element 3D atomic orbital visualizer, quantum laboratory, and cinematic video studio built with Three.js and custom GLSL shaders.">
+  <meta property="og:url" content="https://razib-miah.vercel.app/creations/atomverse.html">
+  <meta property="og:image" content="https://razib-miah.vercel.app/assets/images/creations/atomverse.webp?v=2">
+  <meta property="og:image:alt" content="ATOMVERSE 3D atomic orbital visualizer showing glowing Fresnel glass shells and quantum probability lobes">
+  <meta property="og:locale" content="en_BD">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ATOMVERSE — Explore the Invisible Universe | Razib Miah">
+  <meta name="twitter:description" content="Interactive 118-element 3D atomic orbital visualizer, quantum laboratory, and cinematic video studio.">
+  <meta name="twitter:image" content="https://razib-miah.vercel.app/assets/images/creations/atomverse.webp?v=2">
+</head>
+<body class="dp av-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="dp-bar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"><svg class="brand-svg" viewBox="0 0 64 64" width="31" height="31"><defs><linearGradient id="bmhSp" x1=".12" y1=".05" x2=".85" y2=".95"><stop offset="0%" stop-color="var(--mark-sp-a)"/><stop offset="100%" stop-color="var(--mark-sp-b)"/></linearGradient><linearGradient id="bmhTl" x1=".06" y1=".08" x2=".95" y2=".95"><stop offset="0%" stop-color="var(--mark-tl-a)"/><stop offset="36%" stop-color="var(--mark-tl-m,var(--a2))"/><stop offset="100%" stop-color="var(--mark-tl-b)"/></linearGradient><linearGradient id="bmhOrb" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0%" stop-color="var(--mark-orb-a,var(--a2))" stop-opacity="0"/><stop offset="14%" stop-color="var(--mark-orb-a,var(--a2))" stop-opacity=".94"/><stop offset="54%" stop-color="var(--mark-orb-m,var(--a2))" stop-opacity=".96"/><stop offset="100%" stop-color="var(--mark-orb-b,var(--a2))" stop-opacity=".98"/></linearGradient></defs><g transform="rotate(-12 32 31)"><ellipse cx="32" cy="31" rx="25" ry="8.5" fill="none" stroke="var(--mark-orbit-back,var(--blue))" stroke-width="1.52" stroke-opacity="var(--mark-orbit-back-op,.44)"/></g><circle cx="43.0" cy="13.6" r="1.4" fill="var(--mark-star-a,var(--a2))" opacity=".9"/><circle cx="48.2" cy="15.0" r="1.75" fill="var(--mark-star-b,var(--a2))"/><path d="M31.4 33.4 C34.0 32.2,37.2 31.8,38.8 32.8 C36.6 34.8,35.6 36.8,36.6 39.0 C41.8 41.8,48.4 47.0,54.0 53.8 C45.8 48.2,37.6 43.4,33.0 39.8 C30.8 38.2,30.0 35.4,31.4 33.4 Z" fill="url(#bmhTl)"/><path d="M18.6 10.6 C22.8 16.2,25.4 23.4,25.8 31.2 C26.1 37.8,27 40.4,28.2 41.8 C26.6 44.2,24.2 44.6,21.8 42.6 C18.2 39.6,17.2 32.8,20.2 25.4 C21.8 21.4,21.5 16.4,18.6 10.6 Z" fill="url(#bmhSp)"/><path d="M21.8 42.6 C24 44.6,26.8 44.4,28.6 41.8 C25.6 42.4,23.2 39.8,22.4 35.8 C21 29.6,22.2 25.8,25.6 24.2 C29.8 22.2,36 23.4,37.8 26.6 C39 29,36.4 31.8,31.4 33.2 C30.8 34.4,32.4 35.2,34.4 34.6 C41.6 32.8,44.8 28.4,42.8 24.6 C39.8 19,29 17.4,22.8 20.8 C17.6 23.8,17.2 33.2,20.8 39.8 C21.1 40.8,21.4 41.8,21.8 42.6 Z" fill="url(#bmhSp)"/><g transform="rotate(-12 32 31)"><path class="bm-orbit-f" d="M 55.2 27.83 A 25 8.5 0 0 1 7.8 33.13" fill="none" stroke="url(#bmhOrb)" stroke-width="1.82" stroke-linecap="round"/><g class="bm-spark"><circle cx="53.2" cy="26.2" r="5.0" fill="var(--mark-spark-halo,transparent)"/><circle cx="53.2" cy="26.2" r="2.9" fill="var(--mark-spark,var(--blue))"/><circle cx="52.6" cy="25.5" r="1.15" fill="#FFFDF8"/></g></g></svg></span><span class="brand-name"><b class="bn-first">Razib</b> <em class="bn-last grad">Miah</em></span></a>
+  <a class="dp-back" href="../index.html#beyond"><svg class="ic"><use href="#i-arrow-r"/></svg>Back to Portfolio</a>
+  <button class="sq-btn" id="themeBtn" type="button" aria-label="Change color theme"><svg class="ic i-sun"><use href="#i-sun"/></svg><svg class="ic i-moon"><use href="#i-moon"/></svg></button>
+</header>
+
+<main id="main" class="dp-main av-main">
+  <nav class="dp-crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span aria-hidden="true">/</span><a href="../index.html#beyond">Beyond the Code</a><span aria-hidden="true">/</span><span aria-current="page">ATOMVERSE</span></nav>
+
+  <header class="dp-head av-head">
+    <span class="eyebrow">Creative lab · Peak Edition</span>
+    <h1>ATOM<em>VERSE</em></h1>
+    <div class="ach-meta dp-meta">
+      <span class="ach-badge">All 118 Elements</span>
+      <span class="ach-badge dp-badge-alt">Three.js · GLSL · Real Orbitals</span>
+      <span class="ach-badge av-badge-teal">Video Studio &amp; Export</span>
+    </div>
+    <p class="cr-lead">Explore the invisible universe. A scientifically grounded 3D atomic orbital visualizer covering all 118 chemical elements with Fresnel glass shells, real spherical-harmonic orbitals (s, p, d, f), relativistic superheavy physics (Fl, Lv, Og), a complete interactive periodic table, a quantum orbital lab, and a timeline-driven video generator.</p>
+    <div class="av-hero-ctas">
+      <a class="btn btn-grad" href="#avStageSec">Launch 3D Explorer</a>
+      <a class="btn btn-line" href="#avTableSec">Explore Periodic Table</a>
+      <a class="btn btn-line" href="#avStudioSec">Create Cinematic Video</a>
+    </div>
+  </header>
+
+  <nav class="av-dock" aria-label="ATOMVERSE workspaces">
+    <a href="#avStageSec" class="is-active"><b>01</b>3D Explorer</a>
+    <a href="#avTableSec"><b>02</b>Periodic Table (118)</a>
+    <a href="#avLabSec"><b>03</b>Orbital Lab</a>
+    <a href="#avStudioSec"><b>04</b>Video Studio</a>
+    <a href="#avAiSec"><b>05</b>Science AI</a>
+  </nav>
+
+  <!-- ================= 01. CINEMATIC 3D STAGE & DOSSIER ================= -->
+  <section class="av-section" id="avStageSec" aria-labelledby="avStageTitle">
+    <div class="av-stage-grid">
+      <div class="av-stage-col">
+        <div class="av-frame-wrap" id="avFrameWrap" data-aspect="9:16">
+          <canvas id="avWebGL" class="av-webgl-hidden" width="900" height="900" aria-hidden="true"></canvas>
+          <canvas id="avStageCanvas" width="720" height="1280" role="img" aria-label="Interactive 3D atomic visualization showing glowing Fresnel electron shells, orbital probability lobes, and sourced atomic radius"></canvas>
+
+          <div class="av-hud-top">
+            <span class="av-live-pill"><i aria-hidden="true"></i><span id="avModeTag">118-Element Tour</span></span>
+            <div class="av-hud-btns">
+              <button type="button" class="av-chip-btn" id="avBtnAspect" title="Cycle aspect ratio (9:16, 16:9, 1:1)">9:16</button>
+              <button type="button" class="av-chip-btn" id="avBtnReset" title="Reset camera angle (or double-click stage)">Reset</button>
+              <button type="button" class="av-chip-btn" id="avBtnFull" title="Toggle fullscreen">Full</button>
+            </div>
+          </div>
+
+          <div class="av-drag-hint" aria-hidden="true">Drag to orbit · scroll/pinch to zoom · double-click to reset</div>
+        </div>
+
+        <div class="av-transport" role="toolbar" aria-label="Sequence playback controls">
+          <button type="button" class="av-icon-btn" id="avPrev" aria-label="Previous element">‹</button>
+          <button type="button" class="av-play-btn" id="avPlayPause" aria-pressed="true" aria-label="Pause tour">
+            <svg class="ic i-pause"><use href="#i-pause"/></svg>
+            <svg class="ic i-play"><use href="#i-play"/></svg>
+            <span id="avPlayLbl">Pause</span>
+          </button>
+          <button type="button" class="av-icon-btn" id="avNext" aria-label="Next element">›</button>
+          <div class="av-scrub-wrap">
+            <input type="range" id="avScrub" min="1" max="118" value="1" aria-label="Select atomic number from 1 to 118">
+            <span class="av-scrub-read" id="avScrubRead">1 / 118</span>
+          </div>
+          <select id="avTourSelect" class="av-select" aria-label="Curated tour sequence">
+            <option value="all118">All 118 · 60s Tour</option>
+            <option value="ref19">19 Reference Highlights</option>
+            <option value="exceptions">20 Aufbau Exceptions</option>
+            <option value="superheavy">Superheavy Finale (104–118)</option>
+            <option value="noble">Noble Gases</option>
+            <option value="alkali">Alkali Metals</option>
+            <option value="single">Single Element Inspect</option>
+          </select>
+        </div>
+
+        <div class="av-quick-bar">
+          <button type="button" class="sci-btn" id="avSnapPng">Snapshot PNG</button>
+          <a class="sci-btn av-cta-inline" href="#avStudioSec">Open Video Studio →</a>
+        </div>
+      </div>
+
+      <!-- Scientific Dossier + Visual Controls -->
+      <aside class="av-side">
+        <div class="av-dossier" id="avDossier" aria-live="polite">
+          <div class="av-dos-head">
+            <div class="av-dos-id">
+              <span class="av-dos-z" id="avDosZ">Z = 1</span>
+              <h2 id="avStageTitle" class="av-dos-title"><span id="avDosSym">H</span> <em id="avDosName">Hydrogen</em></h2>
+              <p class="av-dos-sub" id="avDosCat">Nonmetal · s-block · Period 1, Group 1</p>
+            </div>
+            <div class="av-dos-badges">
+              <span class="av-pill-status" id="avDosUnc">Experimental</span>
+              <button type="button" class="av-star-btn" id="avSaveEl" aria-pressed="false" title="Save element to bookmarks">☆ Save</button>
+            </div>
+          </div>
+
+          <p class="av-dos-summary" id="avDosSummary">Loading verified scientific dataset…</p>
+
+          <div class="av-dos-exc" id="avDosExc" hidden>
+            <strong>Exceptional Electron Configuration</strong>
+            <p id="avDosExcText"></p>
+          </div>
+
+          <div class="av-cfg-box">
+            <div class="av-cfg-row"><span>Electron config</span><code id="avDosCfg">1s¹</code></div>
+            <div class="av-cfg-row"><span>Shorthand</span><code id="avDosCfgSem">1s¹</code></div>
+            <div class="av-shells" id="avDosShells" aria-label="Electrons per shell"></div>
+          </div>
+
+          <div class="av-radii-box">
+            <div class="av-box-head">
+              <h3>Atomic Radii (pm)</h3>
+              <span class="av-box-note">Select convention on stage</span>
+            </div>
+            <div class="av-radii-list" id="avDosRadii"></div>
+          </div>
+
+          <div class="av-props-grid" id="avDosProps"></div>
+
+          <div class="av-dos-nat" id="avDosNat"></div>
+          <div class="av-nuc-note" id="avDosNuc"></div>
+          <div class="av-spec-box" id="avDosSpec" hidden>
+            <div class="av-box-head"><h3>NIST Visible Emission Spectrum</h3><span class="av-box-note">380–740 nm</span></div>
+            <div class="av-spec-bar" id="avDosSpecBar"></div>
+            <div class="av-spec-lines" id="avDosSpecLines"></div>
+          </div>
+
+          <div class="av-dos-actions">
+            <button type="button" class="sci-btn" id="avBtnCompare">Compare…</button>
+            <button type="button" class="sci-btn" id="avBtnToLab">Inspect in Orbital Lab</button>
+            <button type="button" class="sci-btn" id="avBtnAddScene">+ Add to Video</button>
+          </div>
+        </div>
+
+        <details class="av-controls-panel" open>
+          <summary>3D Rendering &amp; Scientific Controls</summary>
+          <div class="av-ctrl-grid">
+            <label class="av-ctrl-field">
+              <span>Visualization Mode</span>
+              <select id="avRenderMode" class="av-select">
+                <option value="hybrid">Hybrid (Shells + Lobes + Cloud)</option>
+                <option value="cinematic">Cinematic Shells + Lobes</option>
+                <option value="cloud">Quantum Probability Cloud |ψ|²</option>
+                <option value="shells">Educational Shell Model</option>
+              </select>
+            </label>
+            <label class="av-ctrl-field">
+              <span>Radius Convention</span>
+              <select id="avRadiusConv" class="av-select">
+                <option value="covalent">Covalent · Pyykkö (2009)</option>
+                <option value="empirical">Empirical · Slater (1964)</option>
+                <option value="vdw">van der Waals · Bondi/Mantina</option>
+                <option value="calculated">Calculated · Clementi–Raimondi</option>
+              </select>
+            </label>
+            <label class="av-ctrl-field">
+              <span>Color Palette</span>
+              <select id="avColorMode" class="av-select">
+                <option value="spectrum">Jewel Spectrum (Z=1→118)</option>
+                <option value="physical">Real Nature Color (118 Elements)</option>
+                <option value="portfolio">Portfolio Harmony (Theme Match)</option>
+                <option value="phase">Quantum Phase (+ψ Gold / −ψ Blue)</option>
+                <option value="violet">Violet &amp; Magenta Nebula</option>
+                <option value="cyan">Cyan &amp; Emerald Plasma</option>
+              </select>
+            </label>
+            <label class="av-ctrl-field">
+              <span>Quality</span>
+              <select id="avQuality" class="av-select">
+                <option value="high">High (Desktop)</option>
+                <option value="balanced">Balanced</option>
+                <option value="lite">Lite (Battery / Mobile)</option>
+              </select>
+            </label>
+            <label class="sci-range av-ctrl-range">Speed <output id="avSpeedOut">1.0×</output><input type="range" id="avSpeed" min="0.2" max="2.5" step="0.1" value="1"></label>
+            <label class="sci-range av-ctrl-range">Shell opacity <output id="avOpOut">92%</output><input type="range" id="avShellOp" min="0.15" max="1" step="0.05" value="0.92"></label>
+            <label class="sci-range av-ctrl-range">Particle density <output id="avDensOut">1.0×</output><input type="range" id="avDensity" min="0.3" max="1.6" step="0.1" value="1"></label>
+          </div>
+          <div class="av-toggle-row">
+            <button type="button" class="sci-btn" id="avTogShells" aria-pressed="true">Shells</button>
+            <button type="button" class="sci-btn" id="avTogOrbitals" aria-pressed="true">Orbitals</button>
+            <button type="button" class="sci-btn" id="avTogNucleus" aria-pressed="true">Nucleus</button>
+            <button type="button" class="sci-btn" id="avTogComets" aria-pressed="true">Comets</button>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 02. INTERACTIVE 118-ELEMENT PERIODIC TABLE ================= -->
+  <section class="av-section" id="avTableSec" aria-labelledby="avTableTitle">
+    <div class="av-sec-head">
+      <div>
+        <span class="eyebrow">All 118 chemical elements</span>
+        <h2 id="avTableTitle" class="cr-h2">Interactive Periodic <em>Table</em></h2>
+      </div>
+      <div class="av-table-stats" id="avTableCount">Showing 118 of 118</div>
+    </div>
+
+    <div class="av-table-filters">
+      <div class="av-tf-row av-tf-top">
+        <input type="search" id="avSearch" class="av-input" placeholder="Search name, symbol, or Z (e.g. Cu, 29)…" aria-label="Search elements">
+        <select id="avTableColorMode" class="av-select" aria-label="Periodic table color grading">
+          <option value="element">Element Own Color (Spectrum)</option>
+          <option value="physical">Real Nature Color (Observed)</option>
+          <option value="block">Block (s / p / d / f)</option>
+        </select>
+        <button type="button" class="sci-btn" id="avFilterReset">Reset</button>
+      </div>
+      <div class="av-tf-row">
+        <select id="avFilterCat" class="av-select" aria-label="Filter by category">
+          <option value="all">All categories</option>
+          <option value="alkali metal">Alkali metal</option>
+          <option value="alkaline earth">Alkaline earth</option>
+          <option value="transition metal">Transition metal</option>
+          <option value="post-transition metal">Post-transition metal</option>
+          <option value="metalloid">Metalloid</option>
+          <option value="nonmetal">Nonmetal</option>
+          <option value="halogen">Halogen</option>
+          <option value="noble gas">Noble gas</option>
+          <option value="lanthanide">Lanthanide</option>
+          <option value="actinide">Actinide</option>
+          <option value="unknown (predicted)">Unknown (predicted)</option>
+        </select>
+        <select id="avFilterPeriod" class="av-select" aria-label="Filter by period">
+          <option value="all">All periods</option>
+          <option value="1">Period 1</option><option value="2">Period 2</option><option value="3">Period 3</option>
+          <option value="4">Period 4</option><option value="5">Period 5</option><option value="6">Period 6</option><option value="7">Period 7</option>
+        </select>
+        <select id="avFilterGroup" class="av-select" aria-label="Filter by group">
+          <option value="all">All groups</option>
+        </select>
+        <div class="sci-group" role="group" aria-label="Filter by block">
+          <button type="button" class="sci-btn av-blk-btn" data-block="all" aria-pressed="true">All</button>
+          <button type="button" class="sci-btn av-blk-btn" data-block="s" aria-pressed="false">s</button>
+          <button type="button" class="sci-btn av-blk-btn" data-block="p" aria-pressed="false">p</button>
+          <button type="button" class="sci-btn av-blk-btn" data-block="d" aria-pressed="false">d</button>
+          <button type="button" class="sci-btn av-blk-btn" data-block="f" aria-pressed="false">f</button>
+        </div>
+        <button type="button" class="sci-btn" id="avFilterExc" aria-pressed="false">Exceptions (20)</button>
+        <button type="button" class="sci-btn" id="avFilterSaved" aria-pressed="false">Saved</button>
+      </div>
+    </div>
+
+    <div class="av-pt-preview" id="avPtPreview" aria-live="polite">
+      <span class="av-pt-prev-badge" id="avPtPrevSym">H</span>
+      <div class="av-pt-prev-main">
+        <strong id="avPtPrevName">1 · Hydrogen</strong>
+        <span id="avPtPrevMeta">Loading element details…</span>
+      </div>
+      <div class="av-pt-prev-spec" id="avPtPrevSpec" hidden></div>
+    </div>
+
+    <div class="av-ptable-scroll" tabindex="0" aria-label="Scrollable 18-column periodic table">
+      <div class="av-ptable" id="avPtable"></div>
+    </div>
+
+    <div class="av-legend">
+      <span><i class="av-leg-exc">★</i> Aufbau exception (20)</span>
+      <span><i class="av-leg-pred">~</i> Predicted / unmeasured superheavy properties (Z ≥ 104)</span>
+      <span>Click any element to morph the 3D stage. Use Compare below to inspect any two side-by-side.</span>
+    </div>
+
+    <!-- Side-by-Side Comparison Card -->
+    <div class="av-compare" id="avCompareBox">
+      <div class="av-cmp-head">
+        <h3>Element Comparison</h3>
+        <div class="av-cmp-picks">
+          <select id="avCmpA" class="av-select" aria-label="First element to compare"></select>
+          <span class="av-cmp-vs">vs</span>
+          <select id="avCmpB" class="av-select" aria-label="Second element to compare"></select>
+        </div>
+      </div>
+      <div class="av-cmp-grid" id="avCmpGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================= 03. QUANTUM ORBITAL LABORATORY ================= -->
+  <section class="av-section" id="avLabSec" aria-labelledby="avLabTitle">
+    <div class="av-sec-head">
+      <div>
+        <span class="eyebrow">Exact hydrogenic wavefunctions</span>
+        <h2 id="avLabTitle" class="cr-h2">Quantum Orbital <em>Laboratory</em></h2>
+      </div>
+      <button type="button" class="sci-btn" id="avLabActivate">Load into 3D Stage</button>
+    </div>
+
+    <div class="av-lab-grid">
+      <div class="av-lab-panel">
+        <div class="av-lab-presets" role="group" aria-label="Quick quantum orbital presets">
+          <button type="button" class="sci-btn" data-nlm="1,0,0">1s</button>
+          <button type="button" class="sci-btn" data-nlm="2,0,0">2s</button>
+          <button type="button" class="sci-btn" data-nlm="2,1,0">2p<sub>z</sub></button>
+          <button type="button" class="sci-btn" data-nlm="3,1,1">3p<sub>x</sub></button>
+          <button type="button" class="sci-btn" data-nlm="3,2,0">3d<sub>z²</sub></button>
+          <button type="button" class="sci-btn" data-nlm="3,2,2">3d<sub>x²−y²</sub></button>
+          <button type="button" class="sci-btn" data-nlm="4,3,-2">4f<sub>xyz</sub></button>
+          <button type="button" class="sci-btn" data-nlm="4,3,0">4f<sub>z³</sub></button>
+          <button type="button" class="sci-btn" data-nlm="5,3,2">5f<sub>z(x²−y²)</sub></button>
+        </div>
+
+        <div class="av-lab-sliders">
+          <label class="av-sl-field"><span>Principal n <output id="avLabNOut">3</output></span><input type="range" id="avLabN" min="1" max="7" value="3"></label>
+          <label class="av-sl-field"><span>Angular l <output id="avLabLOut">2 (d)</output></span><input type="range" id="avLabL" min="0" max="2" value="2"></label>
+          <label class="av-sl-field"><span>Magnetic m <output id="avLabMOut">0</output></span><input type="range" id="avLabM" min="-2" max="2" value="0"></label>
+          <label class="av-sl-field"><span>Probability cutoff <output id="avLabThrOut">0.02</output></span><input type="range" id="avLabThr" min="0.00" max="0.18" step="0.01" value="0.02"></label>
+        </div>
+
+        <div class="av-lab-meta" id="avLabMeta"></div>
+        <p class="sci-explain av-lab-note">Orbitals are 3D probability distributions ψ<sub>nlm</sub>(r, θ, φ) = R<sub>nl</sub>(r) Y<sub>lm</sub>(θ, φ), not circular planetary tracks. The 3D stage renders exact real cubic spherical harmonics and Monte-Carlo sampled |ψ|² clouds using the single shared WebGL renderer.</p>
+      </div>
+
+      <div class="av-lab-charts">
+        <div class="av-chart-card">
+          <div class="av-chart-head"><strong>Radial probability P(r) = r² |R<sub>nl</sub>(r)|²</strong><span id="avRadialInfo">—</span></div>
+          <canvas id="avRadialCanvas" width="540" height="220" role="img" aria-label="Radial probability distribution curve marking radial nodes"></canvas>
+        </div>
+        <div class="av-chart-card">
+          <div class="av-chart-head"><strong id="avSliceTitle">2D Phase Cross-Section Slice (xz plane)</strong><span>+ψ gold · −ψ blue</span></div>
+          <canvas id="avSliceCanvas" width="320" height="220" role="img" aria-label="2D cross section heatmap showing positive and negative orbital wavefunction lobes"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04. VIDEO CREATION STUDIO & TIMELINE ================= -->
+  <section class="av-section" id="avStudioSec" aria-labelledby="avStudioTitle">
+    <div class="av-sec-head">
+      <div>
+        <span class="eyebrow">Cinematic storytelling</span>
+        <h2 id="avStudioTitle" class="cr-h2">Video Creation <em>Studio</em></h2>
+      </div>
+      <div class="av-studio-proj-bar">
+        <select id="avProjSelect" class="av-select" aria-label="Saved video projects"></select>
+        <button type="button" class="sci-btn" id="avProjNew">New</button>
+        <button type="button" class="sci-btn" id="avProjSave">Save</button>
+        <button type="button" class="sci-btn" id="avProjDup">Duplicate</button>
+        <button type="button" class="sci-btn" id="avProjDel">Delete</button>
+      </div>
+    </div>
+
+    <div class="av-studio-grid">
+      <div class="av-studio-left">
+        <div class="av-studio-row">
+          <label class="av-ctrl-field"><span>Project name</span><input type="text" id="avProjName" class="av-input" value="Reference Highlights"></label>
+          <label class="av-ctrl-field"><span>Resolution</span>
+            <select id="avExportRes" class="av-select">
+              <option value="720x1280">9:16 Portrait · 720×1280 (Fast)</option>
+              <option value="1080x1920">9:16 Portrait · 1080×1920 (Full HD)</option>
+              <option value="1280x720">16:9 Cinema · 1280×720</option>
+              <option value="1920x1080">16:9 Cinema · 1920×1080 (Full HD)</option>
+              <option value="1080x1080">1:1 Square · 1080×1080</option>
+            </select>
+          </label>
+          <label class="av-ctrl-field"><span>Frame rate</span>
+            <select id="avExportFps" class="av-select"><option value="30">30 FPS</option><option value="60">60 FPS</option></select>
+          </label>
+          <label class="av-ctrl-field"><span>Audio track</span>
+            <select id="avAudioMode" class="av-select">
+              <option value="synth">Built-in Ambient Synth (Royalty-free)</option>
+              <option value="none">Silent</option>
+              <option value="upload">Uploaded Audio File</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="av-studio-row av-studio-row2">
+          <label class="av-ctrl-field"><span>Upload audio (.mp3/.wav/.ogg)</span><input type="file" id="avAudioFile" accept="audio/*" class="av-file"></label>
+          <label class="av-ctrl-field"><span>Custom watermark / footer</span><input type="text" id="avBrandText" class="av-input" placeholder="Leave empty for ATOMVERSE + source"></label>
+          <label class="av-check"><input type="checkbox" id="avShowSubs" checked> Burn captions / subtitles</label>
+        </div>
+
+        <div class="av-scene-add">
+          <select id="avAddElSelect" class="av-select" aria-label="Choose element to add"></select>
+          <button type="button" class="sci-btn" id="avBtnPushScene">+ Add Scene</button>
+          <button type="button" class="sci-btn" id="avBtnPack19">Load 19 Highlights</button>
+          <button type="button" class="sci-btn" id="avBtnPack118">Load All 118 (60s)</button>
+          <button type="button" class="sci-btn" id="avBtnPackExc">Load 20 Exceptions</button>
+          <button type="button" class="sci-btn" id="avBtnPackRand">Random 12</button>
+        </div>
+
+        <div class="av-timeline-head">
+          <strong>Scene Timeline</strong>
+          <span id="avTimelineSummary">0 scenes · 0.0 s</span>
+        </div>
+        <ol class="av-timeline" id="avTimeline" aria-label="Editable video scene timeline"></ol>
+      </div>
+
+      <aside class="av-export-card">
+        <h3>Preview &amp; Export</h3>
+        <p class="av-export-note">Renders directly from the live 3D WebGL stage + typography compositor into a downloadable video file via MediaRecorder (H.264 MP4 when supported by your browser, else WebM VP9/VP8). Includes a reproducible FFmpeg recipe for lossless studio H.264 transcoding.</p>
+
+        <div class="av-export-actions">
+          <button type="button" class="btn btn-grad" id="avPreviewSeq">Preview Sequence</button>
+          <button type="button" class="btn btn-line" id="avRenderVideo">Render &amp; Download Video</button>
+          <button type="button" class="sci-btn" id="avCancelRender" hidden>Cancel Render</button>
+          <button type="button" class="sci-btn" id="avExportJson">Export Project JSON</button>
+          <button type="button" class="sci-btn" id="avCopyFfmpeg">Download FFmpeg Recipe</button>
+        </div>
+
+        <div class="av-progress-wrap" id="avRenderStatus" hidden>
+          <div class="av-progress-bar"><span id="avProgressFill"></span></div>
+          <p id="avProgressTxt">Preparing…</p>
+        </div>
+
+        <div class="av-history">
+          <h4>Export History</h4>
+          <ul id="avExportHist"><li class="av-empty">No exports yet in this session.</li></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 05. GROUNDED SCIENCE AI ASSISTANT ================= -->
+  <section class="av-section" id="avAiSec" aria-labelledby="avAiTitle">
+    <div class="av-sec-head">
+      <div>
+        <span class="eyebrow">Verified database grounding</span>
+        <h2 id="avAiTitle" class="cr-h2">Science <em>Assistant</em> &amp; Script Generator</h2>
+      </div>
+      <div class="sci-group" role="group" aria-label="Explanation depth">
+        <button type="button" class="sci-btn av-lvl-btn" data-level="beginner" aria-pressed="false">Beginner</button>
+        <button type="button" class="sci-btn av-lvl-btn" data-level="intermediate" aria-pressed="true">Intermediate</button>
+        <button type="button" class="sci-btn av-lvl-btn" data-level="advanced" aria-pressed="false">Advanced</button>
+      </div>
+    </div>
+
+    <div class="av-ai-grid">
+      <div class="av-ai-card">
+        <h3>Ask About Any Element or Orbital</h3>
+        <div class="av-ai-chips">
+          <button type="button" class="sci-btn av-q-chip">Why is copper exceptional?</button>
+          <button type="button" class="sci-btn av-q-chip">Compare Cs and Fr</button>
+          <button type="button" class="sci-btn av-q-chip">Difference between s, p, d, f</button>
+          <button type="button" class="sci-btn av-q-chip">Explain Oganesson</button>
+        </div>
+        <div class="av-ai-row">
+          <input type="text" id="avAiInput" class="av-input" placeholder="Ask about chemistry, or say: Create a 60-second video of 20 interesting elements">
+          <button type="button" class="btn btn-grad" id="avAiSend">Ask / Build</button>
+        </div>
+        <div class="av-ai-out" id="avAiOut" aria-live="polite">Answers are grounded strictly in the verified 118-element dataset (<code>data/elements-118.json</code>) and exact quantum rules — works offline with zero API keys.</div>
+      </div>
+
+      <div class="av-ai-card">
+        <h3>Narration Script &amp; Subtitles</h3>
+        <p class="av-ai-sub">Automatically drafts a timed voiceover script + <code>.srt</code> captions for the current Video Studio timeline using verified data.</p>
+        <div class="av-ai-row">
+          <button type="button" class="sci-btn" id="avGenScript">Generate Script</button>
+          <button type="button" class="sci-btn" id="avDownSrt">Download .SRT</button>
+          <button type="button" class="sci-btn" id="avCopyScript">Copy Script</button>
+        </div>
+        <textarea id="avScriptBox" class="av-script-box" rows="7" readonly placeholder="Click “Generate Script” to narrate your timeline scenes…"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scientific Provenance Footer -->
+  <section class="cr-how av-prov">
+    <h2 class="cr-h2">Data Provenance &amp; Honesty</h2>
+    <ul class="bx-facts">
+      <li><b>Atomic weights &amp; properties:</b> IUPAC / PubChem (NCBI). Synthetic/radioactive elements without standard intervals display most-stable mass number in brackets (e.g., ²⁹⁴Og → <code>[294]</code>).</li>
+      <li><b>Atomic radii conventions:</b> Single-bond covalent radii from Pyykkö &amp; Atsumi (2009); empirical from Slater (1964); van der Waals from Bondi/Mantina/Alvarez; calculated from Clementi–Raimondi (1967). Missing values are never fabricated.</li>
+      <li><b>Exceptional configurations:</b> All 20 established Aufbau exceptions are preserved, including <code>Pd</code> (<code>4d¹⁰</code>) and <code>Lr</code> (<code>7p¹</code>, confirmed experimentally at 4.96 eV by Sato et al., <em>Nature</em> 2015).</li>
+      <li><b>Relativistic superheavies:</b> Elements Z ≥ 104 are clearly marked <em>predicted</em>. Oganesson's smeared electron-gas visualization references Jerabek et al., <em>Phys. Rev. Lett.</em> 120, 053001 (2018).</li>
+    </ul>
+  </section>
+
+  <div class="dp-end">
+    <a class="btn btn-grad" href="../index.html#beyond"><svg class="ic dp-flip"><use href="#i-arrow-r"/></svg>Back to Beyond the Code</a>
+    <a class="btn btn-line" href="science.html">Explore Science Universe</a>
+  </div>
+</main>
+
+<nav class="dp-float" aria-label="Quick links">
+  <a href="../index.html">Home</a>
+  <a href="../index.html#beyond">Back to Beyond the Code</a>
+</nav>
+
+<script src="../assets/vendor/gsap.min.js" defer></script>
+<script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="../assets/vendor/motion.min.js" defer></script>
+<script src="../js/motion-system.js?v=14" defer></script>
+<script src="../js/shared.js?v=14" defer></script>
+<script src="../js/atomverse-orbitals.js?v=14" defer></script>
+<script type="module" src="../js/atomverse-ui.js?v=14"></script>
+</body>
+</html>
