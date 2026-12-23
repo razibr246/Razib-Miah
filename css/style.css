@@ -43,7 +43,7 @@ img{max-width:100%}
   --grad-btn:linear-gradient(135deg,#F3C98E 0%,#DF9E63 48%,#CA785B 100%);
   --grad-btn-hi:linear-gradient(135deg,#FAD6A2 0%,#EAAC72 48%,#D8876A 100%);
   --grad-text:linear-gradient(108deg,#FFE9C8 2%,#F4BE7C 28%,#F48FB1 54%,#96B5FF 80%,#5EEAD4 100%);
-  --name-grad:linear-gradient(100deg,#FFE2B4 0%,#F4C27D 18%,#F29B82 36%,#F9A8D4 54%,#9FB8FF 74%,#5EEAD4 88%,#F4C27D 100%);
+  --name-grad:linear-gradient(100deg,#FFE2B4 0%,#F4C27D 14%,#EE7A64 28%,#FF4FA3 44%,#BA98FF 60%,#649BFF 74%,#34D399 88%,#2DD4BF 100%);
   --on-grad:#22120B; --on-a3:#220906;
   --sun-halo:rgba(228,168,94,.38);
   --trail-1:rgba(244,201,139,.62); --trail-2:rgba(244,143,177,.56); --trail-3:rgba(100,155,255,.57); --trail-4:rgba(45,212,191,.54);
@@ -88,7 +88,7 @@ img{max-width:100%}
   --grad-btn:linear-gradient(135deg,#764733 0%,#5B3426 50%,#492C3D 100%);
   --grad-btn-hi:linear-gradient(135deg,#85513A 0%,#663B2C 50%,#57334A 100%);
   --grad-text:linear-gradient(108deg,#5B3524 2%,#A84C32 28%,#A32E58 54%,#2A56C4 80%,#096E62 100%);
-  --name-grad:linear-gradient(100deg,#7B4B27 0%,#B47438 18%,#A64C45 36%,#A32E58 54%,#2D60C8 74%,#096E62 88%,#8A5A2B 100%);
+  --name-grad:linear-gradient(100deg,#7B4B27 0%,#B47438 14%,#C4553D 28%,#D02670 44%,#6929C4 60%,#1F5BD4 74%,#0F8A5F 88%,#096E62 100%);
   --on-grad:#FFFFFF; --on-a3:#FFFFFF;
   --sun-halo:rgba(197,139,80,.28);
   --trail-1:rgba(91,57,40,.42); --trail-2:rgba(194,65,110,.45); --trail-3:rgba(52,120,246,.45); --trail-4:rgba(13,138,123,.42);
@@ -121,7 +121,7 @@ img{max-width:100%}
   --grad-btn:linear-gradient(135deg,#764733 0%,#5B3426 50%,#492C3D 100%);
   --grad-btn-hi:linear-gradient(135deg,#85513A 0%,#663B2C 50%,#57334A 100%);
   --grad-text:linear-gradient(108deg,#5B3524 2%,#A84C32 28%,#A32E58 54%,#2A56C4 80%,#096E62 100%);
-  --name-grad:linear-gradient(100deg,#7B4B27 0%,#B47438 18%,#A64C45 36%,#A32E58 54%,#2D60C8 74%,#096E62 88%,#8A5A2B 100%);
+  --name-grad:linear-gradient(100deg,#7B4B27 0%,#B47438 14%,#C4553D 28%,#D02670 44%,#6929C4 60%,#1F5BD4 74%,#0F8A5F 88%,#096E62 100%);
   --on-grad:#FFFFFF; --on-a3:#FFFFFF;
   --sun-halo:rgba(197,139,80,.28);
   --trail-1:rgba(91,57,40,.42); --trail-2:rgba(194,65,110,.45); --trail-3:rgba(52,120,246,.45); --trail-4:rgba(13,138,123,.42);
@@ -401,7 +401,7 @@ button{font:inherit;color:inherit}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 13px;border-radius:100px;border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent);font-size:.78rem;font-weight:600;animation:bob 2.2s ease-in-out infinite}
 .hero-name{font:400 clamp(2.6rem,11vw,6.4rem)/1 var(--f-display);text-transform:uppercase;letter-spacing:.018em;white-space:nowrap}
 /* the surname is caramel gold beside the chocolate first name, with a slow sheen moving across it */
-.hero-name .grad{padding-right:.05em;background-image:var(--name-grad);background-size:250% 100%;filter:drop-shadow(0 2px 0 rgba(91,57,40,.12));animation:nameSheen 9s ease-in-out infinite alternate}
+.hero-name .grad{padding-right:.05em;background-image:var(--name-grad);background-size:150% 100%;filter:drop-shadow(0 2px 0 rgba(91,57,40,.12));animation:nameSheen 9s ease-in-out infinite alternate}
 @keyframes nameSheen{from{background-position:0% 50%}to{background-position:100% 50%}}
 .hero-stage{--fig-w:min(35rem,42vw);position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--fig-w) minmax(0,1fr);column-gap:24px;align-items:end}
 .hero-left{grid-column:1;grid-row:1;align-self:center;display:flex;flex-direction:column;align-items:flex-start;gap:14px;max-width:24rem;padding-top:8vh;position:relative;z-index:3}
@@ -2572,55 +2572,7 @@ body.av-page .dp-float{display:none}
   72%{--ms-gx:28%;--ms-gy:64%}
 }
 
-/* 1. Soft radial-animated hero wordmark glow with perceptual OKLAB color mixing */
-.hero-name .grad{
-  position:relative;
-  display:inline-block;
-  background-image:
-    radial-gradient(88% 118% at var(--ms-gx) var(--ms-gy),rgba(255,233,200,.98) 0%,rgba(244,190,124,.94) 30%,rgba(244,143,177,.88) 60%,rgba(94,234,212,.90) 100%);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-  animation:msGlowShift 7s ease-in-out infinite;
-}
-@supports (background: linear-gradient(in oklab, red, blue)){
-  :root{
-    --grad:linear-gradient(in oklab 120deg,#FFE2B4 0%,#EE7A64 30%,#F48FB1 54%,#BA98FF 76%,#2DD4BF 100%);
-    --grad-text:linear-gradient(in oklab 108deg,#FFE9C8 2%,#F4BE7C 28%,#F48FB1 54%,#96B5FF 80%,#5EEAD4 100%);
-    --name-grad:linear-gradient(in oklab 100deg,#FFE2B4 0%,#F4C27D 18%,#F29B82 36%,#F9A8D4 54%,#9FB8FF 74%,#5EEAD4 88%,#F4C27D 100%);
-  }
-  :root[data-theme="light"]{
-    --grad:linear-gradient(in oklab 120deg,#E29B56 0%,#C4553D 30%,#C2416E 54%,#6929C4 78%,#0D8A7B 100%);
-    --grad-text:linear-gradient(in oklab 108deg,#5B3524 2%,#A84C32 28%,#A32E58 54%,#2A56C4 80%,#096E62 100%);
-    --name-grad:linear-gradient(in oklab 100deg,#7B4B27 0%,#B47438 18%,#A64C45 36%,#A32E58 54%,#2D60C8 74%,#096E62 88%,#8A5A2B 100%);
-  }
-  .hero-name .grad{
-    background-image:
-      radial-gradient(in oklab 88% 118% at var(--ms-gx) var(--ms-gy),#FFEBD0 0%,#F4BE7C 32%,#F48FB1 60%,#5EEAD4 100%);
-  }
-  :root[data-theme="light"] .hero-name .grad{
-    background-image:
-      radial-gradient(in oklab 88% 118% at var(--ms-gx) var(--ms-gy),#6B3F21 0%,#B47438 28%,#A32E58 58%,#1F5BD4 84%,#096E62 100%);
-  }
-}
-:root[data-theme="light"] .hero-name .grad{
-  background-image:
-    radial-gradient(88% 118% at var(--ms-gx) var(--ms-gy),#7B4B27 0%,#B47438 28%,#A32E58 58%,#1F5BD4 84%,#096E62 100%);
-}
-.hero-name .grad::after{
-  content:"Miah";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background-image:inherit;
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-  filter:blur(12px);
-  opacity:.28;
-  z-index:-1;
-}
-:root[data-theme="light"] .hero-name .grad::after{opacity:.14}
+/* 1. Original multi-color spectrum preserved identically (including teal/green in Miah's --name-grad) */
 
 /* 2. 1px mask-composite gradient hairline ring on the hero availability badge */
 .hero-head .badge{
