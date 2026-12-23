@@ -193,6 +193,7 @@ function initPhenomenaPreview() {
   function updateDossier() {
     const div = activeIndex >= 0 ? DIVISIONS[activeIndex] : null;
     const isBn = lang === 'bn';
+    const toBn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
     if (langBtn) {
       langBtn.textContent = isBn ? 'EN / বাংলা' : 'বাংলা / EN';
@@ -206,7 +207,11 @@ function initPhenomenaPreview() {
     }
     if (playBtn) {
       playBtn.setAttribute('aria-pressed', String(!playing));
-      playBtn.setAttribute('aria-label', playing ? 'Pause animation' : 'Resume animation');
+      playBtn.setAttribute('aria-label', playing ? (isBn ? 'অ্যানিমেশন বিরতি' : 'Pause animation') : (isBn ? 'অ্যানিমেশন চালান' : 'Resume animation'));
+      playBtn.textContent = playing ? (isBn ? 'বিরতি' : 'Pause') : (isBn ? 'চালান' : 'Play');
+    }
+    if (resetBtn) {
+      resetBtn.textContent = isBn ? 'রিসেট' : 'Reset';
     }
 
     divButtons.forEach((btn, idx) => {
@@ -242,7 +247,7 @@ function initPhenomenaPreview() {
     }
 
     if (ui.kicker) ui.kicker.textContent = (isBn ? div.nameBn : div.nameEn) + (div.isCapital ? (isBn ? ' · রাজধানী' : ' · The Capital') : '');
-    if (ui.hudEyebrow) ui.hudEyebrow.textContent = isBn ? ('বিভাগ ০' + div.order + ' / ০৮') : ('DIVISION 0' + div.order + ' / 08');
+    if (ui.hudEyebrow) ui.hudEyebrow.textContent = isBn ? ('বিভাগ ০' + toBn(div.order) + ' / ০৮') : ('DIVISION 0' + div.order + ' / 08');
     if (ui.hudTitle) ui.hudTitle.textContent = div.nameEn.toUpperCase();
     if (ui.hudBn) ui.hudBn.textContent = div.nameBn;
     if (ui.hudSub) ui.hudSub.textContent = isBn ? div.subBn : div.subEn;
@@ -251,7 +256,7 @@ function initPhenomenaPreview() {
     if (ui.dosEra) ui.dosEra.textContent = isBn ? div.eraBn : div.eraEn;
     if (ui.dosLandmark) ui.dosLandmark.textContent = isBn ? div.landmarkBn : div.landmarkEn;
     if (ui.dosDesc) ui.dosDesc.textContent = isBn ? div.descBn : div.descEn;
-    if (ui.dosCount) ui.dosCount.textContent = (isBn ? div.districts + ' টি জেলা' : div.districts + ' Districts');
+    if (ui.dosCount) ui.dosCount.textContent = (isBn ? toBn(div.districts) + ' টি জেলা' : div.districts + ' Districts');
   }
 
   // Test WebGL support safely before mounting Three.js (no console errors if unavailable)
