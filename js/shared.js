@@ -213,13 +213,12 @@
   const rm = window.RMMotion;
   const initMagneticControls = () => {
     if (rm && rm.active && (rm.Motion || rm.gsap)) {
-      // Keep pull subtle so hit-targets never slide away under a fast click.
-      rm.bindMagnetic('.btn-grad, .btn-ghost, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn', el => (el.classList.contains('btn-grad') ? 3.5 : 4.5));
+      rm.bindMagnetic('.btn-grad, .btn-ghost, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn', el => (el.classList.contains('btn-grad') ? 6.5 : 8));
       rm.bindSpringPress('.btn, .sq-btn, .hire, .rail-btn, .dp-back, .pc-view, .pc-ico, .ach-btn, .ach-links a, .mini-btn, .lb-btn, .sk-ruler button, .sk-tab, .bx-share, .bot-chips button, .bot-expand, .bot-pause, .bot-voice-toggle, .bot-mic, .bot-send, .sci-btn, .sci-nav a, .bx-play, .bx-tempo');
       return;
     }
     if (finePointer && motion()) $$('.btn-grad, .hire, .rail-btn, .bot-fab, .nav .sq-btn, .dp-back, .dp-bar .sq-btn').forEach(el => {
-      const pull = el.classList.contains('btn-grad') ? 0.12 : 0.16;
+      const pull = el.classList.contains('btn-grad') ? 0.2 : 0.28;
       el.addEventListener('pointermove', e => {
         const r = el.getBoundingClientRect();
         const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -330,8 +329,8 @@
       py = src.clientY;
       prevX = px;
       prevY = py;
-      tilt = Math.round(Math.max(-12, Math.min(12, dx * 0.28 + dy * 0.08)) * 10) / 10;
-      place();
+      tilt = Math.round(Math.max(-16, Math.min(16, dx * 0.36 + dy * 0.12)) * 10) / 10;
+      if (!raf) raf = requestAnimationFrame(place);
       if (!shown) { shown = true; cur.classList.add('on'); }
       const t = e.target instanceof Element ? e.target : null;
       if (t !== lastTarget) {
@@ -339,21 +338,19 @@
         setMode(resolveMode(t));
       }
       const now = performance.now();
-      if (!mode && now - lastTrail > 62 && Math.hypot(dx, dy) > 4) {
+      if (!mode && now - lastTrail > 48 && Math.hypot(dx, dy) > 2) {
         lastTrail = now;
         trail(px, py);
       }
     };
-    const hideCursor = () => {
-      if (shown) { shown = false; cur.classList.remove('on', 'down', 'spark'); }
-      lastTarget = null;
-      setMode('');
-    };
-    document.addEventListener('pointermove', onPointerTrack, { passive: true });
-    document.documentElement.addEventListener('pointerleave', hideCursor, { passive: true });
-    addEventListener('blur', hideCursor, { passive: true });
-    addEventListener('pointercancel', hideCursor, { passive: true });
-    document.addEventListener('pointerup', () => cur.classList.remove('down'), { passive: true });
+    document.addEventListener('onpointerrawupdate' in document ? 'pointerrawupdate' : 'pointermove', onPointerTrack, { passive: true });
+    if ('onpointerrawupdate' in document) {
+      document.addEventListener('pointermove', e => {
+        if ((e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') || innerWidth <= 768) return;
+        const t = e.target instanceof Element ? e.target : null;
+        if (t !== lastTarget) { lastTarget = t; setMode(resolveMode(t)); }
+      }, { passive: true });
+    }
     document.addEventListener('pointerdown', e => {
       if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || innerWidth <= 768) {
         shown = false; cur.classList.remove('on', 'down'); root.classList.remove('has-cursor'); return;
