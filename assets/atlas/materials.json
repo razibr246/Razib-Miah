@@ -1,0 +1,21 @@
+{
+  "brick":     {"tex": "brick",      "scale": 2.4, "rough": 0.92, "normal": 1.0},
+  "redbrick":  {"tex": "redbrick",   "scale": 2.2, "rough": 0.9,  "normal": 1.0},
+  "oldbrick":  {"tex": "oldbrick",   "scale": 2.8, "rough": 0.95, "normal": 1.1},
+  "terra":     {"tex": "terra",      "scale": 2.0, "rough": 0.9,  "normal": 1.3},
+  "plaster":   {"tex": "plaster",    "scale": 4.0, "rough": 0.82, "normal": 0.5},
+  "aged":      {"tex": "aged",       "scale": 4.5, "rough": 0.93, "normal": 0.9},
+  "concrete":  {"tex": "concrete",   "scale": 6.0, "rough": 0.8,  "normal": 0.6},
+  "marble":    {"tex": "marble",     "scale": 3.0, "rough": 0.42, "normal": 0.4},
+  "stone":     {"tex": "stone",      "scale": 3.4, "rough": 0.9,  "normal": 1.0},
+  "tile":      {"tex": "tile",       "scale": 2.2, "rough": 0.85, "normal": 1.0},
+  "tin":       {"tex": "tin",        "scale": 2.0, "rough": 0.5,  "normal": 1.0, "metal": 0.35},
+  "wood":      {"tex": "wood",       "scale": 2.0, "rough": 0.72, "normal": 0.7},
+  "paving":    {"tex": "paving",     "scale": 2.4, "rough": 0.88, "normal": 0.8},
+  "paint":     {"rough": 0.5},
+  "steel":     {"rough": 0.42, "metal": 0.55},
+  "gold":      {"rough": 0.27, "metal": 1.0, "color": "#e2a640"},
+  "glass":     {"rough": 0.08, "metal": 0.0, "color": "#1c2a30", "window": true},
+  "dark":      {"rough": 1.0,  "color": "#0d0906", "window": true},
+  "flag":      {"rough": 0.8,  "flag": true}
+}

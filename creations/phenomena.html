@@ -1,92 +1,139 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah</title>
-<meta name="theme-color" content="#FFF1E2">
-<link rel="icon" href="../assets/favicon.svg?v=14" type="image/svg+xml">
+<meta name="theme-color" content="#140D09">
+<link rel="icon" href="../assets/favicon-dark.svg?v=14" type="image/svg+xml">
 <script>
-/* Light theme first for every visitor; a saved choice from the theme button wins. */
-(function(){var t='light';try{if(localStorage.getItem('rm-theme')==='dark')t='dark'}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#140D09':'#FFF1E2';var i=document.querySelector('link[rel="icon"]');if(i)i.href='../assets/'+(t==='dark'?'favicon-dark.svg':'favicon.svg')+'?v=14'})();
+/* Dark theme first for every visitor; a saved choice from the theme button wins. */
+(function(){var t='dark';try{if(localStorage.getItem('rm-theme')==='light')t='light'}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#140D09':'#FFF1E2';var i=document.querySelector('link[rel="icon"]');if(i)i.href='../assets/'+(t==='dark'?'favicon-dark.svg':'favicon.svg')+'?v=14'})();
 </script>
 <link rel="apple-touch-icon" href="../assets/images/brand/razib-icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600;700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600;700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap"></noscript>
-<link rel="stylesheet" href="../css/style.css?v=18">
+<link rel="stylesheet" href="../css/style.css?v=25">
 <script type="speculationrules">
 {"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[download],[target=_blank]"}}]},"eagerness":"moderate"}]}
 </script>
-  <meta name="description" content="PHENOMENA: The Living Atlas — Bilingual (English & Bengali) 3D geographic atlas of Bangladesh spanning 8 divisions, real GIS rivers & terrain, Sundarbans ecosystems, and a 64-district historical architecture documentary.">
+  <meta name="description" content="64 landmarks from the 64 districts of Bangladesh, modelled in Blender and rebuilt live in 3D, in English and Bangla.">
   <meta name="author" content="Razib Miah">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
   <link rel="canonical" href="https://razib-miah.vercel.app/creations/phenomena.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Razib Miah">
   <meta property="og:title" content="PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah">
-  <meta property="og:description" content="Interactive 3D Bangladesh atlas built with Next.js, Three.js, verified GIS geometry, photorealistic heritage plates, and a 64-district bilingual documentary.">
+  <meta property="og:description" content="64 landmarks from the 64 districts of Bangladesh, modelled in Blender and rebuilt live in 3D, in English and Bangla.">
   <meta property="og:url" content="https://razib-miah.vercel.app/creations/phenomena.html">
-  <meta property="og:image" content="https://razib-miah.vercel.app/assets/images/creations/phenomena.webp?v=2">
-  <meta property="og:image:alt" content="PHENOMENA: The Living Atlas photorealistic showcase of Bangladesh architecture and 3D GIS map">
+  <meta property="og:image" content="https://razib-miah.vercel.app/assets/images/creations/atlas-cover.webp?v=3">
+  <meta property="og:image:alt" content="Blender model of Jatiya Sangsad Bhaban standing in its lake">
   <meta property="og:locale" content="en_BD">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="PHENOMENA: The Living Atlas — Bangladesh 3D | Razib Miah">
-  <meta name="twitter:description" content="Bilingual 3D geographic atlas of Bangladesh across 8 divisions, Sundarbans ecosystems, and 64 districts.">
-  <meta name="twitter:image" content="https://razib-miah.vercel.app/assets/images/creations/phenomena.webp?v=2">
+  <meta name="twitter:description" content="64 landmarks from the 64 districts of Bangladesh, modelled in Blender and rebuilt live in 3D, in English and Bangla.">
+  <meta name="twitter:image" content="https://razib-miah.vercel.app/assets/images/creations/atlas-cover.webp?v=3">
   <style>
     .ph-badge-gold{color:#E5C783;background:rgba(16,43,33,.88);border-color:rgba(197,161,90,.48)}
     :root[data-theme="light"] .ph-badge-gold{color:#7B5816;background:rgba(197,161,90,.16);border-color:rgba(197,161,90,.46)}
-    .ph-stage-shell{margin-top:24px;border-radius:22px;overflow:hidden;border:1px solid rgba(197,161,90,.46);background:#071711;color:#F1E6CC;box-shadow:0 28px 64px -26px rgba(3,8,6,.75)}
-    .ph-stage{position:relative;aspect-ratio:16/10;min-height:360px;width:100%;overflow:hidden;background:radial-gradient(circle at 50% 45%,#102B21 0%,#071711 64%,#030806 100%);touch-action:none}
-    .ph-stage canvas{display:block;width:100%;height:100%;cursor:grab}
+    /* The stage keeps its own night-green palette in both themes: it is a lit scene, not a page surface. */
+    .ph-shell{--g:#E5C783;--g2:#C5A15A;--cream:#F1E6CC;margin-top:24px;border-radius:22px;overflow:hidden;border:1px solid rgba(197,161,90,.4);background:#071711;color:var(--cream);box-shadow:0 28px 64px -26px rgba(3,8,6,.75)}
+    @media (min-width:1240px){.ph-main{max-width:min(1360px,92vw)}.ph-main>.dp-head,.ph-main>.cr-how{max-width:1100px;margin-inline:auto}.ph-main>#phGrid{max-width:none}}
+    .ph-stage{position:relative;height:min(78vh,820px);min-height:520px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#102B21,#071711 64%,#030806);isolation:isolate}
+    .ph-stage:fullscreen{height:100%;border-radius:0}
+    .ph-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;outline:none;opacity:0;transition:opacity .8s}
+    .ph-stage.is-ready canvas{opacity:1}
     .ph-stage canvas:active{cursor:grabbing}
-    .ph-hud-top{position:absolute;inset:14px 14px auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:3}
-    .ph-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(7,23,17,.8);border:1px solid rgba(197,161,90,.44);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:#F1E6CC;pointer-events:auto}
-    .ph-pill i{width:7px;height:7px;border-radius:50%;background:#E5C783;box-shadow:0 0 10px #E5C783}
-    .ph-ctrls{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
-    .ph-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(7,23,17,.82);border:1px solid rgba(197,161,90,.44);color:#F1E6CC;font:600 .72rem var(--f-mono);letter-spacing:.06em;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
-    .ph-btn:hover{border-color:#E5C783;background:rgba(16,43,33,.94);transform:translateY(-1px)}
-    .ph-btn:focus-visible{outline:2px solid #E5C783;outline-offset:2px}
-    .ph-btn[aria-pressed="true"]{background:rgba(197,161,90,.24);border-color:#E5C783;color:#FFEBC2}
-    .ph-hud-cap{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:16px;background:linear-gradient(180deg,rgba(7,23,17,.74),rgba(3,8,6,.9));border:1px solid rgba(197,161,90,.36);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none;z-index:3}
-    .ph-hud-eyebrow{display:block;font:600 .66rem var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#E5C783}
-    .ph-hud-title{display:block;margin-top:2px;font-family:'Cinzel',Georgia,serif;font-size:clamp(1.25rem,2.4vw,1.85rem);font-weight:700;letter-spacing:.14em;color:#F1E6CC;line-height:1.15}
-    .ph-hud-bn{display:block;margin-top:2px;font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:1.05rem;color:#E5C783}
-    .ph-hud-sub{font-size:.82rem;color:rgba(241,230,204,.82);max-width:34ch;text-align:right}
-    .ph-toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-top:1px solid rgba(197,161,90,.28);background:#091d15}
-    .ph-chip{appearance:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(16,43,33,.72);border:1px solid rgba(197,161,90,.3);color:#F1E6CC;font:500 .76rem var(--f-body);cursor:pointer;transition:border-color .2s,background .2s}
-    .ph-chip:hover{border-color:#E5C783}
-    .ph-chip:focus-visible{outline:2px solid #E5C783;outline-offset:2px}
-    .ph-chip.is-active{background:linear-gradient(135deg,rgba(197,161,90,.28),rgba(23,110,104,.45));border-color:#E5C783;color:#FFF4D9;font-weight:600}
-    .ph-chip-num{font:600 .66rem var(--f-mono);color:#E5C783}
-    .ph-dossier{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:18px 20px;border-top:1px solid rgba(197,161,90,.24);background:linear-gradient(180deg,#081A13,#05100C)}
-    .ph-dos-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
-    .ph-dos-count{font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(23,110,104,.35);border:1px solid rgba(72,201,188,.38);color:#A8EFE6}
-    .ph-dos-era{font:500 .74rem var(--f-mono);color:#C5A15A}
-    .ph-dos-title{margin:0;font-family:'Cinzel',Georgia,serif;font-size:1.3rem;color:#F1E6CC}
-    .ph-dos-bn{margin:2px 0 8px;font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:.98rem;color:#E5C783}
-    .ph-dos-desc{margin:0;font-size:.9rem;line-height:1.62;color:rgba(241,230,204,.86)}
-    .ph-dos-box{padding:14px 16px;border-radius:14px;background:rgba(16,43,33,.52);border:1px solid rgba(197,161,90,.28);display:flex;flex-direction:column;justify-content:center;gap:6px}
-    .ph-dos-box small{font:600 .66rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#C5A15A}
-    .ph-dos-box strong{font-size:.95rem;color:#F1E6CC;line-height:1.45}
-    .ph-plate{margin-top:34px}
-    .ph-plate img{width:100%;height:auto;display:block;border-radius:20px;border:1px solid var(--line-hi)}
-    .ph-plate figcaption{margin-top:10px;font-size:.82rem;color:var(--sub);text-align:center}
-    .ph-div-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
-    .ph-div-card{padding:16px;border-radius:16px;background:var(--bg3);border:1px solid var(--line-hi);display:flex;flex-direction:column;gap:5px}
-    .ph-div-card span{font:600 .68rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--a1-ink)}
-    .ph-div-card h3{margin:0;font:500 1.04rem/1.25 var(--f-display);color:var(--head)}
-    .ph-div-card .ph-bn{font-family:'Noto Serif Bengali','Bangla Sangam MN',serif;font-size:.86rem;color:var(--teal-ink)}
-    .ph-div-card p{margin:4px 0 0;font-size:.84rem;line-height:1.5;color:var(--sub)}
-    @media (max-width:900px){.ph-div-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-dossier{grid-template-columns:minmax(0,1fr)}}
-    @media (max-width:600px){
-      .ph-stage{aspect-ratio:4/4.3;min-height:380px}
-      .ph-hud-cap{padding:12px 14px}
-      .ph-hud-sub{text-align:left;max-width:none}
-      .ph-div-grid{grid-template-columns:minmax(0,1fr)}
+    .ph-stage canvas:focus-visible{outline:2px solid var(--g);outline-offset:-4px}
+    .ph-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;transition:opacity .8s}
+    .ph-stage.is-ready .ph-poster{opacity:0}
+    .ph-stage.no-gl .ph-poster{opacity:1}
+    .ph-stage.no-gl canvas,.ph-stage.no-gl .ph-gl{display:none!important}
+    .ph-veil{position:absolute;inset:0;background:#050c09;opacity:0;pointer-events:none;transition:opacity .42s;z-index:2}
+    .ph-veil.is-on{opacity:1}
+    .ph-stage::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(4,10,8,.42),transparent 20%,transparent 58%,rgba(4,10,8,.78)),radial-gradient(70% 62% at 0% 100%,rgba(4,10,8,.62),transparent 72%),radial-gradient(120% 90% at 50% 45%,transparent 62%,rgba(3,8,6,.45))}
+    .ph-top{position:absolute;inset:16px 16px auto;z-index:4;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+    .ph-grp{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;align-content:flex-start}
+    .ph-grp:last-child{justify-content:flex-end}
+    .ph-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(7,23,17,.72);border:1px solid rgba(197,161,90,.38);color:var(--cream);font:500 .82rem var(--f-body);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,background .2s}
+    .ph-btn:hover{border-color:var(--g);background:rgba(16,43,33,.94)}
+    .ph-btn:focus-visible,.ph-chip:focus-visible,.ph-card:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+    .ph-btn[aria-pressed="true"]{background:rgba(197,161,90,.3);border-color:var(--g);color:#FFF1CF}
+    .ph-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .ph-btn[hidden]{display:none}
+    .ph-site-only{display:none}
+    .ph-stage.is-site .ph-site-only{display:flex}
+    .ph-cap{position:absolute;left:clamp(16px,2.6vw,34px);right:clamp(16px,2.6vw,34px);bottom:clamp(16px,2.6vw,30px);z-index:3;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;pointer-events:none;text-shadow:0 1px 14px rgba(0,0,0,.6)}
+    .ph-words{max-width:620px}
+    .ph-eyebrow{display:block;font:500 .8rem var(--f-body);color:var(--g)}
+    .ph-title{display:block;margin:4px 0 0;font:600 clamp(1.7rem,3.6vw,3.1rem)/1.08 'Cinzel',Georgia,serif;color:#FFF7E4;text-wrap:balance}
+    .ph-title:lang(bn),.ph-alt:lang(bn){font-family:'Noto Serif Bengali','Bangla Sangam MN',serif}
+    .ph-title:lang(bn){line-height:1.3}
+    .ph-alt{display:block;margin-top:4px;font:500 1.05rem 'Cinzel',Georgia,serif;color:var(--g)}
+    .ph-note{margin:10px 0 0;font-size:.95rem;line-height:1.6;color:rgba(241,230,204,.94);max-width:58ch}
+    .ph-stage:lang(bn) .ph-note{font-family:'Noto Serif Bengali','Bangla Sangam MN',serif}
+    .ph-fine{margin:6px 0 0;font-size:.78rem;color:rgba(241,230,204,.72)}
+    .ph-era{display:block;margin-top:8px;font:500 .82rem var(--f-body);color:rgba(241,230,204,.86)}
+    .ph-era:empty,.ph-fine:empty{display:none}
+    .ph-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+    .ph-load{position:absolute;left:50%;top:50%;z-index:5;width:min(320px,70%);transform:translate(-50%,-50%);padding:16px 20px;border-radius:16px;background:rgba(5,14,10,.82);border:1px solid rgba(197,161,90,.34);text-align:center;font-size:.9rem;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none}
+    .ph-load.is-on{opacity:1;visibility:visible}
+    .ph-load i{display:block;height:3px;margin-top:10px;border-radius:3px;background:var(--g);transform:scaleX(.05);transform-origin:0 50%;transition:transform .25s}
+    .ph-tip{position:absolute;left:0;top:0;z-index:4;display:flex;flex-direction:column;padding:8px 13px;border-radius:12px;background:rgba(5,14,10,.92);border:1px solid rgba(197,161,90,.4);font-size:.8rem;color:rgba(241,230,204,.86);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+    .ph-tip b{font-size:.92rem;color:var(--g)}
+    .ph-tip.is-on{opacity:1}
+    .ph-bar{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid rgba(197,161,90,.24);background:#091d15}
+    .ph-seek{flex:none;width:190px;margin:0}
+    .ph-seek input{width:100%;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(197,161,90,.42);background:#050f0b;color:var(--cream);font:500 1rem var(--f-body)}
+    .ph-seek input::placeholder{color:rgba(241,230,204,.7)}
+    .ph-seek input:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+    .ph-chips{display:flex;gap:8px;min-width:0;flex:1;padding:3px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent);mask-image:linear-gradient(90deg,#000 94%,transparent)}
+    .dp-float{transition:opacity .3s,visibility .3s}
+    .dp-float.ph-away{opacity:0;visibility:hidden}
+    .ph-chip{appearance:none;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(16,43,33,.72);border:1px solid rgba(197,161,90,.3);color:var(--cream);font:500 .84rem var(--f-body);cursor:pointer}
+    .ph-chip:hover{border-color:var(--g)}
+    .ph-chip.is-active{background:rgba(197,161,90,.26);border-color:var(--g);color:#FFF4D9}
+    .ph-chip-num{font:600 .74rem var(--f-mono);color:var(--g)}
+    .ph-hint{margin:12px 0 0;font-size:.86rem;color:var(--sub);text-align:center}
+    .ph-film{margin-top:18px;border-radius:20px;overflow:hidden;border:1px solid var(--line-hi);background:#050c09}
+    .ph-film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#050c09}
+    .ph-div{margin-top:34px}
+    .ph-div-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 14px;font:500 1.5rem/1.2 var(--f-display);color:var(--head)}
+    .ph-div-h span{font:600 .82rem var(--f-mono);color:var(--a1-ink)}
+    .ph-div-h em{font:500 1.05rem 'Noto Serif Bengali','Bangla Sangam MN',serif;color:var(--teal-ink)}
+    .ph-div-h small{margin-left:auto;font:500 .82rem var(--f-body);color:var(--sub)}
+    .ph-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+    .ph-card{display:flex;flex-direction:column;gap:3px;padding:0 0 14px;border-radius:16px;overflow:hidden;background:var(--bg3);border:1px solid var(--line-hi);color:var(--head);text-decoration:none;content-visibility:auto;contain-intrinsic-size:220px 240px;transition:border-color .2s,transform .3s}
+    .ph-card img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;margin-bottom:9px;background:#102B21;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+    .ph-card>:not(img){margin-inline:14px}
+    .ph-card b{font-weight:600;font-size:.96rem;line-height:1.35}
+    .ph-card-d{font-size:.8rem;color:var(--a1-ink)}
+    .ph-card-d i{font-style:normal;font-family:'Noto Serif Bengali','Bangla Sangam MN',serif}
+    .ph-card-e{font-size:.8rem;color:var(--sub)}
+    .ph-card.is-active{border-color:var(--a1-ink)}
+    @media (hover:hover){.ph-card:hover{border-color:var(--a1-ink);transform:translateY(-3px)}.ph-card:hover img{transform:scale(1.05)}}
+    @media (max-width:760px){
+      .ph-stage{height:min(84svh,700px)}
+      .ph-top{inset:10px 10px auto}
+      .ph-cap{flex-direction:column;align-items:stretch;gap:12px}
+      .ph-side{align-items:stretch;flex-direction:row;flex-wrap:wrap;justify-content:space-between}
+      .ph-btn{padding:0 11px;font-size:.78rem}
+      .ph-top .ph-grp{flex-wrap:nowrap;gap:5px}
+      .ph-top .ph-btn{min-width:38px;padding:0 9px}
+      .ph-top #phMap span{display:none}
+      .ph-bar{flex-direction:column;align-items:stretch;gap:10px}
+      .ph-seek{width:100%}
+      .ph-chips{flex:none}
+      .ph-note{font-size:.88rem;line-height:1.5}
+      .ph-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      .ph-card b{font-size:.88rem}
     }
+    /* seven buttons in one row: a little narrower on small phones, and pinching replaces the zoom buttons on the smallest */
+    @media (max-width:400px){.ph-top .ph-btn{min-width:36px;padding:0 6px}}
+    @media (max-width:350px){.ph-top #phOut,.ph-top #phIn{display:none}}
+    @media (prefers-reduced-motion:reduce){.ph-stage *,.ph-card,.ph-card img{transition:none!important}}
   </style>
 </head>
 <body class="dp">
@@ -106,97 +153,204 @@
   <button class="sq-btn" id="themeBtn" type="button" aria-label="Change color theme"><svg class="ic i-sun"><use href="#i-sun"/></svg><svg class="ic i-moon"><use href="#i-moon"/></svg></button>
 </header>
 
-<main id="main" class="dp-main">
+<main id="main" class="dp-main ph-main">
   <nav class="dp-crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span aria-hidden="true">/</span><a href="../index.html#beyond">Beyond the Code</a><span aria-hidden="true">/</span><span aria-current="page">PHENOMENA: The Living Atlas</span></nav>
 
   <header class="dp-head">
     <span class="eyebrow">Creative lab · Living Atlas</span>
     <h1>PHENOMENA: <em>The Living Atlas</em></h1>
     <div class="ach-meta dp-meta">
-      <span class="ach-badge">Next.js · Three.js</span>
-      <span class="ach-badge dp-badge-alt">GIS &amp; 64 Districts</span>
+      <span class="ach-badge">Blender · Three.js</span>
+      <span class="ach-badge dp-badge-alt">8 divisions, 64 districts</span>
       <span class="ach-badge ph-badge-gold">Bilingual EN / বাংলা</span>
     </div>
-    <p class="cr-lead"><strong>BANGLADESH / বাংলাদেশ</strong> — A bilingual 3D geographic atlas and historical architecture documentary spanning all eight divisions and 64 districts of Bangladesh, combining verified GIS boundaries, custom GLSL teal river water, Sundarbans mangrove ecosystems, and photorealistic architectural heritage.</p>
+    <p class="cr-lead">One landmark from each of Bangladesh's 64 districts, modelled in Blender and rebuilt in front of you. Fly down from the map, watch it assemble, then walk around it from daylight to night.</p>
   </header>
 
-  <section class="ph-stage-shell" aria-label="Interactive 3D Bangladesh Living Atlas preview">
-    <div class="ph-stage" id="phenomenaStage">
-      <canvas id="phCanvas" role="img" aria-label="Interactive 3D geographic atlas of Bangladesh with eight division landmarks, golden borders, rotating gear pedestal, and teal rivers"></canvas>
-      <div class="ph-hud-top">
-        <span class="ph-pill"><i aria-hidden="true"></i><span id="phKicker">8 Divisions · 64 Districts · 3D Atlas</span></span>
-        <div class="ph-ctrls" role="toolbar" aria-label="3D Atlas controls">
-          <button class="ph-btn" id="phLangBtn" type="button" aria-pressed="false" title="Switch language between English and Bengali">বাংলা / EN</button>
-          <button class="ph-btn" id="phModeBtn" type="button" aria-pressed="true" title="Toggle between guided tour and free orbit">Tour Mode</button>
-          <button class="ph-btn" id="phPlayBtn" type="button" aria-pressed="false" aria-label="Pause animation" title="Pause or resume animation">Pause / Play</button>
-          <button class="ph-btn" id="phResetBtn" type="button" title="Reset camera to full Bangladesh overview">Reset</button>
+  <section class="ph-shell" aria-label="Interactive 3D atlas of Bangladesh">
+    <div class="ph-stage" id="phStage">
+      <img class="ph-poster" id="phPoster" src="../assets/images/creations/atlas-cover.webp?v=3" alt="" width="1440" height="900">
+      <canvas id="phCanvas" tabindex="0" aria-label="3D scene. Drag or use the arrow keys to look around, plus and minus to zoom, N and P for the next and previous landmark."></canvas>
+      <div class="ph-veil" id="phVeil"></div>
+      <div class="ph-top">
+        <div class="ph-grp">
+          <button class="ph-btn ph-site-only ph-gl" id="phMap" type="button" data-tl="map" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-t="map">Map</span></button>
+          <button class="ph-btn ph-gl" id="phTour" type="button" aria-pressed="false"><span data-t="tour">Tour</span></button>
+          <button class="ph-btn" id="phLang" type="button" aria-pressed="false" aria-label="Switch between English and Bangla">বাংলা / EN</button>
+        </div>
+        <div class="ph-grp ph-gl">
+          <button class="ph-btn ph-site-only" id="phSound" type="button" data-tl="sound" aria-pressed="false" aria-label="Nature sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg></button>
+          <button class="ph-btn" id="phOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+          <button class="ph-btn" id="phIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+          <button class="ph-btn" id="phFull" type="button" data-tl="full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
       </div>
-      <div class="ph-hud-cap">
-        <div>
-          <span class="ph-hud-eyebrow" id="phHudEyebrow">PHENOMENA · THE LIVING ATLAS</span>
-          <strong class="ph-hud-title" id="phHudTitle">BANGLADESH</strong>
-          <span class="ph-hud-bn" id="phHudBn">বাংলাদেশ — নদী, ঐতিহ্য ও সৌন্দর্যের দেশ</span>
+      <div class="ph-load" id="phLoad" role="status"><span id="phLoadText">Loading</span><i id="phLoadBar"></i></div>
+      <div class="ph-tip" id="phTip" aria-hidden="true"></div>
+      <div class="ph-cap">
+        <div class="ph-words">
+          <span class="ph-eyebrow" id="phEyebrow">The Living Atlas</span>
+          <h2 class="ph-title" id="phTitle">Bangladesh</h2>
+          <span class="ph-alt" id="phTitleAlt" lang="bn">বাংলাদেশ</span>
+          <span class="ph-era" id="phEra"></span>
+          <p class="ph-note" id="phNote">64 districts, 64 landmarks. Choose a light on the map.</p>
+          <p class="ph-fine" id="phFine"></p>
         </div>
-        <span class="ph-hud-sub" id="phHudSub">Select any division below or drag to orbit in 3D</span>
+        <div class="ph-side">
+          <div class="ph-grp ph-site-only ph-gl" role="group" aria-label="Time of day">
+            <button class="ph-btn" type="button" data-mood="day" aria-pressed="true"><span data-t="day">Day</span></button>
+            <button class="ph-btn" type="button" data-mood="golden" aria-pressed="false"><span data-t="golden">Golden hour</span></button>
+            <button class="ph-btn" type="button" data-mood="dusk" aria-pressed="false"><span data-t="dusk">Dusk</span></button>
+            <button class="ph-btn" type="button" data-mood="night" aria-pressed="false"><span data-t="night">Night</span></button>
+          </div>
+          <div class="ph-grp">
+            <button class="ph-btn ph-site-only ph-gl" id="phRebuild" type="button"><span data-t="rebuild">Build again</span></button>
+            <button class="ph-btn" id="phPrev" type="button" data-tl="prev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button class="ph-btn" id="phNext" type="button" data-tl="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
       </div>
+      <span class="sr-only" id="phLive" aria-live="polite"></span>
     </div>
-
-    <div class="ph-toolbar" role="toolbar" aria-label="Fly to Bangladesh division">
-      <button class="ph-chip is-active" type="button" data-ph-div="overview" aria-pressed="true"><span class="ph-chip-num">BD</span><span class="ph-chip-lbl">All Bangladesh</span></button>
-      <button class="ph-chip" type="button" data-ph-div="chattogram" aria-pressed="false"><span class="ph-chip-num">01</span><span class="ph-chip-lbl">Chattogram</span></button>
-      <button class="ph-chip" type="button" data-ph-div="barishal" aria-pressed="false"><span class="ph-chip-num">02</span><span class="ph-chip-lbl">Barishal</span></button>
-      <button class="ph-chip" type="button" data-ph-div="khulna" aria-pressed="false"><span class="ph-chip-num">03</span><span class="ph-chip-lbl">Khulna</span></button>
-      <button class="ph-chip" type="button" data-ph-div="rajshahi" aria-pressed="false"><span class="ph-chip-num">04</span><span class="ph-chip-lbl">Rajshahi</span></button>
-      <button class="ph-chip" type="button" data-ph-div="rangpur" aria-pressed="false"><span class="ph-chip-num">05</span><span class="ph-chip-lbl">Rangpur</span></button>
-      <button class="ph-chip" type="button" data-ph-div="mymensingh" aria-pressed="false"><span class="ph-chip-num">06</span><span class="ph-chip-lbl">Mymensingh</span></button>
-      <button class="ph-chip" type="button" data-ph-div="sylhet" aria-pressed="false"><span class="ph-chip-num">07</span><span class="ph-chip-lbl">Sylhet</span></button>
-      <button class="ph-chip" type="button" data-ph-div="dhaka" aria-pressed="false"><span class="ph-chip-num">08</span><span class="ph-chip-lbl">Dhaka</span></button>
-    </div>
-
-    <div class="ph-dossier" aria-live="polite">
-      <div>
-        <div class="ph-dos-meta">
-          <span class="ph-dos-count" id="phDosCount">64 Districts</span>
-          <span class="ph-dos-era" id="phDosEra">64 Districts · Verified GIS &amp; River Delta</span>
-        </div>
-        <h2 class="ph-dos-title" id="phDosTitle">Bangladesh National Overview</h2>
-        <p class="ph-dos-bn" id="phDosBn">বাংলাদেশ · ৮টি বিভাগ</p>
-        <p class="ph-dos-desc" id="phDosDesc">Real divisional boundaries and river ribbons extruded above a brushed-gold gear pedestal. Click any of the eight divisions to fly directly to its landmark diorama.</p>
-      </div>
-      <div class="ph-dos-box">
-        <small>Featured Architectural &amp; Natural Heritage</small>
-        <strong id="phDosLandmark">Chattogram → Barishal → Khulna → Rajshahi → Rangpur → Mymensingh → Sylhet → Dhaka</strong>
-      </div>
+    <div class="ph-bar">
+      <form class="ph-seek" id="phSeek" role="search"><input id="phFind" type="search" list="phNames" autocomplete="off" enterkeyhint="go" placeholder="Find a district" aria-label="Find a district"><datalist id="phNames"></datalist></form>
+      <div class="ph-chips" id="phChips" role="group" aria-label="Divisions"></div>
     </div>
   </section>
+  <p class="ph-hint">Drag to look around. Pinch, use the + and − buttons, or hold Ctrl while scrolling to zoom.</p>
 
-  <figure class="ph-plate">
-    <img src="../assets/images/creations/phenomena.webp?v=2" srcset="../assets/images/creations/phenomena-720.webp?v=2 720w, ../assets/images/creations/phenomena.webp?v=2 1440w, ../assets/images/creations/phenomena-2x.webp?v=2 2880w" sizes="(max-width:900px) 94vw, 1120px" alt="PHENOMENA: The Living Atlas photorealistic architectural plates featuring Jatiya Sangsad Bhaban, the Sundarbans mangrove biosphere, Tajhat Palace, and Puthia Rajbari surrounding a 3D GIS map of Bangladesh" width="1440" height="900">
-    <figcaption>Photorealistic architectural &amp; ecosystem plates paired with verified geoBoundaries ADM1 &amp; Natural Earth river GIS geometry: Jatiya Sangsad Bhaban (Dhaka), Sundarbans Mangrove Biosphere (Khulna), Tajhat Palace (Rangpur), and Puthia Rajbari (Rajshahi).</figcaption>
-  </figure>
+  <!-- film:start -->
+  <section class="cr-how" aria-labelledby="phFilmTitle">
+    <h2 id="phFilmTitle" class="cr-h2">The film</h2>
+    <p>All 64 landmarks in under three minutes, rendered in Blender from the same models. The music is synthesised for the film, so turn the sound on.</p>
+    <div class="ph-film"><video controls playsinline preload="none" poster="../assets/atlas/film/atlas-film-poster.webp?v=2" width="1920" height="1080" aria-label="Film: PHENOMENA, the Living Atlas of Bangladesh">
+      <source src="../assets/atlas/film/atlas-film.webm?v=2" type='video/webm; codecs="av01.0.08M.10,opus"'>
+      <source src="../assets/atlas/film/atlas-film.mp4?v=2" type="video/mp4">
+      <a href="../assets/atlas/film/atlas-film.mp4?v=2">Download the film</a>
+    </video></div>
+  </section>
+  <!-- film:end -->
 
-  <section class="cr-how" aria-labelledby="phDivisionsTitle">
-    <h2 id="phDivisionsTitle" class="cr-h2">Eight Divisions, 64 Districts</h2>
-    <div class="ph-div-grid">
-      <article class="ph-div-card"><span>01 · 11 Districts</span><h3>Chattogram</h3><div class="ph-bn">চট্টগ্রাম</div><p>Maritime port on the Karnaphuli, Andarkilla Shahi Mosque, Mainamati Shalban Vihara, and Hill Tracts monasteries.</p></article>
-      <article class="ph-div-card"><span>02 · 6 Districts</span><h3>Barishal</h3><div class="ph-bn">বরিশাল</div><p>Delta waterways, historic twin-funnel Rocket paddle steamers, and Oxford Mission Epiphany Church.</p></article>
-      <article class="ph-div-card"><span>03 · 10 Districts</span><h3>Khulna</h3><div class="ph-bn">খুলনা</div><p>Sundarbans tidal mangrove biosphere with arching prop roots, Rupsha Bridge, and Bagerhat's Sixty Dome Mosque.</p></article>
-      <article class="ph-div-card"><span>04 · 8 Districts</span><h3>Rajshahi</h3><div class="ph-bn">রাজশাহী</div><p>Puthia Rajbari terracotta complex, Somapura Mahavihara (Paharpur), Mahasthangarh, and Choto Sona Mosque.</p></article>
-      <article class="ph-div-card"><span>05 · 8 Districts</span><h3>Rangpur</h3><div class="ph-bn">রংপুর</div><p>Tajhat Palace Indo-Saracenic dome, Dinajpur's Kantajew terracotta temple, and Saidpur's Chini Mosque.</p></article>
-      <article class="ph-div-card"><span>06 · 4 Districts</span><h3>Mymensingh</h3><div class="ph-bn">ময়মনসিংহ</div><p>Shashi Lodge portico and reflecting pools, Alexandra Castle, and Netrokona's Susang Durgapur heritage.</p></article>
-      <article class="ph-div-card"><span>07 · 4 Districts</span><h3>Sylhet</h3><div class="ph-bn">সিলেট</div><p>Emerald tea-garden terraces, misty haors, crimson arch of Keane Bridge, and Ali Amjad's Clock Tower.</p></article>
-      <article class="ph-div-card"><span>08 · 13 Districts</span><h3>Dhaka · Capital</h3><div class="ph-bn">ঢাকা · রাজধানী</div><p>Jatiya Sangsad Bhaban concrete-and-marble monumentality, Crescent Lake, Lalbagh Fort, and Sonargaon's Panam Nagar.</p></article>
-    </div>
+  <section class="cr-how" aria-labelledby="phDivisionsTitle" id="phGrid">
+    <h2 id="phDivisionsTitle" class="cr-h2">Eight divisions, 64 landmarks</h2>
+    <p>Pick any district to open its landmark in the scene above.</p>
+      <!-- cards:start (written by tools/atlas/page.py) -->
+      <section class="ph-div" aria-labelledby="div-dhaka">
+        <h3 class="ph-div-h" id="div-dhaka"><span>01</span>Dhaka <em lang="bn">ঢাকা</em><small>13 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#dhaka" data-slug="dhaka"><img src="../assets/images/creations/atlas/dhaka.webp?v=8" alt="3D model of Jatiya Sangsad Bhaban, Dhaka" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Dhaka <i lang="bn">ঢাকা</i></span><b>Jatiya Sangsad Bhaban</b><span class="ph-card-e">Louis Kahn, 1961–1982</span></a>
+          <a class="ph-card" href="#gazipur" data-slug="gazipur"><img src="../assets/images/creations/atlas/gazipur.webp?v=8" alt="3D model of Bhawal Rajbari, Gazipur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Gazipur <i lang="bn">গাজীপুর</i></span><b>Bhawal Rajbari</b><span class="ph-card-e">Zamindari era</span></a>
+          <a class="ph-card" href="#narayanganj" data-slug="narayanganj"><img src="../assets/images/creations/atlas/narayanganj.webp?v=8" alt="3D model of Panam Nagar, Sonargaon, Narayanganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Narayanganj <i lang="bn">নারায়ণগঞ্জ</i></span><b>Panam Nagar, Sonargaon</b><span class="ph-card-e">19th–early 20th century</span></a>
+          <a class="ph-card" href="#narsingdi" data-slug="narsingdi"><img src="../assets/images/creations/atlas/narsingdi.webp?v=8" alt="3D model of Lakshman Saha Zamindar Bari, Narsingdi" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Narsingdi <i lang="bn">নরসিংদী</i></span><b>Lakshman Saha Zamindar Bari</b><span class="ph-card-e">Zamindari era</span></a>
+          <a class="ph-card" href="#munshiganj" data-slug="munshiganj"><img src="../assets/images/creations/atlas/munshiganj.webp?v=8" alt="3D model of Idrakpur Fort, Munshiganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Munshiganj <i lang="bn">মুন্সীগঞ্জ</i></span><b>Idrakpur Fort</b><span class="ph-card-e">About 1660</span></a>
+          <a class="ph-card" href="#manikganj" data-slug="manikganj"><img src="../assets/images/creations/atlas/manikganj.webp?v=8" alt="3D model of Baliati Palace, Manikganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Manikganj <i lang="bn">মানিকগঞ্জ</i></span><b>Baliati Palace</b><span class="ph-card-e">19th century</span></a>
+          <a class="ph-card" href="#tangail" data-slug="tangail"><img src="../assets/images/creations/atlas/tangail.webp?v=8" alt="3D model of Atia Mosque, Tangail" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Tangail <i lang="bn">টাঙ্গাইল</i></span><b>Atia Mosque</b><span class="ph-card-e">1609</span></a>
+          <a class="ph-card" href="#kishoreganj" data-slug="kishoreganj"><img src="../assets/images/creations/atlas/kishoreganj.webp?v=8" alt="3D model of Pagla Mosque, Kishoreganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Kishoreganj <i lang="bn">কিশোরগঞ্জ</i></span><b>Pagla Mosque</b><span class="ph-card-e">By the Narasunda river</span></a>
+          <a class="ph-card" href="#faridpur" data-slug="faridpur"><img src="../assets/images/creations/atlas/faridpur.webp?v=8" alt="3D model of Mathurapur Deul, Faridpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Faridpur <i lang="bn">ফরিদপুর</i></span><b>Mathurapur Deul</b><span class="ph-card-e">About the 17th century</span></a>
+          <a class="ph-card" href="#rajbari" data-slug="rajbari"><img src="../assets/images/creations/atlas/rajbari.webp?v=8" alt="3D model of Nalia Jor Bangla Temple, Rajbari" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Rajbari <i lang="bn">রাজবাড়ী</i></span><b>Nalia Jor Bangla Temple</b><span class="ph-card-e">1655</span></a>
+          <a class="ph-card" href="#madaripur" data-slug="madaripur"><img src="../assets/images/creations/atlas/madaripur.webp?v=8" alt="3D model of Raja Ram Temple, Khalia, Madaripur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Madaripur <i lang="bn">মাদারীপুর</i></span><b>Raja Ram Temple, Khalia</b><span class="ph-card-e">17th–18th century</span></a>
+          <a class="ph-card" href="#gopalganj" data-slug="gopalganj"><img src="../assets/images/creations/atlas/gopalganj.webp?v=8" alt="3D model of Mausoleum of Sheikh Mujibur Rahman, Gopalganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Gopalganj <i lang="bn">গোপালগঞ্জ</i></span><b>Mausoleum of Sheikh Mujibur Rahman</b><span class="ph-card-e">Tungipara, opened 2001</span></a>
+          <a class="ph-card" href="#shariatpur" data-slug="shariatpur"><img src="../assets/images/creations/atlas/shariatpur.webp?v=8" alt="3D model of Padma Bridge, Shariatpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Shariatpur <i lang="bn">শরীয়তপুর</i></span><b>Padma Bridge</b><span class="ph-card-e">Opened 2022</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-chattogram">
+        <h3 class="ph-div-h" id="div-chattogram"><span>02</span>Chattogram <em lang="bn">চট্টগ্রাম</em><small>11 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#chattogram" data-slug="chattogram"><img src="../assets/images/creations/atlas/chattogram.webp?v=8" alt="3D model of Chandanpura Mosque, Chattogram" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Chattogram <i lang="bn">চট্টগ্রাম</i></span><b>Chandanpura Mosque</b><span class="ph-card-e">Rebuilt mid-20th century</span></a>
+          <a class="ph-card" href="#coxsbazar" data-slug="coxsbazar"><img src="../assets/images/creations/atlas/coxsbazar.webp?v=8" alt="3D model of Aggmeda Khyang, Cox&#x27;s Bazar" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Cox&#x27;s Bazar <i lang="bn">কক্সবাজার</i></span><b>Aggmeda Khyang</b><span class="ph-card-e">19th century</span></a>
+          <a class="ph-card" href="#rangamati" data-slug="rangamati"><img src="../assets/images/creations/atlas/rangamati.webp?v=8" alt="3D model of Hanging Bridge, Kaptai Lake, Rangamati" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Rangamati <i lang="bn">রাঙ্গামাটি</i></span><b>Hanging Bridge, Kaptai Lake</b><span class="ph-card-e">1980s</span></a>
+          <a class="ph-card" href="#khagrachhari" data-slug="khagrachhari"><img src="../assets/images/creations/atlas/khagrachhari.webp?v=8" alt="3D model of Shantipur Aranya Kutir, Khagrachhari" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Khagrachhari <i lang="bn">খাগড়াছড়ি</i></span><b>Shantipur Aranya Kutir</b><span class="ph-card-e">Panchhari</span></a>
+          <a class="ph-card" href="#bandarban" data-slug="bandarban"><img src="../assets/images/creations/atlas/bandarban.webp?v=8" alt="3D model of Buddha Dhatu Jadi, Bandarban" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Bandarban <i lang="bn">বান্দরবান</i></span><b>Buddha Dhatu Jadi</b><span class="ph-card-e">Completed 2000</span></a>
+          <a class="ph-card" href="#feni" data-slug="feni"><img src="../assets/images/creations/atlas/feni.webp?v=8" alt="3D model of Chandgazi Bhuiyan Mosque, Feni" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Feni <i lang="bn">ফেনী</i></span><b>Chandgazi Bhuiyan Mosque</b><span class="ph-card-e">17th century</span></a>
+          <a class="ph-card" href="#noakhali" data-slug="noakhali"><img src="../assets/images/creations/atlas/noakhali.webp?v=8" alt="3D model of Bajra Shahi Mosque, Noakhali" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Noakhali <i lang="bn">নোয়াখালী</i></span><b>Bajra Shahi Mosque</b><span class="ph-card-e">1741–42</span></a>
+          <a class="ph-card" href="#lakshmipur" data-slug="lakshmipur"><img src="../assets/images/creations/atlas/lakshmipur.webp?v=8" alt="3D model of Dalal Bazar Zamindar Bari, Lakshmipur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Lakshmipur <i lang="bn">লক্ষ্মীপুর</i></span><b>Dalal Bazar Zamindar Bari</b><span class="ph-card-e">Zamindari era</span></a>
+          <a class="ph-card" href="#chandpur" data-slug="chandpur"><img src="../assets/images/creations/atlas/chandpur.webp?v=8" alt="3D model of Hajiganj Boro Mosque, Chandpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Chandpur <i lang="bn">চাঁদপুর</i></span><b>Hajiganj Boro Mosque</b><span class="ph-card-e">20th century</span></a>
+          <a class="ph-card" href="#cumilla" data-slug="cumilla"><img src="../assets/images/creations/atlas/cumilla.webp?v=8" alt="3D model of Shalban Vihara, Mainamati, Cumilla" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Cumilla <i lang="bn">কুমিল্লা</i></span><b>Shalban Vihara, Mainamati</b><span class="ph-card-e">7th–12th century</span></a>
+          <a class="ph-card" href="#brahmanbaria" data-slug="brahmanbaria"><img src="../assets/images/creations/atlas/brahmanbaria.webp?v=8" alt="3D model of Arifail Mosque, Sarail, Brahmanbaria" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Brahmanbaria <i lang="bn">ব্রাহ্মণবাড়িয়া</i></span><b>Arifail Mosque, Sarail</b><span class="ph-card-e">1662</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-rajshahi">
+        <h3 class="ph-div-h" id="div-rajshahi"><span>03</span>Rajshahi <em lang="bn">রাজশাহী</em><small>8 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#rajshahi" data-slug="rajshahi"><img src="../assets/images/creations/atlas/rajshahi.webp?v=8" alt="3D model of Puthia Rajbari, Rajshahi" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Rajshahi <i lang="bn">রাজশাহী</i></span><b>Puthia Rajbari</b><span class="ph-card-e">1895</span></a>
+          <a class="ph-card" href="#naogaon" data-slug="naogaon"><img src="../assets/images/creations/atlas/naogaon.webp?v=8" alt="3D model of Somapura Mahavihara, Paharpur, Naogaon" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Naogaon <i lang="bn">নওগাঁ</i></span><b>Somapura Mahavihara, Paharpur</b><span class="ph-card-e">About 800 CE</span></a>
+          <a class="ph-card" href="#natore" data-slug="natore"><img src="../assets/images/creations/atlas/natore.webp?v=8" alt="3D model of Uttara Ganabhaban, Natore" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Natore <i lang="bn">নাটোর</i></span><b>Uttara Ganabhaban</b><span class="ph-card-e">Founded 1734, rebuilt after 1897</span></a>
+          <a class="ph-card" href="#chapainawabganj" data-slug="chapainawabganj"><img src="../assets/images/creations/atlas/chapainawabganj.webp?v=8" alt="3D model of Choto Sona Mosque, Chapainawabganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Chapainawabganj <i lang="bn">চাঁপাইনবাবগঞ্জ</i></span><b>Choto Sona Mosque</b><span class="ph-card-e">1493–1519</span></a>
+          <a class="ph-card" href="#bogura" data-slug="bogura"><img src="../assets/images/creations/atlas/bogura.webp?v=8" alt="3D model of Gokul Medh, Mahasthangarh, Bogura" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Bogura <i lang="bn">বগুড়া</i></span><b>Gokul Medh, Mahasthangarh</b><span class="ph-card-e">6th–7th century</span></a>
+          <a class="ph-card" href="#joypurhat" data-slug="joypurhat"><img src="../assets/images/creations/atlas/joypurhat.webp?v=8" alt="3D model of Baro Shibalaya, Joypurhat" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Joypurhat <i lang="bn">জয়পুরহাট</i></span><b>Baro Shibalaya</b><span class="ph-card-e">Bel Amla</span></a>
+          <a class="ph-card" href="#pabna" data-slug="pabna"><img src="../assets/images/creations/atlas/pabna.webp?v=8" alt="3D model of Hardinge Bridge, Pabna" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Pabna <i lang="bn">পাবনা</i></span><b>Hardinge Bridge</b><span class="ph-card-e">1915</span></a>
+          <a class="ph-card" href="#sirajganj" data-slug="sirajganj"><img src="../assets/images/creations/atlas/sirajganj.webp?v=8" alt="3D model of Hatikumrul Navaratna Temple, Sirajganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Sirajganj <i lang="bn">সিরাজগঞ্জ</i></span><b>Hatikumrul Navaratna Temple</b><span class="ph-card-e">18th century</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-khulna">
+        <h3 class="ph-div-h" id="div-khulna"><span>04</span>Khulna <em lang="bn">খুলনা</em><small>10 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#khulna" data-slug="khulna"><img src="../assets/images/creations/atlas/khulna.webp?v=8" alt="3D model of Khan Jahan Ali (Rupsha) Bridge, Khulna" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Khulna <i lang="bn">খুলনা</i></span><b>Khan Jahan Ali (Rupsha) Bridge</b><span class="ph-card-e">Opened 2005</span></a>
+          <a class="ph-card" href="#bagerhat" data-slug="bagerhat"><img src="../assets/images/creations/atlas/bagerhat.webp?v=8" alt="3D model of Sixty Dome Mosque, Bagerhat" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Bagerhat <i lang="bn">বাগেরহাট</i></span><b>Sixty Dome Mosque</b><span class="ph-card-e">15th century</span></a>
+          <a class="ph-card" href="#satkhira" data-slug="satkhira"><img src="../assets/images/creations/atlas/satkhira.webp?v=8" alt="3D model of Tetulia Jami Mosque, Satkhira" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Satkhira <i lang="bn">সাতক্ষীরা</i></span><b>Tetulia Jami Mosque</b><span class="ph-card-e">1858–59</span></a>
+          <a class="ph-card" href="#jashore" data-slug="jashore"><img src="../assets/images/creations/atlas/jashore.webp?v=8" alt="3D model of Eleven Shiva Temples, Abhaynagar, Jashore" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Jashore <i lang="bn">যশোর</i></span><b>Eleven Shiva Temples, Abhaynagar</b><span class="ph-card-e">Mid-17th century</span></a>
+          <a class="ph-card" href="#jhenaidah" data-slug="jhenaidah"><img src="../assets/images/creations/atlas/jhenaidah.webp?v=8" alt="3D model of Naldanga Temple, Jhenaidah" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Jhenaidah <i lang="bn">ঝিনাইদহ</i></span><b>Naldanga Temple</b><span class="ph-card-e">1656</span></a>
+          <a class="ph-card" href="#magura" data-slug="magura"><img src="../assets/images/creations/atlas/magura.webp?v=8" alt="3D model of Raja Sitaram Ray&#x27;s Palace, Magura" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Magura <i lang="bn">মাগুরা</i></span><b>Raja Sitaram Ray&#x27;s Palace</b><span class="ph-card-e">17th–18th century</span></a>
+          <a class="ph-card" href="#narail" data-slug="narail"><img src="../assets/images/creations/atlas/narail.webp?v=8" alt="3D model of Narail Zamindar Bari, Narail" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Narail <i lang="bn">নড়াইল</i></span><b>Narail Zamindar Bari</b><span class="ph-card-e">Zamindari era</span></a>
+          <a class="ph-card" href="#kushtia" data-slug="kushtia"><img src="../assets/images/creations/atlas/kushtia.webp?v=8" alt="3D model of Shilaidaha Kuthibari, Kushtia" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Kushtia <i lang="bn">কুষ্টিয়া</i></span><b>Shilaidaha Kuthibari</b><span class="ph-card-e">19th century</span></a>
+          <a class="ph-card" href="#chuadanga" data-slug="chuadanga"><img src="../assets/images/creations/atlas/chuadanga.webp?v=8" alt="3D model of Gholdari Shahi Mosque, Chuadanga" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Chuadanga <i lang="bn">চুয়াডাঙ্গা</i></span><b>Gholdari Shahi Mosque</b><span class="ph-card-e">Alamdanga</span></a>
+          <a class="ph-card" href="#meherpur" data-slug="meherpur"><img src="../assets/images/creations/atlas/meherpur.webp?v=8" alt="3D model of Mujibnagar Memorial, Meherpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Meherpur <i lang="bn">মেহেরপুর</i></span><b>Mujibnagar Memorial</b><span class="ph-card-e">1987, architect Tanveer Karim</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-barishal">
+        <h3 class="ph-div-h" id="div-barishal"><span>05</span>Barishal <em lang="bn">বরিশাল</em><small>6 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#barishal" data-slug="barishal"><img src="../assets/images/creations/atlas/barishal.webp?v=8" alt="3D model of Baitul Aman (Guthia) Mosque, Barishal" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Barishal <i lang="bn">বরিশাল</i></span><b>Baitul Aman (Guthia) Mosque</b><span class="ph-card-e">2006</span></a>
+          <a class="ph-card" href="#bhola" data-slug="bhola"><img src="../assets/images/creations/atlas/bhola.webp?v=8" alt="3D model of Jakob Tower, Char Fasson, Bhola" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Bhola <i lang="bn">ভোলা</i></span><b>Jakob Tower, Char Fasson</b><span class="ph-card-e">Opened 2018</span></a>
+          <a class="ph-card" href="#patuakhali" data-slug="patuakhali"><img src="../assets/images/creations/atlas/patuakhali.webp?v=8" alt="3D model of Majidbaria Shahi Mosque, Patuakhali" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Patuakhali <i lang="bn">পটুয়াখালী</i></span><b>Majidbaria Shahi Mosque</b><span class="ph-card-e">1465</span></a>
+          <a class="ph-card" href="#barguna" data-slug="barguna"><img src="../assets/images/creations/atlas/barguna.webp?v=8" alt="3D model of Bibi Chini Mosque, Barguna" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Barguna <i lang="bn">বরগুনা</i></span><b>Bibi Chini Mosque</b><span class="ph-card-e">17th century</span></a>
+          <a class="ph-card" href="#jhalokati" data-slug="jhalokati"><img src="../assets/images/creations/atlas/jhalokati.webp?v=8" alt="3D model of Kirtipasha Zamindar Bari, Jhalokati" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Jhalokati <i lang="bn">ঝালকাঠি</i></span><b>Kirtipasha Zamindar Bari</b><span class="ph-card-e">Zamindari era</span></a>
+          <a class="ph-card" href="#pirojpur" data-slug="pirojpur"><img src="../assets/images/creations/atlas/pirojpur.webp?v=8" alt="3D model of Momin Mosque, Mathbaria, Pirojpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Pirojpur <i lang="bn">পিরোজপুর</i></span><b>Momin Mosque, Mathbaria</b><span class="ph-card-e">1913–1920</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-sylhet">
+        <h3 class="ph-div-h" id="div-sylhet"><span>06</span>Sylhet <em lang="bn">সিলেট</em><small>4 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#sylhet" data-slug="sylhet"><img src="../assets/images/creations/atlas/sylhet.webp?v=8" alt="3D model of Ali Amjad&#x27;s Clock &amp; Keane Bridge, Sylhet" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Sylhet <i lang="bn">সিলেট</i></span><b>Ali Amjad&#x27;s Clock &amp; Keane Bridge</b><span class="ph-card-e">1874 and 1936</span></a>
+          <a class="ph-card" href="#moulvibazar" data-slug="moulvibazar"><img src="../assets/images/creations/atlas/moulvibazar.webp?v=8" alt="3D model of Khoja Mosque, Goyghor, Moulvibazar" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Moulvibazar <i lang="bn">মৌলভীবাজার</i></span><b>Khoja Mosque, Goyghor</b><span class="ph-card-e">1476</span></a>
+          <a class="ph-card" href="#habiganj" data-slug="habiganj"><img src="../assets/images/creations/atlas/habiganj.webp?v=8" alt="3D model of Shankarpasha Shahi Mosque, Habiganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Habiganj <i lang="bn">হবিগঞ্জ</i></span><b>Shankarpasha Shahi Mosque</b><span class="ph-card-e">Early 16th century</span></a>
+          <a class="ph-card" href="#sunamganj" data-slug="sunamganj"><img src="../assets/images/creations/atlas/sunamganj.webp?v=8" alt="3D model of Pagla Jame Mosque, Sunamganj" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Sunamganj <i lang="bn">সুনামগঞ্জ</i></span><b>Pagla Jame Mosque</b><span class="ph-card-e">1931</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-rangpur">
+        <h3 class="ph-div-h" id="div-rangpur"><span>07</span>Rangpur <em lang="bn">রংপুর</em><small>8 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#rangpur" data-slug="rangpur"><img src="../assets/images/creations/atlas/rangpur.webp?v=8" alt="3D model of Tajhat Palace, Rangpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Rangpur <i lang="bn">রংপুর</i></span><b>Tajhat Palace</b><span class="ph-card-e">Early 20th century</span></a>
+          <a class="ph-card" href="#dinajpur" data-slug="dinajpur"><img src="../assets/images/creations/atlas/dinajpur.webp?v=8" alt="3D model of Kantajew Temple, Dinajpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Dinajpur <i lang="bn">দিনাজপুর</i></span><b>Kantajew Temple</b><span class="ph-card-e">1704–1752</span></a>
+          <a class="ph-card" href="#nilphamari" data-slug="nilphamari"><img src="../assets/images/creations/atlas/nilphamari.webp?v=8" alt="3D model of Chini Mosque, Saidpur, Nilphamari" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Nilphamari <i lang="bn">নীলফামারী</i></span><b>Chini Mosque, Saidpur</b><span class="ph-card-e">1863</span></a>
+          <a class="ph-card" href="#thakurgaon" data-slug="thakurgaon"><img src="../assets/images/creations/atlas/thakurgaon.webp?v=8" alt="3D model of Jamalpur Zamindarbari Jame Mosque, Thakurgaon" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Thakurgaon <i lang="bn">ঠাকুরগাঁও</i></span><b>Jamalpur Zamindarbari Jame Mosque</b><span class="ph-card-e">1860s</span></a>
+          <a class="ph-card" href="#panchagarh" data-slug="panchagarh"><img src="../assets/images/creations/atlas/panchagarh.webp?v=8" alt="3D model of Mirzapur Shahi Mosque, Panchagarh" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Panchagarh <i lang="bn">পঞ্চগড়</i></span><b>Mirzapur Shahi Mosque</b><span class="ph-card-e">17th century</span></a>
+          <a class="ph-card" href="#kurigram" data-slug="kurigram"><img src="../assets/images/creations/atlas/kurigram.webp?v=8" alt="3D model of Chandamari Mosque, Rajarhat, Kurigram" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Kurigram <i lang="bn">কুড়িগ্রাম</i></span><b>Chandamari Mosque, Rajarhat</b><span class="ph-card-e">16th–17th century</span></a>
+          <a class="ph-card" href="#lalmonirhat" data-slug="lalmonirhat"><img src="../assets/images/creations/atlas/lalmonirhat.webp?v=8" alt="3D model of Nidaria Mosque, Lalmonirhat" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Lalmonirhat <i lang="bn">লালমনিরহাট</i></span><b>Nidaria Mosque</b><span class="ph-card-e">18th century</span></a>
+          <a class="ph-card" href="#gaibandha" data-slug="gaibandha"><img src="../assets/images/creations/atlas/gaibandha.webp?v=8" alt="3D model of Friendship Centre, Gaibandha" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Gaibandha <i lang="bn">গাইবান্ধা</i></span><b>Friendship Centre</b><span class="ph-card-e">2011, Kashef Chowdhury / URBANA</span></a>
+        </div>
+      </section>
+      <section class="ph-div" aria-labelledby="div-mymensingh">
+        <h3 class="ph-div-h" id="div-mymensingh"><span>08</span>Mymensingh <em lang="bn">ময়মনসিংহ</em><small>4 districts</small></h3>
+        <div class="ph-cards">
+          <a class="ph-card" href="#mymensingh" data-slug="mymensingh"><img src="../assets/images/creations/atlas/mymensingh.webp?v=8" alt="3D model of Shashi Lodge, Mymensingh" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Mymensingh <i lang="bn">ময়মনসিংহ</i></span><b>Shashi Lodge</b><span class="ph-card-e">Early 20th century</span></a>
+          <a class="ph-card" href="#jamalpur" data-slug="jamalpur"><img src="../assets/images/creations/atlas/jamalpur.webp?v=8" alt="3D model of Dayamoyee Temple, Jamalpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Jamalpur <i lang="bn">জামালপুর</i></span><b>Dayamoyee Temple</b><span class="ph-card-e">1696</span></a>
+          <a class="ph-card" href="#sherpur" data-slug="sherpur"><img src="../assets/images/creations/atlas/sherpur.webp?v=8" alt="3D model of Ghagra Lashkar Khan Mosque, Sherpur" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Sherpur <i lang="bn">শেরপুর</i></span><b>Ghagra Lashkar Khan Mosque</b><span class="ph-card-e">1808</span></a>
+          <a class="ph-card" href="#netrokona" data-slug="netrokona"><img src="../assets/images/creations/atlas/netrokona.webp?v=8" alt="3D model of Susang Durgapur Zamindar Bari, Netrokona" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">Netrokona <i lang="bn">নেত্রকোণা</i></span><b>Susang Durgapur Zamindar Bari</b><span class="ph-card-e">Descendants of Someshwar Pathak</span></a>
+        </div>
+      </section>      <!-- cards:end -->
   </section>
 
   <section class="cr-how" aria-labelledby="phArchTitle">
-    <h2 id="phArchTitle" class="cr-h2">Architecture &amp; Documentary Pipeline</h2>
+    <h2 id="phArchTitle" class="cr-h2">How it was made</h2>
     <ul class="bx-facts">
-      <li><b>Verified GIS &amp; Elevation Data.</b> Built on geoBoundaries (CC BY 4.0) ADM0/ADM1/ADM2 polygons, Natural Earth river centerlines, and Copernicus DEM GLO-90 elevation grids under a shared planar projection.</li>
-      <li><b>Dual Experience Modes.</b> Automated Cinematic Journey with GSAP camera choreography, bilingual subtitles, and ambient soundtrack alongside an Interactive Explorer with 64-district search and a non-WebGL 2D SVG fallback.</li>
-      <li><b>64-District Heritage Documentary.</b> Companion headless rendering pipeline combining deterministic 3D/2D canvas frames, synthesized soundtrack, and synchronized English/Bengali WebVTT captions across every district of Bangladesh.</li>
-      <li><b>Full-Stack Next.js + Prisma CMS.</b> Strict TypeScript App Router endpoints backed by Prisma ORM (SQLite local parity and PostgreSQL production schema) and an RBAC-protected admin editor with audit logging.</li>
+      <li><b>Modelled in Blender, by script.</b> Every landmark is built from code: walls, arches, cornices, domes, spires and terracotta, with soft shading baked in. They are likenesses, not scans or measured surveys. 17 of the 64 had few usable photographs, so they follow written descriptions more loosely, and the scene says so.</li>
+      <li><b>Real materials and real skies.</b> Brick, plaster, stone, wood and grass come from photographed CC0 textures by <a href="https://polyhaven.com" target="_blank" rel="noopener noreferrer">Poly Haven</a>, and so do the skies that light each scene. The trees, water, boats and birds are extra scenery, not a record of each site.</li>
+      <li><b>One wind for everything.</b> A gust starts on one side of the field and crosses it, bending each blade of grass, then the palms, then the twigs. Egrets, kites, crows and pigeons beat their wings from the shoulder and the wrist, the way birds do. Look for the pigeons on the roof, the magpie-robin (the national bird) and the water lily (the national flower).</li>
+      <li><b>Sound and shade.</b> Cloud shadows drift over the fields, and the shade under the trees stirs with the leaves. Press the speaker button to hear the place: wind that rises with each gust, water near the rivers and ponds, birds by day and crickets at night. Your browser makes every sound itself; nothing is a recording.</li>
+      <li><b>Drawn live in your browser.</b> Three.js draws the scene. Only the landmark you open is downloaded, most of them well under 1 MB, and the picture eases down in sharpness if a device struggles.</li>
+      <li><b>A map from space.</b> The land is a real satellite picture bent over real heights, so the braided rivers, the Sundarbans and the Chattogram hills are where they should be. The colours are graded and the hills are raised so you can see them. Each light sits near its district. Picture: <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Rivers and land cover: © ESA WorldCover project 2021 (CC BY 4.0). Heights: Copernicus DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Outlines: geoBoundaries.</li>
+      <li><b>The larger project.</b> PHENOMENA also lives as a separate full-stack project with Next.js, Prisma and a 64-district documentary. This page is the part you can walk through.</li>
     </ul>
   </section>
 
@@ -214,8 +368,8 @@
 <script src="../assets/vendor/gsap.min.js" defer></script>
 <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="../assets/vendor/motion.min.js" defer></script>
-<script src="../js/motion-system.js?v=18" defer></script>
-<script src="../js/shared.js?v=18" defer></script>
-<script type="module" src="../js/phenomena-preview.js?v=18"></script>
+<script src="../js/motion-system.js?v=25" defer></script>
+<script src="../js/shared.js?v=25" defer></script>
+<script type="module" src="../js/phenomena.js?v=25"></script>
 </body>
 </html>

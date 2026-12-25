@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Film titles</title>
+<!-- Draws the film's titles with real Bangla shaping. tools/atlas/film_cut.py explains how they are collected. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Serif+Bengali:wght@400;600&family=Schibsted+Grotesk:wght@400;500&display=swap">
+<body style="background:#123"><script>
+const W = 1920, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H; document.body.append(c); const x = c.getContext('2d');
+const F = { ci: 'Cinzel', bn: '"Noto Serif Bengali"', sa: '"Schibsted Grotesk"' };
+const text = (s, f, w, px, X, Y, col, al = 'left', sp = 0) => { x.font = `${w} ${px}px ${F[f]}`; x.letterSpacing = sp + 'px'; x.textAlign = al; x.fillStyle = col; x.fillText(s, X, Y); };
+const shade = () => { x.shadowColor = 'rgba(0,0,0,.65)'; x.shadowBlur = 22; x.shadowOffsetY = 2; };
+const shots = {
+  open() { text('PHENOMENA', 'ci', 700, 138, W / 2, 520, '#FFF3D6', 'center', 16); text('The Living Atlas of Bangladesh', 'ci', 500, 44, W / 2, 600, '#E5C783', 'center', 3); text('বাংলাদেশের জীবন্ত মানচিত্র', 'bn', 600, 46, W / 2, 684, '#F1E6CC', 'center'); },
+  close() { text('64 districts, 64 landmarks', 'ci', 700, 82, W / 2, 470, '#FFF3D6', 'center', 3); text('৬৪ জেলা, ৬৪ নিদর্শন', 'bn', 600, 56, W / 2, 566, '#E5C783', 'center');
+    text('Modelled and rendered in Blender. Likenesses, not surveys.', 'sa', 400, 30, W / 2, 690, '#F1E6CC', 'center'); text('Map: EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016, CC BY 4.0), ESA WorldCover 2021, Copernicus DEM.', 'sa', 400, 24, W / 2, 738, 'rgba(241,230,204,.8)', 'center'); text('Outlines: geoBoundaries. Skies and surface textures: Poly Haven.', 'sa', 400, 24, W / 2, 774, 'rgba(241,230,204,.8)', 'center'); text('Razib Miah', 'ci', 700, 40, W / 2, 846, '#E5C783', 'center', 2); }
+};
+const site = (s, d) => { text(s.name, 'ci', 700, s.name.length > 30 ? 50 : 62, 96, 938, '#FFF7E4'); text(`${s.nameBn}`, 'bn', 600, 38, 96, 998, '#E5C783'); x.textAlign = 'right'; text(s.en, 'ci', 500, 36, W - 96, 938, '#FFF7E4', 'right'); text(s.bn, 'bn', 600, 34, W - 96, 996, '#E5C783', 'right'); };
+const div = (d, n) => { text(d.en, 'ci', 700, 112, 96, 210, '#FFF3D6', 'left', 4); text(d.bn, 'bn', 600, 62, 100, 300, '#E5C783'); };
+let A; const ready = (async () => { A = await (await fetch('../../data/atlas.json')).json(); await Promise.all(['700 60px Cinzel', '500 60px Cinzel', '600 60px "Noto Serif Bengali"', '400 60px "Schibsted Grotesk"'].map((f) => document.fonts.load(f, 'Aআ'))); return A.sites.length; })();
+window.title = async (k) => { await ready; x.clearRect(0, 0, W, H); shade(); if (shots[k]) shots[k](); else if (k.startsWith('div-')) div(A.divs.find((d) => 'div-' + d.slug === k)); else site(A.sites.find((s) => s.slug === k)); return c.toDataURL('image/png'); };
+</script>
