@@ -1235,7 +1235,7 @@ html:has(.lb[open]) .dp-float{opacity:0!important;visibility:hidden!important;po
 
 /* ---------- beyond the code (Heartbeat particle heart + things I love) ---------- */
 .bx-intro{max-width:56ch;color:var(--sub);font-size:1.02rem;line-height:1.7;text-wrap:balance}
-/* the stage is always night-black: the heart is made of light (js/heart.js draws it) */
+/* the stage is always night-black: the heart is made of light (js/creations/heart.js draws it) */
 .bx-stage{--beat-dur:.938s;position:relative;margin:0;aspect-ratio:16/9;max-height:min(680px,78vh);width:100%;border-radius:28px;overflow:hidden;background:radial-gradient(ellipse 80% 72% at 50% 44%,#160f0b 0%,#0a0705 68%,#060403 100%);border:1px solid color-mix(in srgb,var(--gold-lt) 28%,var(--line-hi));box-shadow:inset 0 1px 0 rgba(255,241,226,.14),0 34px 86px -22px rgba(120,70,30,.48),0 28px 74px -30px rgba(110,125,255,.36),var(--shadow);isolation:isolate;cursor:grab;touch-action:pan-y;transition:border-color .45s ease,box-shadow .45s ease}
 .bx-stage:hover{border-color:color-mix(in srgb,var(--gold-lt) 46%,var(--line-hi));box-shadow:inset 0 1px 0 rgba(255,241,226,.2),0 38px 94px -20px rgba(140,82,36,.52),0 30px 80px -28px rgba(130,145,255,.42),var(--shadow)}
 .bx-stage[data-mood="ember"]{border-color:color-mix(in srgb,var(--ember) 34%,var(--line-hi));box-shadow:inset 0 1px 0 rgba(255,241,226,.14),0 34px 86px -22px rgba(185,78,66,.46),0 28px 74px -30px rgba(236,160,92,.34),var(--shadow)}

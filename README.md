@@ -23,15 +23,21 @@ razib-portfolio/
 ├── css/style.css                 all styles for every page (colors are at the top)
 ├── js/
 │   ├── shared.js                 every page: theme, "R" cursor, photo viewer, page transitions
+│   ├── motion-system.js          every page: the shared animation engine (GSAP, Motion, Lottie)
 │   ├── main.js                   main page only: menu, animations, chat, form, clock, Beyond the Code
-│   ├── heart.js                  the Heartbeat page's particle heart
-│   ├── science.js                the Science Universe's opening and eleven simulations
-│   ├── atomverse-orbitals.js     exact hydrogenic quantum orbital math
-│   ├── atomverse-engine.js       Three.js + GLSL Fresnel atomic renderer & compositor
-│   ├── atomverse-ui.js           periodic table, Orbital Lab, video studio & grounded AI
-│   ├── phenomena.js              the Living Atlas: map, landmarks, build-up effect, times of day
-│   ├── atlas-life.js             its living things: grass, wind, falling leaves, water lilies, birds
-│   └── atlas-sound.js            its sounds, made with Web Audio: wind, water, birds, crickets
+│   ├── intro.js                  main page only: the opening animation
+│   ├── atlas/                    the Living Atlas
+│   │   ├── phenomena.js          map, landmarks, build-up effect, times of day
+│   │   ├── life.js               its living things: grass, wind, falling leaves, water lilies, birds
+│   │   └── sound.js              its sounds, made with Web Audio: wind, water, birds, crickets
+│   ├── atomverse/                ATOMVERSE
+│   │   ├── orbitals.js           exact hydrogenic quantum orbital math
+│   │   ├── engine.js             Three.js + GLSL Fresnel atomic renderer & compositor
+│   │   └── ui.js                 periodic table, Orbital Lab, video studio & grounded AI
+│   └── creations/                the smaller Creative lab pieces
+│       ├── heart.js              the Heartbeat page's particle heart
+│       ├── science.js            the Science Universe's opening and eleven simulations
+│       └── universe-3d.js        its Earth, DNA and powers-of-ten scenes in 3D
 ├── api/                          Vercel Functions (each file here is a public endpoint)
 │   ├── assistant.js              Qubiq, the AI assistant (answers, voice, retrieval)
 │   ├── live-token.js, voices.js  live transcription token and the British voice list
@@ -43,6 +49,7 @@ razib-portfolio/
 ├── test/                         API tests, run with npm test (kept out of the deploy)
 ├── tools/atlas/                  Blender scripts that make the Living Atlas models, pictures and film (kept out of the deploy)
 ├── rust/bloch/                   Rust source for the Quantum ML card's turning sphere (see below)
+├── scripts/sync-vendor.js        copies the animation and 3D libraries into assets/vendor/ (runs on npm install)
 └── assets/
     ├── favicon.svg               browser tab icon
     ├── atlas/                    Living Atlas models (.glb), shared surface textures, skies and film
@@ -53,8 +60,9 @@ razib-portfolio/
     │   │   ├── aignite/          YUNet AIgnite Buildathon photos
     │   │   ├── legal-tech/       Legal-Tech Hackathon photos
     │   │   └── agent-x/          Agent X photos
-    │   ├── creations/            Creative lab card pictures (heartbeat, science)
+    │   ├── creations/            Creative lab card pictures and clips, and atlas/ with the 64 district pictures
     │   └── logos/                diu, daffodil-ai-club, arvr-lab
+    ├── vendor/                   library files the pages load (GSAP, Motion, Lottie, Three.js); don't edit by hand
     ├── tech/*.svg                tool logos in the Skills strip (from Devicon and Simple Icons)
     └── wasm/bloch.wasm           the Rust sphere, compiled to WebAssembly
 ```
@@ -157,7 +165,7 @@ python3 tools/atlas/data.py                                             # names,
 python3 tools/atlas/page.py                                             # the district cards on the page
 ```
 
-After rebuilding, raise `V` near the top of `js/phenomena.js` (and the `atlas-life.js?v=` and `atlas-sound.js?v=` imports above it) so browsers fetch the new files. `tools/atlas/film.py` makes the district pictures and film shots, and `tools/atlas/film_cut.py` edits the film (it takes a couple of hours to render). Both need the three CC0 skies named in `film.py`, from [Poly Haven](https://polyhaven.com), in the folder given by `SKIES`. The map comes from open satellite data: `tools/atlas/map_data.py WORK` downloads it, `tools/atlas/map_bake.py WORK` turns it into `assets/atlas/map/` and the files the film needs, and `film_map.py` finds those through `MAP=WORK`. Keep WORK somewhere permanent, not in `/tmp`, which a restart empties; `film_cut.py render WORK` picks up where it stopped. `film_cut.py cards WORK` takes the district pictures again.
+After rebuilding, raise `V` near the top of `js/atlas/phenomena.js` (and the `life.js?v=` and `sound.js?v=` imports above it) so browsers fetch the new files. `tools/atlas/film.py` makes the district pictures and film shots, and `tools/atlas/film_cut.py` edits the film (it takes a couple of hours to render). Both need the three CC0 skies named in `film.py`, from [Poly Haven](https://polyhaven.com), in the folder given by `SKIES`. The map comes from open satellite data: `tools/atlas/map_data.py WORK` downloads it, `tools/atlas/map_bake.py WORK` turns it into `assets/atlas/map/` and the files the film needs, and `film_map.py` finds those through `MAP=WORK`. Keep WORK somewhere permanent, not in `/tmp`, which a restart empties; `film_cut.py render WORK` picks up where it stopped. `film_cut.py cards WORK` takes the district pictures again.
 
 ## Change the colors
 

@@ -7,7 +7,7 @@
    - Real NIST visible atomic emission line spectrum bar (380-740 nm)
    - Zero muddy typography blur; full Retina/HiDPI 1080x1920 crisp compositing
    ============================================================================ */
-import * as THREE from '../assets/vendor/three.module.js';
+import * as THREE from '../../assets/vendor/three.module.js';
 
 const Orb = () => window.AtomverseOrbitals;
 const TAU = Math.PI * 2;

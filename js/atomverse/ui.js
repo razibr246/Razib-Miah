@@ -3,7 +3,7 @@
    Quantum Orbital Lab, Interactive Periodic Table, Video Timeline & Export
    Pipeline, and Grounded Science Assistant to AtomverseEngine.
    ============================================================================ */
-import { AtomverseEngine, resolveRadius, wavelengthToHex } from './atomverse-engine.js?v=13';
+import { AtomverseEngine, resolveRadius, wavelengthToHex } from './engine.js?v=13';
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];

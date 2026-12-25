@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Orb = require('../js/atomverse-orbitals.js');
+const Orb = require('../js/atomverse/orbitals.js');
 
 const dataPath = path.join(__dirname, '..', 'data', 'elements-118.json');
 const dataset = JSON.parse(fs.readFileSync(dataPath, 'utf8'));

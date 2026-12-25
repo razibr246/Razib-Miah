@@ -33,7 +33,7 @@ def fbm(x, y):
 
 
 def ground(s, x, z):
-    """The same land as ground() in js/phenomena.js; z points towards the visitor (= minus Blender's y)."""
+    """The same land as ground() in js/atlas/phenomena.js; z points towards the visitor (= minus Blender's y)."""
     e = s['env']; Rb = s['Rb']; lo, hi = s['lo'], s['hi']
     r = np.hypot(x - s['cx'], z - s['cz']); h = np.zeros_like(r)
     if e.get('hill'): h = h - e['hill'] * smooth(Rb * .98, Rb * 2.7, r)
@@ -138,7 +138,7 @@ def land_mat(nm, buildup):
 
 
 def gust(b, pos):
-    """Strength of the wind at a place: broad gusts that travel over the land. The same idea as WIND in js/atlas-life.js."""
+    """Strength of the wind at a place: broad gusts that travel over the land. The same idea as WIND in js/atlas/life.js."""
     q = b.n('SeparateXYZ'); b.l(pos, q.inputs[0]); t = use(b, 'time')
     a = b.math('ADD', b.math('MULTIPLY', q.outputs[0], .8), b.math('MULTIPLY', q.outputs[1], -.6)); c = b.math('ADD', b.math('MULTIPLY', q.outputs[0], -.6), b.math('MULTIPLY', q.outputs[1], -.8))
     ph = b.math('ADD', b.math('SUBTRACT', b.math('MULTIPLY', a, .075), b.math('MULTIPLY', t, 1.05)), b.math('MULTIPLY', b.math('SINE', b.math('ADD', b.math('MULTIPLY', c, .045), b.math('MULTIPLY', t, .13))), 1.6))

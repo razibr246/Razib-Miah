@@ -1,6 +1,6 @@
 /* The living things around a landmark: grass that bends as gusts cross the field, drifting leaves, water lilies,
    kash grass, and birds that fly, soar, wade and perch. Shapes come from tools/atlas/nature.py; how they move is here. */
-import * as THREE from '../assets/vendor/three.module.js';
+import * as THREE from '../../assets/vendor/three.module.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

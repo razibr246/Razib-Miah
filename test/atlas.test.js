@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const atlas = JSON.parse(read('data/atlas.json'));
 const page = read('creations/phenomena.html');
-const script = read('js/phenomena.js');
+const script = read('js/atlas/phenomena.js');
 
 test('the atlas has all 64 districts in their real divisions', () => {
   const count = {};
@@ -36,9 +36,9 @@ test('the page has every element the script looks up, and every material has its
 });
 
 test('the living things on the page exist in the nature model, and both atlas scripts share one cache key', () => {
-  const life = read('js/atlas-life.js'), maker = read('tools/atlas/nature.py');
+  const life = read('js/atlas/life.js'), maker = read('tools/atlas/nature.py');
   const used = [...life.matchAll(/flock\('(\w+)'/g), ...life.matchAll(/nature\.(?!py)(\w+)/g)].map((m) => m[1]);
   assert.ok(used.length > 8);
   for (const k of used) assert.ok(maker.includes(`'${k}':`), `nature.py does not make ${k}`);
-  for (const f of ['life', 'sound']) assert.equal(script.match(new RegExp(`atlas-${f}\\.js\\?v=(\\d+)`))[1], script.match(/const V = (\d+)/)[1], f);
+  for (const f of ['life', 'sound']) assert.equal(script.match(new RegExp(`/${f}\\.js\\?v=(\\d+)`))[1], script.match(/const V = (\d+)/)[1], f);
 });

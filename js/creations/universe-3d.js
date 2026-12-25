@@ -4,7 +4,7 @@
    browsers never hit WebGL context limits, and blits frames cleanly to any active
    2D stage (Powers of Ten Intro, #earth, #biology).
    ============================================================================ */
-import * as THREE from '../assets/vendor/three.module.js';
+import * as THREE from '../../assets/vendor/three.module.js';
 
 (() => {
   'use strict';

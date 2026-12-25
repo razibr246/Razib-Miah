@@ -2,13 +2,13 @@
    One canvas, two scenes. The map shows Bangladesh with a light for each of its 64 districts; picking one flies
    down to that district's landmark, a model built in Blender (tools/atlas), which then assembles itself brick by
    brick among trees, water and weather. Only the landmark being visited is downloaded. */
-import * as THREE from '../assets/vendor/three.module.js';
-import { GLTFLoader } from '../assets/vendor/three-addons/GLTFLoader.js';
-import { DRACOLoader } from '../assets/vendor/three-addons/DRACOLoader.js';
-import { HDRLoader } from '../assets/vendor/three-addons/HDRLoader.js';
-import { Water } from '../assets/vendor/three-addons/Water.js';
-import { makeLife, WIND, CLOUD, SOIL, GLOW } from './atlas-life.js?v=8';
-import { makeSound } from './atlas-sound.js?v=8';
+import * as THREE from '../../assets/vendor/three.module.js';
+import { GLTFLoader } from '../../assets/vendor/three-addons/GLTFLoader.js';
+import { DRACOLoader } from '../../assets/vendor/three-addons/DRACOLoader.js';
+import { HDRLoader } from '../../assets/vendor/three-addons/HDRLoader.js';
+import { Water } from '../../assets/vendor/three-addons/Water.js';
+import { makeLife, WIND, CLOUD, SOIL, GLOW } from './life.js?v=8';
+import { makeSound } from './sound.js?v=8';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
