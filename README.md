@@ -14,10 +14,12 @@ razib-portfolio/
 ├── creations/                    one page per Creative lab piece
 │   ├── heartbeat.html            the particle heart
 │   ├── science.html              The Infinite Science Universe (eleven worlds)
-│   └── atomverse.html            ATOMVERSE (118 elements, GLSL orbitals, video studio)
+│   ├── atomverse.html            ATOMVERSE (118 elements, GLSL orbitals, video studio)
+│   └── phenomena.html            PHENOMENA: The Living Atlas (64 landmarks in 3D, and the film)
 ├── data/
 │   ├── life.json                 stories, poems, books, photos and blog posts for "Beyond the Code"
-│   └── elements-118.json         verified 118-element scientific dataset for ATOMVERSE
+│   ├── elements-118.json         verified 118-element scientific dataset for ATOMVERSE
+│   └── atlas.json                the 64 districts (written by tools/atlas/data.py)
 ├── css/style.css                 all styles for every page (colors are at the top)
 ├── js/
 │   ├── shared.js                 every page: theme, "R" cursor, photo viewer, page transitions
@@ -26,7 +28,10 @@ razib-portfolio/
 │   ├── science.js                the Science Universe's opening and eleven simulations
 │   ├── atomverse-orbitals.js     exact hydrogenic quantum orbital math
 │   ├── atomverse-engine.js       Three.js + GLSL Fresnel atomic renderer & compositor
-│   └── atomverse-ui.js           periodic table, Orbital Lab, video studio & grounded AI
+│   ├── atomverse-ui.js           periodic table, Orbital Lab, video studio & grounded AI
+│   ├── phenomena.js              the Living Atlas: map, landmarks, build-up effect, times of day
+│   ├── atlas-life.js             its living things: grass, wind, falling leaves, water lilies, birds
+│   └── atlas-sound.js            its sounds, made with Web Audio: wind, water, birds, crickets
 ├── api/                          Vercel Functions (each file here is a public endpoint)
 │   ├── assistant.js              Qubiq, the AI assistant (answers, voice, retrieval)
 │   ├── live-token.js, voices.js  live transcription token and the British voice list
@@ -36,9 +41,11 @@ razib-portfolio/
 │   ├── portfolio-knowledge.js    the facts Qubiq may use (keep in step with the page)
 │   └── gemini-provider.js        shared Gemini client with key rotation
 ├── test/                         API tests, run with npm test (kept out of the deploy)
+├── tools/atlas/                  Blender scripts that make the Living Atlas models, pictures and film (kept out of the deploy)
 ├── rust/bloch/                   Rust source for the Quantum ML card's turning sphere (see below)
 └── assets/
     ├── favicon.svg               browser tab icon
+    ├── atlas/                    Living Atlas models (.glb), shared surface textures, skies and film
     ├── images/                   every photo, in .webp; size suffixes: -2x (retina), -800/-720/-480 (phones), -sm (thumbnails)
     │   ├── profile/              portrait.webp (dark theme), portrait-light.webp (light theme), avatar.webp (chat)
     │   ├── projects/             dlas, fieldshift, kormopath, shasthogrid screenshots
@@ -77,14 +84,14 @@ The movable voice orb calls the same-origin `/api/assistant` Vercel Function. Po
 
 | Provider / capability | State | Configuration and limits |
 | --- | --- | --- |
-| Gemini Interactions v1 (portfolio answers and grounded public search) | Implemented; requires fresh key and live verification | Uses the stable `/v1/interactions` endpoint and the `2026-05-20` API revision. `GEMINI_API_KEYS` or `GEMINI_API_KEY`; rotates keys on quota, rate-limit, server and network failures. Portfolio answers stay grounded in site content; public social search is enabled only for questions about recent activity and includes source links. |
+| Gemini Interactions v1 (portfolio answers and grounded public search) | Working; portfolio answers checked live in December 2026 (public search not re-checked) | Uses the stable `/v1/interactions` endpoint and the `2026-05-20` API revision. All keys share the work in turn; a refused or used-up key is skipped until it recovers, and a fallback model answers when the main one is overloaded. Portfolio answers stay grounded in site content; public social search is enabled only for questions about recent activity and includes source links. |
 | Social activity lookup | Public indexed results only | Google Search grounding checks the supplied LinkedIn and GitHub profile links and the known public Facebook achievement post. LinkedIn/Facebook profile feeds are not accessed directly; private or unindexed updates cannot be verified. Add the exact public profile URLs to `api/assistant.js` when provided. |
-| Gemini Live transcription | Implemented; requires fresh key and live verification | Uses a server-minted, single-use, short-lived token for direct browser streaming with `gemini-3.5-transcribe-live`; browser speech recognition remains the fallback. |
-| Gemini text-to-speech | Implemented; requires fresh key and live verification | Short spoken replies use Gemini 3.8 Flash-Lite TTS for lower latency; full narration uses Gemini 3.8 Flash TTS. The voice picker loads voices filtered to British accent, UK region and English (UK) from Gemini’s Voice Library and selects the first matching voice by default. Style prompts alone do not guarantee a regional accent. It may incur additional usage charges. |
+| Gemini Live transcription | Working; checked live in December 2026 in English and Bangla | Uses a server-minted, single-use, short-lived token for direct browser streaming with `gemini-transcribe-live-1`; browser speech recognition remains the fallback. |
+| Gemini text-to-speech | Working; short replies checked live in December 2026 | Short spoken replies use Gemini 3.8 Flash-Lite TTS for lower latency; full narration uses Gemini 3.8 Flash TTS. Bangla text is read in Bangla. `api/voices.js` lists the UK voices from Gemini’s Voice Library, but the widget has no voice picker yet and uses `GEMINI_TTS_VOICE` (default Kore). Style prompts alone do not guarantee a regional accent. It may incur additional usage charges. |
 | Browser speech synthesis | Local fallback | Selects an installed `en-GB` voice when available. Accent and voice quality depend on the visitor’s operating system and browser. |
 | Other hosted LLM, STT, or TTS providers | Not configured | The exposed values were all identified as Gemini by the owner. No second provider is configured, so Gemini key rotation is best-effort resilience within one provider, not cross-provider failover. |
 
-Configure fresh Gemini credentials in Vercel → Project Settings → Environment Variables, then redeploy. Set `GEMINI_API_KEYS` to a comma- or newline-separated list of rotated keys (or keep a single key in `GEMINI_API_KEY`). `GEMINI_MODEL`, `GEMINI_TTS_MODEL`, `GEMINI_TTS_FAST_MODEL` and `GEMINI_TTS_VOICE` can override the defaults. For local API work, add keys to the ignored `.env.local` file and run `npx vercel dev`. Never put credentials in HTML, JavaScript, commits, or chat. Exposed keys should be revoked and replaced. No remaining quota/credit balance is inferred; status reflects only observed requests, latency, and failures. When Gemini is configured and healthy, the setup warning is hidden; missing configuration or observed failures are shown. Without a server key, the widget falls back to built-in portfolio answers.
+Configure fresh Gemini credentials in Vercel → Project Settings → Environment Variables, then redeploy. Set `GEMINI_API_KEYS` to a comma- or newline-separated list of rotated keys (or keep a single key in `GEMINI_API_KEY`). Extra keys can also be added one at a time as `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` and so on; all of them are used together. Keys from the same Google project share one quota, so use keys from different projects. `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_TTS_MODEL`, `GEMINI_TTS_FAST_MODEL` and `GEMINI_TTS_VOICE` can override the defaults. For local API work, add keys to the ignored `.env.local` file and run `npx vercel dev`. Never put credentials in HTML, JavaScript, commits, or chat. Exposed keys should be revoked and replaced. No remaining quota/credit balance is inferred; status reflects only observed requests, latency, and failures. When Gemini is configured and healthy, the setup warning is hidden; missing configuration or observed failures are shown. Without a server key, the widget falls back to built-in portfolio answers.
 
 ## Things to update before you share it
 
@@ -138,7 +145,19 @@ Each experiment gets a card in the "Beyond the Code" section and a page of its o
 
 1. Copy `creations/heartbeat.html` to `creations/your-piece.html`, and change its title, text and the code it runs.
 2. Save a preview picture of it as `assets/images/creations/your-piece.webp` (1440 × 900) plus a 720px copy `your-piece-720.webp`.
-3. In `index.html`, copy the Heartbeat card (`<a class="bx-work" ...>`), point its `href` and images at the new files, and put it before the "Next experiment" card (remove that card once the grid feels full).
+3. In `index.html`, copy the Heartbeat card (`<a class="bx-work" ...>`), point its `href` and images at the new files, and add it to the grid.
+
+## Rebuild the Living Atlas
+
+The landmarks in `creations/phenomena.html` are written as Python and built by Blender 5 (`brew install --cask blender`). To change one, edit its function in `tools/atlas/sites.py`, then:
+
+```sh
+blender -b --factory-startup -P tools/atlas/build.py -- dinajpur --glb   # one district, or "all"
+python3 tools/atlas/data.py                                             # names, notes and scene settings
+python3 tools/atlas/page.py                                             # the district cards on the page
+```
+
+After rebuilding, raise `V` near the top of `js/phenomena.js` (and the `atlas-life.js?v=` and `atlas-sound.js?v=` imports above it) so browsers fetch the new files. `tools/atlas/film.py` makes the district pictures and film shots, and `tools/atlas/film_cut.py` edits the film (it takes a couple of hours to render). Both need the three CC0 skies named in `film.py`, from [Poly Haven](https://polyhaven.com), in the folder given by `SKIES`. The map comes from open satellite data: `tools/atlas/map_data.py WORK` downloads it, `tools/atlas/map_bake.py WORK` turns it into `assets/atlas/map/` and the files the film needs, and `film_map.py` finds those through `MAP=WORK`. Keep WORK somewhere permanent, not in `/tmp`, which a restart empties; `film_cut.py render WORK` picks up where it stopped. `film_cut.py cards WORK` takes the district pictures again.
 
 ## Change the colors
 

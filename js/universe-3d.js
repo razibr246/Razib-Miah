@@ -183,21 +183,29 @@ import * as THREE from '../assets/vendor/three.module.js';
       [-112, 46, 16], [-69, -22, 16], [10, 46, 7], [84, 31, 14]
     ];
 
+    /* The map wraps round the globe, so its right edge has to flow into its left edge.
+       Over the last eighth, fade into the noise that sits just left of x = 0; without this
+       a straight line shows in the clouds. */
+    const wrapped = (x, noise) => {
+      const f = x / TW, u = f * 14, k = clamp((f - 0.875) / 0.125, 0, 1);
+      return k ? noise(u) * (1 - k) + noise(u - 14) * k : noise(u);
+    };
+
     for (let y = 0; y < TH; y++) {
       const latDeg = 90 - (y / TH) * 180;
       const absLat = Math.abs(latDeg);
       for (let x = 0; x < TW; x++) {
         const idx = (y * TW + x) * 4;
         const lonDeg = (x / TW) * 360 - 180;
-        const nx = (x / TW) * 14, ny = (y / TH) * 7;
-        const n = fbm(nx, ny, 4);
+        const ny = (y / TH) * 7;
+        const n = wrapped(x, u => fbm(u, ny, 4));
         const soft = softMask[idx] / 255;
         const sharp = sharpMask[idx] / 255;
         const landMix = clamp(soft * 1.15 + (n - 0.5) * 0.28, 0, 1);
         const isLand = sharp > 0.35 || (soft > 0.14 && n > 0.44);
 
         /* Cloud FBM band with trade-wind zonal shear + cyclone eddies */
-        const storm = fbm(nx * 1.3 + Math.sin(latDeg * 0.08) * 1.5, ny * 1.9, 4);
+        const storm = wrapped(x, u => fbm(u * 1.3 + Math.sin(latDeg * 0.08) * 1.5, ny * 1.9, 4));
         const cloudMask = clamp((storm - 0.50) * 2.6 * (0.65 + 0.35 * Math.cos(latDeg * 0.05)), 0, 1);
         cloudImg.data[idx] = 248;
         cloudImg.data[idx + 1] = 250;
@@ -376,7 +384,7 @@ import * as THREE from '../assets/vendor/three.module.js';
           float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.44 * dayWeight * oceanMask;
 
           /* Cloud layer shadow + lit wisps */
-          vec4 cl = texture2D(uCloudMap, vec2(fract(vUv.x + uCloudOff), vUv.y));
+          vec4 cl = texture2D(uCloudMap, vec2(vUv.x + uCloudOff, vUv.y));
           float cloudA = cl.a * uShowClouds * 0.74;
           col *= (1.0 - cloudA * 0.24 * dayWeight);
           vec3 litSurface = col * (0.095 + 0.95 * pow(diff, 0.82)) + vec3(1.0, 0.96, 0.88) * spec;

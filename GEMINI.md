@@ -71,19 +71,19 @@ There is no linter, formatter, or frontend test suite.
 
 `vercel.json` configures function timeouts (`assistant.js`: 45s; `live-token.js`, `voices.js`, `blog.js`, `science-live.js`: 15s), security headers on `/(.*)` (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`), and `Cache-Control` (`/assets/(.*)` cached 7 days `max-age=604800`; `/(css|js|data)/(.*)` cached 1 hour `max-age=3600`).
 
-- `lib/gemini-provider.js`: Shared Gemini Interactions v1 client (`https://generativelanguage.googleapis.com/v1/interactions`, `Api-Revision: 2026-05-20`), supporting unary and SSE streaming calls. Rotates keys across `GEMINI_API_KEYS` (comma/newline/semicolon-separated) and `GEMINI_API_KEY` with a 45s per-key circuit breaker (`COOLDOWN_MS = 45_000`) and exponential backoff on retryable errors (`401`, `408`, `429`, `5xx`, quota/rate-limit/billing `403`).
+- `lib/gemini-provider.js`: Shared Gemini Interactions v1 client (`https://generativelanguage.googleapis.com/v1/interactions`, `Api-Revision: 2026-05-20`), supporting unary and SSE streaming calls. Merges `GEMINI_API_KEYS`, `GEMINI_API_KEY` and numbered `GEMINI_API_KEY_2`, `_3` … into one list; every healthy key takes its turn to go first. Refused keys rest 10 minutes and used-up ones 45 seconds, an overloaded model hands over to `GEMINI_FALLBACK_MODELS`, and a slow request gets a second runner (`hedgeMs`). Speech uses the `v1beta` address.
 - `api/assistant.js`:
   - `GET` returns provider configuration and observed health stats.
-  - `POST` enforces same-origin checks and IP rate limiting (24 requests / 10 min). Supports `chat` (`gemini-4-hydrogen` default with `thinking_level`, structured JSON `{ answer, actions, followUps }` output, and optional SSE streaming when `stream: true`), `speech` (fast TTS via `gemini-3.8-flash-lite-tts`), and `narrate` (`gemini-3.8-flash-tts`), with `MAX_SCRIPT = 2400` per request (client-side `splitNarration` chunks longer scripts at sentence/word boundaries up to 1800 chars per call).
+  - `POST` enforces same-origin checks and IP rate limiting (36 requests / 10 min). Supports `chat` (`gemini-4-hydrogen` default with `thinking_level`, structured JSON `{ answer, actions, followUps }` output, and optional SSE streaming when `stream: true`), `speech` (fast TTS via `gemini-3.8-flash-lite-tts`), and `narrate` (`gemini-3.8-flash-tts`), with `MAX_SCRIPT = 2400` per request (client-side `splitNarration` chunks longer scripts at sentence/word boundaries up to 1800 chars per call).
   - Chat answers are grounded exclusively in `lib/portfolio-knowledge.js` (21 single-topic entries with English + Bangla `keys`) ranked via a Unicode-aware BM25 scorer with light English stemming and `SYNONYMS` under `QUBIQ_RULES` / `SOCIAL_RULES`.
   - Google Search grounding is enabled **only** for questions asking about recent social activity, restricted to the exact public profile URLs hardcoded in `api/assistant.js`.
-- `api/live-token.js`: `POST` (12 req / 10 min) mints single-use, 5-minute auth tokens for browser streaming with `models/gemini-3.5-transcribe-live` (`en-GB`, `SMART` mode, custom portfolio vocabulary).
+- `api/live-token.js`: `POST` (12 req / 10 min) mints single-use, 5-minute auth tokens for browser streaming with `models/gemini-transcribe-live-1` (`en-GB` and `bn-BD`, custom portfolio vocabulary).
 - `api/voices.js`: `GET` (30 req / 10 min) fetches and caches (10 min) prebuilt `en-GB` / British voices.
 - `api/blog.js`: `GET` fetches and parses RSS/Atom from `BLOG_FEED_URL` (30-min in-memory cache + CDN `s-maxage=1800`; returns `{ configured: false, posts: [] }` if unset).
 - `api/science-live.js`: `GET` (60 req / 10 min) pulls Mauna Loa CO₂ data from NOAA GML and 1BNA B-DNA structural metadata from RCSB PDB (30-min in-memory cache + CDN `s-maxage=1800`).
 
 **Environment variables** (configure in Vercel Project Settings or `.env.local` for `vercel dev`; never commit or expose in client code):
-- `GEMINI_API_KEYS` or `GEMINI_API_KEY`
+- `GEMINI_API_KEYS`, `GEMINI_API_KEY`, and numbered `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` … (all used together)
 - Optional overrides: `GEMINI_MODEL`, `GEMINI_TTS_MODEL`, `GEMINI_TTS_FAST_MODEL`, `GEMINI_TTS_VOICE`
 - `BLOG_FEED_URL` (optional RSS/Atom feed URL for `#beyond` Blog card)
 

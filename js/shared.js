@@ -7,7 +7,7 @@
   const motion = () => matchMedia('(prefers-reduced-motion: no-preference)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  /* ---------- theme: light by default (set in each page's <head>), the button switches and remembers ---------- */
+  /* ---------- theme: dark by default (set in each page's <head>), the button switches and remembers ---------- */
   // Where supported, the new theme spreads out in a circle from the button.
   const themeButton = $('#themeBtn');
   const syncThemeButton = () => {
@@ -389,12 +389,12 @@
     if (!to) return;
     const btn = $$('.ach-btn[href]').find(a => a.href === to);
     const work = $$('a.bx-work[href]').find(a => a.href === to);   // a Creative lab card
-    const img = btn ? $('.ach-photo img', btn.closest('.ach')) : work ? $('.bx-work-shot img', work) : null;
+    const img = btn ? $('.ach-photo img', btn.closest('.ach')) : work ? $('.bx-work-vid.on', work) || $('.bx-work-shot img', work) : null;   // the clip, if that is what's showing
     if (img) img.style.viewTransitionName = 'ach-hero';
   });
   // Coming back (including from the back/forward cache) the name must be gone again, or the next
   // transition would find two elements with it.
-  addEventListener('pagereveal', () => { $$('.ach-photo img, .bx-work-shot img').forEach(img => { img.style.viewTransitionName = ''; }); });
+  addEventListener('pagereveal', () => { $$('.ach-photo img, .bx-work-shot img, .bx-work-vid').forEach(img => { img.style.viewTransitionName = ''; }); });
 
   /* ---------- detail pages: parts rise in, in reading order, as they come into view ---------- */
   // The hero photo is left out: it is the element a page transition flies into, so it must be visible at once.

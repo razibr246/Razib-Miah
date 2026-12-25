@@ -970,6 +970,24 @@
     } else load();
   }
 
+  /* ---------- Creative lab: covers that move ---------- */
+  // The clip is fetched only when its card is on screen, and stops when it leaves. With reduced motion or
+  // data saver on it is never fetched: the picture underneath is the clip's first frame, so nothing is missing.
+  $$('.bx-work-vid').forEach(v => {
+    if (!hasIO) return;
+    let seen = false;
+    const sync = () => {
+      const go = seen && motion() && !(navigator.connection && navigator.connection.saveData);
+      if (go) v.play().catch(() => {});               // a refused autoplay just leaves the picture
+      else v.pause();
+      if (!motion()) v.classList.remove('on');
+    };
+    v.addEventListener('playing', () => { if (motion()) v.classList.add('on'); });
+    new IntersectionObserver(([en]) => { seen = en.isIntersecting; sync(); }, { threshold: 0.3 }).observe(v);
+    mqMotion.addEventListener('change', sync);
+    addEventListener('pageshow', e => { if (e.persisted) sync(); });
+  });
+
   /* ---------- contact form ---------- */
   const form = $('#contactForm');
   const fields = { name: $('#cf-name'), email: $('#cf-email'), message: $('#cf-msg') };
@@ -1684,7 +1702,7 @@ void main(){
       f: ['What is his tech stack?', 'Tell me about his featured projects']
     },
     beyond: {
-      t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs — collected in **Beyond the Code** alongside his auto-synced blog.\nIts **Creative lab** features interactive experiments:\n- **Heartbeat**: a 3D glowing particle heart that beats, reacts to touch, and bursts and rebuilds.\n- **The Infinite Science Universe**: eleven interactive simulations built on real formulas across physics, chemistry, maths, geometry, biology, quantum, astronomy, CS, Earth’s climate, engineering, and robotics.\n- **ATOMVERSE**: a Three.js & GLSL 3D atomic orbital visualizer covering all 118 elements, verified radii, real s/p/d/f orbitals, relativistic oganesson electron gas, Orbital Lab, and a timeline video generator.\n- **PHENOMENA: The Living Atlas**: a bilingual (`EN` / `বাংলা`) 3D geographic atlas and documentary of Bangladesh across all 8 divisions, Sundarbans ecosystems, and 64-district historical architecture.',
+      t: 'Outside code, Razib writes stories and poetry, reads, and takes photographs — collected in **Beyond the Code** alongside his auto-synced blog.\nIts **Creative lab** features interactive experiments:\n- **Heartbeat**: a 3D glowing particle heart that beats, reacts to touch, and bursts and rebuilds.\n- **The Infinite Science Universe**: eleven interactive simulations built on real formulas across physics, chemistry, maths, geometry, biology, quantum, astronomy, CS, Earth’s climate, engineering, and robotics.\n- **ATOMVERSE**: a Three.js & GLSL 3D atomic orbital visualizer covering all 118 elements, verified radii, real s/p/d/f orbitals, relativistic oganesson electron gas, Orbital Lab, and a timeline video generator.\n- **PHENOMENA: The Living Atlas**: one landmark from each of Bangladesh\'s 64 districts, modelled in Blender and rebuilt live in 3D, in English and `বাংলা`.',
       a: [['Explore Beyond the Code', 'beyond']],
       f: ['Tell me about his quantum work', 'What are his featured projects?']
     },
@@ -1694,7 +1712,7 @@ void main(){
       f: ['Is he open to freelance or full-time roles?']
     },
     qubiq: {
-      t: 'This portfolio is a static HTML, CSS, and JavaScript site on Vercel, featuring a Rust → WebAssembly **Bloch sphere** on the Quantum ML card.\n**Qubiq** answers using grounded portfolio excerpts via Gemini 4 (with live British English voice input and speech synthesis when enabled) and falls back seamlessly to this built-in guide.',
+      t: 'This portfolio is a static HTML, CSS, and JavaScript site on Vercel, featuring a Rust → WebAssembly **Bloch sphere** on the Quantum ML card.\n**Qubiq** answers using grounded portfolio excerpts via Gemini 4 (with live English and Bangla voice input and speech when enabled) and falls back seamlessly to this built-in guide.',
       a: [['See Quantum ML card', 'skills']],
       f: ['What are his featured projects?', 'What are his skills?']
     },
@@ -2007,7 +2025,7 @@ void main(){
     searching: ['Finding the right details', 'Checking the portfolio for a useful answer.'],
     speaking: ['Here’s your answer', 'You can interrupt whenever you like.'],
     switching: ['Switching to a backup key', 'Your question and conversation context stay in place.'],
-    error: ['Gemini is unavailable', 'A built-in portfolio guide is ready, or you can try again.']
+    error: ['Live answers are unavailable', 'A built-in portfolio guide is ready, or you can try again.']
   };
   function syncStatusRow(state) {
     if (state === 'listening') {
@@ -2066,9 +2084,9 @@ void main(){
       assistantStatus = !assistantConfigured
         ? 'Built-in guide · English (UK)'
         : assistantRequestFailure || data.text?.lastError
-          ? `Gemini unavailable · ${assistantRequestFailure || data.text.lastError} · English (UK)`
+          ? `Live answers unavailable · ${assistantRequestFailure || data.text.lastError} · English (UK)`
           : '';
-      if (!fab.dataset.listening) statusText.textContent = assistantStatus || 'Gemini 4 · English (UK)';
+      if (!fab.dataset.listening) statusText.textContent = assistantStatus || 'English (UK)';
       syncStatusRow(botPresence.dataset.state);
       if (assistantConfigured && assistantStatus && botPresence.dataset.state === 'idle') {
         setAssistantState('error', 'The live service is unavailable. The built-in guide remains ready.');
@@ -2111,7 +2129,9 @@ void main(){
     message.appendChild(row);
     log.scrollTop = log.scrollHeight;
   }
+  let voiceRun = 0;   // goes up whenever speech is stopped or replaced, so older speech knows not to continue
   function stopVoiceOutput() {
+    voiceRun += 1;
     const currentAudio = assistantAudio;
     if (finishVoicePlayback) { const finish = finishVoicePlayback; finishVoicePlayback = null; finish(); }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -2132,13 +2152,14 @@ void main(){
     if (!voiceReplies || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
     stopVoiceOutput();
     const utterance = new SpeechSynthesisUtterance(speechText(text));
-    utterance.lang = 'en-GB';
+    const lang = /[\u0980-\u09ff]/.test(text) ? 'bn' : 'en-GB';   // an English voice cannot read Bangla
+    utterance.lang = lang === 'bn' ? 'bn-BD' : lang;
     utterance.rate = Number(botSpeed.value) * .96;
     utterance.pitch = 1;
     const voices = window.speechSynthesis.getVoices();
-    const ukVoice = voices.find(voice => voice.lang.toLowerCase() === 'en-gb');
-    utterance.voice = ukVoice || null;
-    statusText.textContent = ukVoice ? `Browser voice · ${ukVoice.name} · English (UK)` : 'This device has no confirmed British voice';
+    const match = voices.find(voice => voice.lang.toLowerCase().startsWith(lang.toLowerCase()));
+    utterance.voice = match || null;
+    statusText.textContent = match ? `Browser voice · ${match.name}` : `This device has no confirmed ${lang === 'bn' ? 'Bangla' : 'British'} voice`;
     fab.dataset.speaking = 'true';
     if (!panel.hidden) setAssistantState('speaking', 'Speaking with your device’s voice.');
     return new Promise(resolve => {
@@ -2166,31 +2187,56 @@ void main(){
       player.play().catch(() => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; speakBritish(fallbackText).then(resolve); });
     });
   }
+  // A long answer takes many seconds to turn into speech, so its first sentence is made on its own and
+  // starts playing while the rest is still being prepared.
+  function splitOpening(spoken) {
+    const opening = spoken.length > 240 && /^[\s\S]{40,220}?[.!?।:](?=\s)/.exec(spoken)?.[0];
+    return opening ? [opening, spoken.slice(opening.length).trim()].filter(Boolean) : [spoken];
+  }
   async function synthesize(text, mode) {
     if (!voiceReplies) return;
     const spoken = speechText(text);
     if (!spoken) return;
-    statusText.textContent = 'Gemini · preparing British English speech';
+    statusText.textContent = 'Preparing speech';
     if (!panel.hidden) setAssistantState('processing', 'Preparing a spoken version of the answer.');
-    try {
-      const response = await fetch('/api/assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: spoken, mode, profile: botProfile.value, voice: botVoice.value, speed: Number(botSpeed.value) })
-      });
+    const [opening, rest] = splitOpening(spoken);
+    const prepare = part => fetch('/api/assistant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: part, mode, profile: botProfile.value, voice: botVoice.value, speed: Number(botSpeed.value) })
+    }).then(response => {
       if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
-      if (!voiceReplies) return;
-      statusText.textContent = `Gemini · voice ${data.latencyMs || '—'} ms${data.failover ? ' · key failover used' : ''}`;
-      offerVoiceFeedback('Gemini voice');
-      playBritishAudio(data.audio, spoken);
+      return response.json();
+    });
+    const asked = voiceRun;
+    const first = prepare(opening);
+    const second = rest ? prepare(rest) : null;
+    second?.catch(() => {});   // looked at below, once the opening has been heard
+    let playing = null;
+    try {
+      const data = await first;
+      if (!voiceReplies || voiceRun !== asked) return;
+      statusText.textContent = `Voice ${data.latencyMs || '—'} ms${data.failover ? ' · backup used' : ''}`;
+      offerVoiceFeedback('the voice');
+      playing = playBritishAudio(data.audio, spoken);
     } catch {
-      if (!voiceReplies) return;
-      statusText.textContent = 'Using your browser’s English (UK) voice';
+      if (!voiceReplies || voiceRun !== asked) return;
+      statusText.textContent = 'Using your browser’s own voice';
       offerVoiceFeedback('browser voice');
       speakBritish(spoken);
     }
     refreshAssistantStatus();
+    if (!playing || !second) return;
+    const started = voiceRun;
+    await playing;
+    // Any newer question, pause-and-stop or switch to the browser voice has moved voiceRun on.
+    if (!voiceReplies || voiceRun !== started) return;
+    try {
+      const data = await second;
+      if (voiceReplies && voiceRun === started) playBritishAudio(data.audio, rest);
+    } catch {
+      if (voiceReplies && voiceRun === started) speakBritish(rest);
+    }
   }
   function splitNarration(script, limit = 1800) {
     const chunks = [];
@@ -2235,10 +2281,10 @@ void main(){
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json();
         if (data.failover) {
-          statusText.textContent = `Backup Gemini key · section ${index + 1}`;
+          statusText.textContent = `Backup used · section ${index + 1}`;
           setAssistantState('switching');
         }
-        if (index === chunks.length - 1) offerVoiceFeedback('Gemini voice');
+        if (index === chunks.length - 1) offerVoiceFeedback('the voice');
         await playBritishAudio(data.audio, chunks[index]);
       } catch {
         fallback = true;
@@ -2295,7 +2341,7 @@ void main(){
       return;
     }
     setAssistantState('searching');
-    statusText.textContent = assistantConfigured ? 'Thinking with Gemini 4…' : 'Checking Razib’s portfolio…';
+    statusText.textContent = assistantConfigured ? 'Thinking…' : 'Checking Razib’s portfolio…';
     const fallbackKey = key || route(text);
     if (assistantStatusFetched && !assistantConfigured) {
       await new Promise(resolve => setTimeout(resolve, motion() ? 90 : 0));
@@ -2309,7 +2355,7 @@ void main(){
       return;
     }
     const ac = new AbortController();
-    const connectTimer = setTimeout(() => ac.abort(new Error('timeout')), 4500);
+    const connectTimer = setTimeout(() => ac.abort(new Error('timeout')), 16000);   // long enough for the server to move on to a backup key or model
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST',
@@ -2359,7 +2405,7 @@ void main(){
         if (conversationHistory.length > 12) conversationHistory.splice(0, conversationHistory.length - 12);
       }
       if (mode === 'chat' && data.latencyMs) {
-        statusText.textContent = `${data.provider || 'Gemini'} · ${data.latencyMs} ms${data.failover ? ' · key failover used' : ''} · English (UK)`;
+        statusText.textContent = `${data.latencyMs} ms${data.failover ? ' · backup used' : ''} · English (UK)`;
       }
       if (data.failover) {
         setAssistantState('switching');
@@ -2372,7 +2418,7 @@ void main(){
       typing.remove();
       const unconfigured = error.message === '503' || error.message === '404' || !assistantConfigured;
       assistantRequestFailure = unconfigured ? '' : 'connection failed';
-      assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Gemini unavailable · English (UK)';
+      assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Live answers unavailable · English (UK)';
       statusText.textContent = assistantStatus;
       const fallback = A[fallbackKey] || A.fallback;
       addMsg('bot', fallback.t, fallback.a || [], fallback.s || [], fallback.f || []);
@@ -2380,7 +2426,7 @@ void main(){
         assistantConfigured = false;
         setAssistantState('idle', 'Answered from the built-in portfolio guide.');
       } else {
-        setAssistantState('error', 'The built-in guide answered below. You can try Gemini again shortly.');
+        setAssistantState('error', 'The built-in guide answered below. You can try again shortly.');
       }
       refreshAssistantStatus();
       if (voiceReplies) speakBritish(fallback.t);
@@ -2487,11 +2533,11 @@ void main(){
     }
     liveFinishing = false;
     stopLiveCapture();
-    setListening(false, transcript ? 'Transcript ready · English (UK)' : assistantStatus);
+    setListening(false, transcript ? 'Transcript ready' : assistantStatus);
     if (transcript) {
-      bInput.value = transcript;
+      bInput.value = '';
       ask(transcript, null, true);
-    }
+    } else setAssistantState('idle', 'I didn’t catch that. Tap the microphone and try again.');
   }
   async function startGeminiLive() {
     if (!assistantConfigured || !navigator.mediaDevices?.getUserMedia || !window.WebSocket || !window.AudioContext) return false;
@@ -2499,13 +2545,14 @@ void main(){
     liveInterim = '';
     liveFinishing = false;
     setAssistantState('processing', 'Opening a secure microphone connection.');
-    statusText.textContent = 'Connecting securely to Gemini Live…';
+    statusText.textContent = 'Connecting your microphone…';
     try {
       liveStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const tokenResponse = await fetch('/api/live-token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (!tokenResponse.ok) throw new Error('live_token_unavailable');
       const tokenData = await tokenResponse.json();
       liveSocket = new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(tokenData.token)}`);
+      liveSocket.binaryType = 'arraybuffer';   // Google sends its messages as binary, not text
       await new Promise((resolve, reject) => {
         let settled = false;
         const settle = error => {
@@ -2519,7 +2566,7 @@ void main(){
         liveSocket.onopen = () => liveSocket.send(JSON.stringify({ setup: {
           model: tokenData.model,
           generationConfig: { responseModalities: ['TEXT'] },
-          inputAudioTranscription: { languageCodes: ['en-GB'] }
+          inputAudioTranscription: { languageCodes: ['en-GB', 'bn-BD'] }
         }}));
         liveSocket.onerror = () => settle(new Error('live_socket_error'));
         liveSocket.onclose = () => {
@@ -2530,7 +2577,7 @@ void main(){
         };
         liveSocket.onmessage = event => {
           let message;
-          try { message = JSON.parse(event.data); } catch { return; }
+          try { message = JSON.parse(typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data)); } catch { return; }
           if (message.setupComplete) {
             try {
               liveContext = new AudioContext();
@@ -2552,7 +2599,7 @@ void main(){
               liveSource.connect(liveProcessor);
               liveProcessor.connect(liveSilence);
               liveSilence.connect(liveContext.destination);
-              setListening(true, 'Listening · Gemini Live · English (UK)');
+              setListening(true, 'Listening · English or বাংলা');
               settle();
             } catch (error) { settle(error); }
             return;
@@ -2570,7 +2617,7 @@ void main(){
             liveFinal = `${liveFinal} ${finalText}`.trim();
             liveInterim = '';
             bInput.value = liveFinal;
-            statusText.textContent = 'Transcribing · English (UK)';
+            statusText.textContent = 'Transcribing…';
           }
           if (content.turnComplete && liveFinishing) finishLiveTurn();
         };
@@ -2587,8 +2634,8 @@ void main(){
         liveSocket = null;
       }
       stopLiveCapture();
-      statusText.textContent = 'Gemini Live unavailable · trying browser speech';
-      setAssistantState('error', 'Gemini Live is unavailable. Trying your browser’s speech recognition.');
+      statusText.textContent = 'Trying browser speech';
+      setAssistantState('error', 'Live listening is unavailable. Trying your browser’s speech recognition.');
       return false;
     }
   }
@@ -2936,6 +2983,7 @@ void main(){
   const progress = document.createElement('div');
   progress.className = 'progress';
   progress.setAttribute('aria-hidden', 'true');
+  progress.innerHTML = '<i></i><b></b>';   // the line and the drop of light at its tip
   document.body.appendChild(progress);
   const toTopPct = toTop ? toTop.querySelector('.to-top-pct') : null;
   let lastTopPct = -1;
@@ -2956,7 +3004,7 @@ void main(){
     const hit = (rail && y < innerHeight * 1.4) ? fabHit() : (rail ? false : null);
     if (!gsapOwns) {
       const sp = maxY > 0 ? Math.min(1, y / maxY) : 0;
-      progress.style.transform = 'scaleX(' + sp.toFixed(4) + ')';
+      progress.style.transform = 'translateX(' + ((sp - 1) * 100).toFixed(2) + '%)';
       if (toTop) toTop.style.setProperty('--scroll-p', sp.toFixed(4));
       if (toTopPct) {
         const pct = Math.round(sp * 100);

@@ -1064,9 +1064,16 @@
         const ring = hero.querySelector('.portrait-ring');
         const sunRing = hero.querySelector('.sun-ring');
 
-        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        // While the opening animation (intro.js) covers the page, the hero waits for it; the name is brought in by it.
+        const intro = document.documentElement.classList.contains('intro') && !document.documentElement.classList.contains('intro-open');
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' }, paused: intro });
+        if (intro) {
+          const begin = () => { clearTimeout(late); window.removeEventListener('intro:open', begin); heroTl.timeScale(.62).play(); };
+          const late = setTimeout(begin, 7000);
+          window.addEventListener('intro:open', begin);
+        }
         if (badge) heroTl.from(badge, { y: -6, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0);
-        if (h1Words.length) {
+        if (h1Words.length && !document.documentElement.classList.contains('intro')) {
           heroTl.from(h1Words, {
             yPercent: 56,
             rotateZ: 1.2,
@@ -1120,8 +1127,8 @@
         }
       };
       if (progress || toTop) {
-        gsap.fromTo(progress || {}, { scaleX: 0 }, {
-          scaleX: 1,
+        gsap.fromTo(progress || {}, { x: 0, xPercent: -100 }, {
+          xPercent: 0,
           ease: 'none',
           scrollTrigger: {
             trigger: document.body,
@@ -1788,11 +1795,12 @@
         dpProg = document.createElement('div');
         dpProg.className = 'progress';
         dpProg.setAttribute('aria-hidden', 'true');
+        dpProg.innerHTML = '<i></i><b></b>';
         document.body.appendChild(dpProg);
         addCleanup(() => dpProg.remove());
       }
-      gsap.fromTo(dpProg, { scaleX: 0 }, {
-        scaleX: 1,
+      gsap.fromTo(dpProg, { x: 0, xPercent: -100 }, {
+        xPercent: 0,
         ease: 'none',
         scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: true }
       });

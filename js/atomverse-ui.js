@@ -498,7 +498,7 @@ function renderComparison() {
     ['Boiling pt (K)', a.bp ?? '—', b.bp ?? '—', delta(a.bp, b.bp, ' K')]
   ];
   $('#avCmpGrid').innerHTML = `
-    <div class="av-cmp-hdr"><span>Property</span><strong style="color:${a.color}">${a.z} ${a.symbol} (${a.name})</strong><strong style="color:${b.color}">${b.z} ${b.symbol} (${b.name})</strong><span>Δ (B − A)</span></div>
+    <div class="av-cmp-hdr"><span>Property</span><strong style="color:color-mix(in srgb,${a.color} var(--tint),var(--text))">${a.z} ${a.symbol} (${a.name})</strong><strong style="color:color-mix(in srgb,${b.color} var(--tint),var(--text))">${b.z} ${b.symbol} (${b.name})</strong><span>Δ (B − A)</span></div>
     ${rows.map(([k, va, vb, d]) => `<div class="av-cmp-row"><small>${k}</small><span>${va}</span><span>${vb}</span><code>${d}</code></div>`).join('')}
   `;
 }
@@ -1726,9 +1726,14 @@ function bindControls() {
   $('#avCopyScript').addEventListener('click', () => {
     const txt = $('#avScriptBox').value || buildNarrationScript().text;
     $('#avScriptBox').value = txt;
-    navigator.clipboard?.writeText(txt);
-    $('#avCopyScript').textContent = 'Copied ✓';
-    setTimeout(() => { $('#avCopyScript').textContent = 'Copy Script'; }, 1200);
+    const say = (msg, ms) => {
+      $('#avCopyScript').textContent = msg;
+      setTimeout(() => { $('#avCopyScript').textContent = 'Copy Script'; }, ms);
+    };
+    // The browser may refuse the clipboard. Then select the text, so it can be copied by hand.
+    const byHand = () => { $('#avScriptBox').select(); say('Selected: copy it now', 2600); };
+    if (!navigator.clipboard) { byHand(); return; }
+    navigator.clipboard.writeText(txt).then(() => say('Copied ✓', 1200), byHand);
   });
   $('#avDownSrt').addEventListener('click', () => {
     const srt = buildNarrationScript().srt;
