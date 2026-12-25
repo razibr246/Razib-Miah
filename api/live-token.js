@@ -1,6 +1,7 @@
 const gemini = require('../lib/gemini-provider');
 
 const TOKEN_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
+const LIVE_MODEL = 'models/gemini-transcribe-live-1';
 
 function reply(res, status, body) {
   return res.status(status).setHeader('Cache-Control', 'no-store').json(body);
@@ -43,15 +44,14 @@ module.exports = async function liveToken(req, res) {
       uses: 1,
       expireTime: new Date(now + 5 * 60 * 1000).toISOString(),
       newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
-      liveConnectConstraints: {
-        model: 'models/gemini-3.5-transcribe-live',
-        config: {
-          responseModalities: ['TEXT'],
-          inputAudioTranscription: {
-            languageCodes: ['en-GB'],
-            mode: 'SMART',
-            customVocabulary: ['Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid', 'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil']
-          }
+      // The token only opens this one kind of session, so it is useless for anything else if it leaks.
+      // The default (word-for-word) mode is meant: "SMART" resends the whole text each turn and obeys spoken edits.
+      bidiGenerateContentSetup: {
+        model: LIVE_MODEL,
+        generationConfig: { responseModalities: ['TEXT'] },
+        inputAudioTranscription: {
+          languageCodes: ['en-GB', 'bn-BD'],
+          customVocabulary: ['Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid', 'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil']
         }
       }
     }, { kind: 'live', timeoutMs: 7000, deadline: now + 12_000, url: TOKEN_ENDPOINT });
@@ -59,9 +59,9 @@ module.exports = async function liveToken(req, res) {
     if (typeof token !== 'string' || !token) return reply(res, 502, { error: 'invalid_live_token' });
     return reply(res, 200, {
       token,
-      model: 'models/gemini-3.5-transcribe-live',
+      model: LIVE_MODEL,
       expiresAt: new Date(now + 5 * 60 * 1000).toISOString(),
-      failover: result.keyIndex > 0
+      failover: result.failover
     });
   } catch (error) {
     console.error('Gemini Live token request failed', error.code || error.name || 'Error');

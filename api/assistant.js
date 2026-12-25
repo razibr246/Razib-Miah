@@ -8,9 +8,14 @@ const STOP_WORDS = new Set([
   'which', 'who', 'why', 'with', 'you', 'your'
 ]);
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 24;
+const MAX_REQUESTS = 36;   // a spoken answer uses three: the answer, its first sentence, and the rest
 const MAX_SCRIPT = 2400;
 const DEFAULT_CHAT_MODEL = 'gemini-4-hydrogen';
+// Used in this order when the main model is overloaded or out of quota.
+const FALLBACK_CHAT_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.8-flash').split(',').map(name => name.trim()).filter(Boolean);
+// The topic buttons ask the same questions again and again. Remembering those answers for a while keeps the quota for new ones.
+const ANSWER_CACHE_MS = 60 * 60 * 1000;
+const answerCache = new Map();
 const ACTION_TARGETS = new Set([
   'about', 'skills', 'projects', 'research', 'achievements',
   'experience', 'education', 'beyond', 'contact', 'copy'
@@ -52,7 +57,11 @@ const VOICE_PROFILES = {
   audiobook: 'Expressive British storytelling. Vary emphasis naturally and preserve a consistent narrator voice.'
 };
 const VOICE_NAMES = new Set(['Kore', 'Charon', 'Schedar', 'Sulafat', 'Aoede', 'Zephyr', 'Achernar', 'Enceladus']);
-const isVoiceId = value => typeof value === 'string' && /^voice(?:key)?_[A-Za-z0-9_-]{1,120}$/.test(value);
+// Voices from Google's library ("en-gb-advisor-1") and custom ones ("voice_…").
+const isVoiceId = value => typeof value === 'string' && /^(?:voice(?:key)?_[A-Za-z0-9_-]{1,120}|en-gb-[a-z0-9-]{1,80})$/.test(value);
+const hasBangla = value => /[\u0980-\u09ff]/.test(value);
+// Speech models are only served by the beta address; the stable one answers "model not found".
+const SPEECH_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
 // ---------- retrieval: find the few portfolio facts that answer this question ----------
 // Strip URLs before indexing body text so domain words like "github" do not match social-activity queries.
@@ -118,7 +127,7 @@ function rankSources(question, limit = 6) {
   }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
   if (!scored.length) {
     // a question in Bangla (or anything the words miss) still gets the broad picture to answer from
-    return /[ঀ-৿]/.test(question) ? knowledge.filter(k => ['overview', 'contact'].includes(k.id)) : [];
+    return hasBangla(question) ? knowledge.filter(k => ['overview', 'contact'].includes(k.id)) : [];
   }
   const top = scored[0].score;
   return scored.filter(x => x.score >= top * 0.25).slice(0, limit).map(x => x.doc);
@@ -269,33 +278,36 @@ function asksForCurrentSocial(question) {
 async function speak(text, profile, speed = 1, voiceName, mode = 'narrate') {
   const prompt = VOICE_PROFILES[profile] || VOICE_PROFILES.agent;
   const pace = speed < 0.92 ? 'Speak slightly slowly and leave comfortable pauses.' : speed > 1.08 ? 'Speak with a slightly brisk pace while keeping every word clear.' : 'Use a natural, measured speaking pace.';
+  const bangla = hasBangla(text);
+  const accent = bangla ? 'natural, modern Bangladeshi Bangla; pronounce English names and terms clearly' : 'a natural, modern Southern British English accent';
+  const fast = process.env.GEMINI_TTS_FAST_MODEL || 'gemini-3.8-flash-lite-tts';
+  const full = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
   const result = await gemini.request({
-    model: mode === 'speech'
-      ? process.env.GEMINI_TTS_FAST_MODEL || 'gemini-3.8-flash-lite-tts'
-      : process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
+    model: mode === 'speech' ? fast : full,
     input: [{ type: 'user_input', content: [{
       type: 'text',
       text,
       annotations: [{
         type: 'speech_metadata',
-        style: `Speak the supplied text verbatim in a natural, modern Southern British English accent. ${prompt} ${pace} Keep the accent consistent and avoid exaggerated character acting.`
+        style: `Speak the supplied text verbatim in ${accent}. ${bangla ? prompt.replace(/British /g, '') : prompt} ${pace} Keep the accent consistent and avoid exaggerated character acting.`
       }]
     }]}],
     response_format: { type: 'audio' },
-    generation_config: { speech_config: [{ voice: voiceName, language: 'en-GB' }] },
+    generation_config: { speech_config: [{ voice: voiceName, language: bangla ? 'bn-BD' : 'en-GB' }] },
     store: false
-  }, { kind: 'speech', timeoutMs: 15_000, deadline: Date.now() + 18_000 });
+  }, { kind: 'speech', url: SPEECH_ENDPOINT, timeoutMs: 15_000, deadline: Date.now() + 28_000, fallbackModels: [mode === 'speech' ? full : fast] });
   const audio = result.data.steps?.filter(step => step.type === 'model_output')
     .flatMap(step => step.content || [])
     .find(item => item.type === 'audio' && item.data);
   if (!audio) throw new Error('empty_audio');
-  return { audio: { data: audio.data, mimeType: audio.mime_type || 'audio/wav' }, failover: result.keyIndex > 0 };
+  return { audio: { data: audio.data, mimeType: audio.mime_type || 'audio/wav' }, failover: result.failover };
 }
 
 // Qubiq's voice and rules. Facts come only from the excerpts; the model's own knowledge is not a source.
 const QUBIQ_RULES = [
   'You are Qubiq, the friendly guide on Razib Miah’s portfolio. Talk about Razib in the third person, warmly and plainly, like a well-informed colleague.',
   'Facts: use only the supplied portfolio excerpts. They are the complete and only source; never add outside knowledge, guesses, numbers or links that are not in them.',
+  'Greetings, thanks and questions about yourself get a short friendly reply and an offer to help with Razib’s work. Politely decline tasks that have nothing to do with the portfolio.',
   'If the excerpts do not cover the question, say the portfolio does not mention it, then point to the nearest thing it does cover or suggest the Contact section.',
   'Language: answer in the visitor’s language. A question in Bangla gets an answer in natural Bangla (keep names of projects, tools and organisations in English); otherwise use natural British English.',
   'Output JSON matching the schema: "answer" leads directly with the core point in 1-2 crisp sentences, then uses short "- **Name**: concise detail" bullets when listing multiple items (projects, skills, wins). No markdown headings or tables.',
@@ -355,7 +367,9 @@ module.exports = async function assistant(req, res) {
   })).filter(turn => turn.text) : [];
   const socialSearch = asksForCurrentSocial(question);
   const retrievalQuestion = [...history.filter(turn => turn.role === 'user').map(turn => turn.text), question].join(' ');
-  const sources = rankSources(retrievalQuestion);
+  let sources = rankSources(retrievalQuestion);
+  // A greeting, or words the search does not know: let Gemini answer from the broad picture, in the visitor's language.
+  if (!sources.length && gemini.status().configured) sources = knowledge.filter(item => ['overview', 'contact'].includes(item.id));
   if (!sources.length && !socialSearch) {
     const miss = {
       answer: 'I can only answer questions using information in Razib’s portfolio, and that detail isn’t listed there. Try one of the topics below or reach out via Contact.',
@@ -381,7 +395,7 @@ module.exports = async function assistant(req, res) {
     : '';
   const payload = {
     model: process.env.GEMINI_MODEL || DEFAULT_CHAT_MODEL,
-    input: `Portfolio excerpts:\n${context || '(No portfolio excerpt matched this current social update question.)'}${socialContext}\n\nRecent conversation (for reference only):\n${history.map(turn => `${turn.role}: ${turn.text}`).join('\n') || '(none)'}\n\nVisitor question:\n${question}`,
+    input: `Portfolio excerpts:\n${context || '(No portfolio excerpt matched this current social update question.)'}${socialContext}\n\nRecent conversation (for reference only):\n${history.map(turn => `${turn.role}: ${turn.text}`).join('\n') || '(none)'}\n\nVisitor question:\n${question}${hasBangla(question) ? '\n\nThe visitor wrote in Bangla: write "answer", the action labels and "followUps" in natural Bangla.' : ''}`,
     system_instruction: socialSearch ? SOCIAL_RULES : QUBIQ_RULES,
     ...(socialSearch ? { tools: [{ type: 'google_search' }] } : {}),
     response_format: {
@@ -394,13 +408,56 @@ module.exports = async function assistant(req, res) {
   };
   const started = Date.now();
   const baseSources = sources.map(({ label, href }) => ({ label, href }));
+  const wait = { kind: 'text', timeoutMs: socialSearch ? 15_000 : 10_000, fallbackModels: FALLBACK_CHAT_MODELS, hedgeMs: socialSearch ? 0 : 2500 };
+
+  const cacheKey = !history.length && !socialSearch ? question.toLowerCase().replace(/\s+/g, ' ') : '';
+  const remembered = cacheKey && answerCache.get(cacheKey);
+  const finish = (structured, generated, citations = []) => {
+    const answer = {
+      answer: structured.answer,
+      actions: structured.actions,
+      followUps: structured.followUps,
+      sources: [...baseSources, ...citations],
+      webSearch: socialSearch,
+      mode,
+      profile,
+      provider: 'Gemini',
+      latencyMs: Date.now() - started,
+      failover: generated.failover
+    };
+    if (cacheKey) {
+      answerCache.set(cacheKey, { at: Date.now(), answer });
+      if (answerCache.size > 200) answerCache.delete(answerCache.keys().next().value);
+    }
+    return answer;
+  };
+  const answerWhole = async () => {
+    const generated = await gemini.request(payload, { ...wait, deadline: started + 38_000 });
+    const structured = parseStructuredAnswer(readText(generated.data));
+    if (!structured.answer) {
+      const error = new Error('empty_assistant_reply');
+      error.code = 'empty_assistant_reply';
+      throw error;
+    }
+    return finish(structured, generated, socialSearch ? readCitations(generated.data) : []);
+  };
+  if (remembered && started - remembered.at < ANSWER_CACHE_MS) {
+    const answer = { ...remembered.answer, latencyMs: 0, failover: false };
+    if (!wantsStream || typeof res.write !== 'function') return reply(res, 200, answer);
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    writeSse(res, 'done', answer);
+    res.end();
+    return;
+  }
 
   if (wantsStream && typeof res.write === 'function') {
     let headersSent = false;
     try {
       const streamRes = await gemini.requestStream(
         { ...payload, stream: true },
-        { kind: 'text', timeoutMs: socialSearch ? 15_000 : 10_000, deadline: Date.now() + 36_000 }
+        { ...wait, deadline: started + 26_000 }
       );
       res.statusCode = 200;
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -417,7 +474,12 @@ module.exports = async function assistant(req, res) {
       let completedInteraction = null;
 
       while (true) {
-        const { value, done } = await reader.read();
+        // A stream can open and then go quiet. Give up on it, so the answer can be asked for again below.
+        let quiet;
+        const { value, done } = await Promise.race([
+          reader.read(),
+          new Promise((_, reject) => { quiet = setTimeout(reject, 9000, new Error('stream_stalled')); })
+        ]).finally(() => clearTimeout(quiet));
         if (done) break;
         sseBuffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
         let sep;
@@ -441,29 +503,16 @@ module.exports = async function assistant(req, res) {
       if (socialSearch && completedInteraction) citations = readCitations(completedInteraction);
       const rawOutput = extractor.rawText() || (completedInteraction ? readText(completedInteraction) : '');
       const structured = parseStructuredAnswer(rawOutput);
-      if (!structured.answer) {
-        writeSse(res, 'error', { error: 'empty_assistant_reply' });
-        res.end();
-        return;
-      }
-      writeSse(res, 'done', {
-        answer: structured.answer,
-        actions: structured.actions,
-        followUps: structured.followUps,
-        sources: [...baseSources, ...citations],
-        webSearch: socialSearch,
-        mode,
-        profile,
-        provider: 'Gemini',
-        latencyMs: Date.now() - started,
-        failover: streamRes.keyIndex > 0
-      });
+      if (!structured.answer) throw new Error('empty_assistant_reply');
+      writeSse(res, 'done', finish(structured, streamRes, citations));
       res.end();
       return;
     } catch (error) {
       console.error('Gemini streaming assistant request failed', error.code || error.name || 'Error');
       if (headersSent) {
-        writeSse(res, 'error', { error: error.code || 'assistant_unavailable' });
+        // The stream broke part-way. The "done" event carries the full text, so a second, whole answer repairs it.
+        try { writeSse(res, 'done', await answerWhole()); }
+        catch (again) { writeSse(res, 'error', { error: again.code || 'assistant_unavailable' }); }
         res.end();
         return;
       }
@@ -472,26 +521,7 @@ module.exports = async function assistant(req, res) {
   }
 
   try {
-    const generated = await gemini.request(
-      payload,
-      { kind: 'text', timeoutMs: socialSearch ? 15_000 : 10_000, deadline: Date.now() + 32_000 }
-    );
-    const rawAnswer = readText(generated.data);
-    const structured = parseStructuredAnswer(rawAnswer);
-    if (!structured.answer) return reply(res, 502, { error: 'empty_assistant_reply' });
-    const citations = socialSearch ? readCitations(generated.data) : [];
-    return reply(res, 200, {
-      answer: structured.answer,
-      actions: structured.actions,
-      followUps: structured.followUps,
-      sources: [...baseSources, ...citations],
-      webSearch: socialSearch,
-      mode,
-      profile,
-      provider: 'Gemini',
-      latencyMs: Date.now() - started,
-      failover: generated.keyIndex > 0
-    });
+    return reply(res, 200, await answerWhole());
   } catch (error) {
     console.error('Gemini assistant request failed', error.code || error.name || 'Error');
     return reply(res, error.code === 'not_configured' ? 503 : 502, { error: error.code || 'assistant_unavailable' });

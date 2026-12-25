@@ -10,11 +10,13 @@ function response(status, payload = {}) {
   };
 }
 
-test('Gemini rotates exhausted keys, recovers the preferred key, and reports only observed health', async () => {
+test('Gemini rotates exhausted keys, brings them back into the turn order, and reports only observed health', async () => {
   const oldKeys = process.env.GEMINI_API_KEYS;
   const oldKey = process.env.GEMINI_API_KEY;
   const oldFetch = global.fetch;
   const oldNow = Date.now;
+  const oldRandom = Math.random;
+  Math.random = () => 0;   // the first turn normally goes to a random key
   process.env.GEMINI_API_KEYS = 'test-key-one,test-key-two';
   delete process.env.GEMINI_API_KEY;
   let now = 1_000_000;
@@ -44,8 +46,8 @@ test('Gemini rotates exhausted keys, recovers the preferred key, and reports onl
       });
     };
     const outage = await provider.request(payload, { deadline: now + 3000 });
-    assert.equal(outage.keyIndex, 1);
-    assert.deepEqual(calls, ['test-key-one', 'test-key-two']);
+    assert.equal(outage.keyIndex, 0);
+    assert.deepEqual(calls, ['test-key-two', 'test-key-one']);
 
     now += 45_001;
     calls.length = 0;
@@ -61,6 +63,7 @@ test('Gemini rotates exhausted keys, recovers the preferred key, and reports onl
     assert.equal(JSON.stringify(provider.status()).includes('test-key-one'), false);
   } finally {
     Date.now = oldNow;
+    Math.random = oldRandom;
     global.fetch = oldFetch;
     if (oldKeys === undefined) delete process.env.GEMINI_API_KEYS; else process.env.GEMINI_API_KEYS = oldKeys;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
@@ -74,7 +77,8 @@ test('narration endpoint uses the selected voice profile and returns audio witho
   process.env.GEMINI_API_KEY = 'test-key';
   delete process.env.GEMINI_API_KEYS;
   let posted;
-  global.fetch = async (_url, options) => {
+  global.fetch = async (url, options) => {
+    assert.match(url, /\/v1beta\/interactions$/);   // speech models do not exist at the v1 address
     posted = JSON.parse(options.body);
     return response(200, { steps: [{ type: 'model_output', content: [{ type: 'audio', data: 'dGVzdA==', mime_type: 'audio/wav' }] }] });
   };
@@ -195,12 +199,14 @@ test('Live transcription receives a single-use scoped token without returning a 
     await liveToken({ method: 'POST', headers: { host: 'localhost', 'x-forwarded-for': 'test-live-token' }, socket: {} }, res);
     assert.equal(res.code, 200);
     assert.equal(body.token, 'short-lived-test-token');
-    assert.equal(body.model, 'models/gemini-3.5-transcribe-live');
+    assert.equal(body.model, 'models/gemini-transcribe-live-1');
     assert.equal(posted.uses, 1);
-    assert.equal(posted.liveConnectConstraints.config.responseModalities[0], 'TEXT');
-    assert.equal(posted.liveConnectConstraints.config.inputAudioTranscription.languageCodes[0], 'en-GB');
-    assert.equal(posted.liveConnectConstraints.config.inputAudioTranscription.mode, 'SMART');
-    assert.ok(posted.liveConnectConstraints.config.inputAudioTranscription.customVocabulary.includes('ShasthoGrid'));
+    const setup = posted.bidiGenerateContentSetup;
+    assert.equal(setup.model, 'models/gemini-transcribe-live-1');
+    assert.equal(setup.generationConfig.responseModalities[0], 'TEXT');
+    assert.deepEqual(setup.inputAudioTranscription.languageCodes, ['en-GB', 'bn-BD']);
+    assert.equal('mode' in setup.inputAudioTranscription, false);
+    assert.ok(setup.inputAudioTranscription.customVocabulary.includes('ShasthoGrid'));
     assert.equal(JSON.stringify(body).includes('server-only-test-key'), false);
   } finally {
     global.fetch = oldFetch;
@@ -215,9 +221,10 @@ test('voice catalogue exposes only British English voice options from Gemini', a
   global.fetch = async (url, options) => {
     assert.match(url, /language_code=en-GB/);
     assert.match(url, /type=prebuilt/);
+    assert.doesNotMatch(url, /accent=/);
     assert.equal(options.method, 'GET');
     return response(200, { voices: [
-      { id: 'voice_british_test', display_name: 'British Narrator', language_code: ['en-GB'], accent: ['British'], region_code: ['GB'], description: 'A measured UK narrator.' },
+      { id: 'en-gb-advisor-10', display_name: 'British Narrator', language_code: 'en-GB', accent: 'Bristol English', region_code: 'GB', description: 'A measured UK narrator.' },
       { id: 'voice_us_test', display_name: 'US Voice', language_code: ['en-US'], accent: ['American'], region_code: ['US'] }
     ] });
   };
@@ -232,7 +239,7 @@ test('voice catalogue exposes only British English voice options from Gemini', a
     await voices({ method: 'GET', headers: { host: 'localhost' }, socket: {} }, res);
     assert.equal(res.code, 200);
     assert.equal(body.voices.length, 1);
-    assert.equal(body.voices[0].id, 'voice_british_test');
+    assert.equal(body.voices[0].id, 'en-gb-advisor-10');
     assert.equal(JSON.stringify(body).includes('voice-list-test-key'), false);
   } finally {
     global.fetch = oldFetch;

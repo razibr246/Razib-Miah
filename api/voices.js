@@ -1,6 +1,7 @@
 const gemini = require('../lib/gemini-provider');
 
-const URL = 'https://generativelanguage.googleapis.com/v1beta/voices?language_code=en-GB&region_code=GB&accent=British&type=prebuilt&page_size=100';
+// No accent filter: Google names the town ("Bristol English"), so asking for "British" finds nothing.
+const URL = 'https://generativelanguage.googleapis.com/v1beta/voices?language_code=en-GB&region_code=GB&type=prebuilt&page_size=100';
 let voiceCache = null;
 let cacheUntil = 0;
 
@@ -63,7 +64,7 @@ module.exports = async function voices(req, res) {
       return { id, displayName, accent, region, language, description };
     }).filter(voice => {
       const safeId = /^[A-Za-z][A-Za-z0-9_-]{0,100}$/.test(voice.id);
-      const british = /british/i.test(voice.accent) || voice.region.some(code => code.toUpperCase() === 'GB');
+      const british = voice.region.some(code => code.toUpperCase() === 'GB');
       const englishUk = voice.language.some(code => code.toLowerCase() === 'en-gb');
       return safeId && british && englishUk;
     }).slice(0, 100);
