@@ -1,6 +1,6 @@
 # Razib Miah — Portfolio
 
-A portfolio site: a main page plus a details page for each featured achievement. Plain HTML, CSS and JavaScript, with no build step and no frameworks.
+A portfolio site: a main page plus a details page for each featured achievement. Plain HTML, CSS and JavaScript, with no build step and no frameworks. 
 
 ## What's inside
  
