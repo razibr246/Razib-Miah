@@ -190,3 +190,5 @@ cp target/wasm32-unknown-unknown/release/bloch.wasm ../../assets/wasm/
 
 `.vercelignore` keeps the Rust source out of the deployed site; only the compiled file is served.
 
+
+<!-- commit check 14 -->
