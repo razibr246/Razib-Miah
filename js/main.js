@@ -1756,7 +1756,7 @@ void main(){
   const bInput = $('#botInput');
   const A = {
     intro: {
-      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **8 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **9 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
       a: [],
       f: []
     },
@@ -1776,9 +1776,9 @@ void main(){
       f: ['What are his research interests?', 'How was this portfolio built?']
     },
     projects: {
-      t: 'Razib’s eight **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).',
+      t: 'Razib’s nine **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).\n- **ScopeLedger OS**: agency PSA & non-custodial dual-rail escrow platform (`Next.js`, `FastAPI`, `PostgreSQL`, SOW-RAG).',
       a: [['Browse projects', 'projects']],
-      f: ['Tell me about ProofA11y', 'What is DIU Cyber-Guard?', 'How does Agros work?']
+      f: ['Tell me about ScopeLedger OS', 'Tell me about ProofA11y', 'How does Agros work?']
     },
     dlas: {
       t: '**DLAS (Digital Legal Aid System)** is a Bangla voice-first gov-tech platform from 2026.\n- **How it works**: citizens call a Bangla voice agent to report a legal problem and receive a case ID, then track progress online while legal aid officers, panel lawyers, and mediators handle it in dedicated portals.\n- **Stack & recognition**: built with `Next.js`, `TypeScript`, and `Cloudflare Workers`; won **2nd Runner-up** (Top 10 of 194 teams) at the Legal-Tech Hackathon 2026.',
@@ -1819,6 +1819,11 @@ void main(){
       t: '**Agros** is a Bangla-first, offline-capable climate-smart farming platform for Bangladesh (2026, built for CloudCamp Congress).\n- **Eight connected panels**: farmer, buyer, seller, cold store, truck driver, bank, agriculture officer, and admin.\n- **Data & AI**: replays **25 seasons of NASA weather** to guide crop rotation and irrigation, verifies every AI answer against fixed formulas, and adds a crop doctor, market, storage, truck booking, and loan workflows.',
       a: [['Browse projects', 'projects']],
       f: ['Tell me about FieldShift 360', 'What are his featured projects?']
+    },
+    scopeledger: {
+      t: '**ScopeLedger OS** is an AI-native agency PSA and non-custodial dual-rail escrow platform (2026, FinTech · B2B SaaS / Compliance) with an interactive Command Center sandbox.\n- **SOW-RAG Scope Guard**: cites verbatim clauses from signed contracts and drafts change orders.\n- **Settlement & proof**: deterministic release policy gate, dual-rail settlement (Stripe Connect & BD $0 buyer fee), minor-unit ledger estimates, and Bangladesh Bank 50% ERQ SHA-256 proof packs in English and Bangla.\n- **Stack**: `Next.js`, `FastAPI`, `PostgreSQL`. Live: scopeledger-os.vercel.app.',
+      a: [['Browse projects', 'projects']],
+      f: ['What are his featured projects?', 'What is his tech stack?']
     },
     pair_safety: {
       t: 'Two flagship 2026 engineering platforms built for trust and safety:\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`, `SHA-256 PDF & EARL JSON-LD proof`). Live: proofa11y.vercel.app.\n- **DIU Cyber-Guard**: confidential student safety and cyber-governance portal pilot (`AES-256-GCM` client-side encryption, Bangla/Banglish Threat Shield, cryptographic audit ledger, two-person approvals). Live: diu-cyber-guard.vercel.app.',
@@ -1903,7 +1908,8 @@ void main(){
     ['pair_safety', /proofa11y.+cyber|cyber.+proofa11y/],
     ['proofa11y', /proofa11y|proof ?a11y|accessibility|wcag|oklch|earl|axe-core|apca|অ্যাক্সেসিবিলিটি/],
     ['cyberguard', /cyber.?guard|surakkhamesh|threat shield|campus safety|harassment|aes-256|সাইবার/],
-    ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল/],
+    ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল|এগ্রোস|অ্যাগ্রোস/],
+    ['scopeledger', /scope ?ledger|escrow|sow.?rag|change order|\bpsa\b|erq|এসক্রো|স্কোপলেজার/],
     ['atomverse', /atomverse|118 element|periodic table|oganesson|orbital lab/],
     ['phenomena', /phenomena|living atlas|64.?district|sangsad|sixty dome|kantajew|tajhat/],
     ['time', /time in dhaka|what time|available now|awake|reply today|local time|কয়টা বাজে|কটা বাজে/],

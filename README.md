@@ -91,7 +91,7 @@ razib-portfolio/
 ├── scripts/
 │   ├── sync-vendor.js            copies GSAP, Motion, Lottie & Three.js into assets/vendor/
 │   └── build-embeddings.js       regenerates data/knowledge-embeddings.json
-├── test/                         Node built-in test suite (57 tests; excluded from deploy)
+├── test/                         Node built-in test suite (58 tests; excluded from deploy)
 ├── tools/atlas/                  Blender build scripts for Living Atlas assets (excluded from deploy)
 └── assets/                       images (.webp responsive variants), tech SVGs, lottie, wasm, vendor, atlas
 ```
@@ -111,7 +111,7 @@ npx vercel dev
 # 3. Sync vendored browser libraries into assets/vendor/ (runs automatically on npm install)
 npm run sync-vendor
 
-# 4. Run all 57 unit & science tests (Node built-in test runner)
+# 4. Run all 58 unit & science tests (Node built-in test runner)
 npm test
 node --test test/assistant-retrieval.test.js   # run one file
 
@@ -126,7 +126,7 @@ cp target/wasm32-unknown-unknown/release/bloch.wasm ../../assets/wasm/
 
 ## Portfolio Assistant (`Qubiq`) & Environment Variables
 
-`api/assistant.js` pairs **Hybrid RAG** (`lib/hybrid-rag.js`) over the 31 chunks in `lib/portfolio-knowledge.js` with live context from `lib/live-info.js`:
+`api/assistant.js` pairs **Hybrid RAG** (`lib/hybrid-rag.js`) over the 33 chunks in `lib/portfolio-knowledge.js` with live context from `lib/live-info.js`:
 - **Dhaka time & availability** (`Asia/Dhaka`, UTC+6).
 - **GitHub (`razibr246`):** REST API (optional `GITHUB_TOKEN`) with rate-limit-free fallback to `github.com/razibr246.atom` and `<repo>/commits.atom`.
 - **LinkedIn & Facebook:** verified Google Search grounding against owner URLs, plus optional `LINKEDIN_FEED_URL` / `FACEBOOK_FEED_URL` RSS/Atom/JSON feeds (no scraping of private posts).
@@ -141,7 +141,7 @@ After editing `lib/portfolio-knowledge.js`, refresh the committed embeddings wit
 | Gemini Interactions v1 (chat, `url_context`, Search grounding) | Live (`gemini-helium` default, `gemini-3.5-flash-lite` fast fallback) | Uses `/v1/interactions` (`Api-Revision: 2026-05-20`) & `gemini-embedding-2` (768-dim). Keys rotate round-robin; Search `429` cooldowns are isolated (`key:i\|search`) so normal chat stays responsive. |
 | Social activity lookup | Public indexed / optional feeds | GitHub works directly via REST + Atom feeds. LinkedIn/Facebook use verified public Search grounding or optional `LINKEDIN_FEED_URL` / `FACEBOOK_FEED_URL`. |
 | Gemini Live transcription | Live (English UK & Bangla) | Mints single-use 5-minute auth tokens for `gemini-transcribe-live-1`; browser speech recognition is the fallback. |
-| Gemini text-to-speech | Live (short replies & narration) | Short replies use `gemini-3.8-flash-lite-tts`; narration uses `gemini-3.8-flash-tts` (chunks up to 20,000 chars). Bangla answers speak Bangla. `api/voices.js` lists UK voices (widget uses `GEMINI_TTS_VOICE`, default `Kore`). |
+| Gemini text-to-speech | Live (short replies & narration) | Short replies use `gemini-3.8-flash-lite-tts`; narration uses `gemini-3.8-flash-tts` (`MAX_SCRIPT = 2400` per request; `splitNarration` chunks longer scripts up to 1,800 chars). Bangla answers speak Bangla. `api/voices.js` lists UK voices (widget uses `GEMINI_TTS_VOICE`, default `Kore`). |
 | Browser speech synthesis | Local fallback | Uses installed `en-GB` voices when available. |
 
 Configure keys in **Vercel → Project Settings → Environment Variables** (or `.env.local` for `vercel dev`; never commit keys):
@@ -154,7 +154,7 @@ Configure keys in **Vercel → Project Settings → Environment Variables** (or 
 
 - **Vercel:** `npx vercel --prod` or push to `main` on GitHub. `.vercelignore` excludes `rust/`, `tools/`, `artifacts/`, and `test/` so only the 5 files in `api/` become serverless functions.
 - **Headers (`vercel.json`):** `nosniff`, `SAMEORIGIN`, strict referrer policy; `/assets/` cached 7 days, `/css/`, `/js/`, `/data/` cached 1 hour.
-- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=53`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
+- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=54`, favicon `?v=14`, responsive images mostly `?v=2` with replaced covers/Agros at `?v=3` and `agros-loop.mp4?v=1`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V = 8` in `js/atlas/phenomena.js`, matching `life.js?v=8`, `sound.js?v=8`, and atlas district pictures).
 
 ---
 
