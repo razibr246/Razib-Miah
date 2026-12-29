@@ -1023,7 +1023,7 @@
         try { st.kill(false); } catch {}
       });
     }
-    const sel = '.reveal, .sec-head, .sec-head .eyebrow, .sec-head p, .sec-head .w, .foot-cta, .foot-cta p, .foot-cta .w, .about-text, .about-text .focus-chips li, .about-text .stats > div, .about-card, .about-card .code .l, .cv-badge, .qstrip, .rs-card, .bx-card, .bx-work, .ach-cell, .edu, .c-intro, .c-links li, .form, .tl-card, .tl-side, .tl-sub, .pts li, .dp-text, .cr-how, .dp-facts, .dp-facts dl > div, .dp-steps li, .dp-gallery li, .dp-end';
+    const sel = '.reveal, .sec-head, .sec-head .eyebrow, .sec-head p, .sec-head .w, .foot-horizon, .foot-cta, .foot-cta p, .foot-cta .w, .foot-cta .btn-grad, .foot-line, .foot-in > *, .foot-in li, .foot-bottom, .about-text, .about-text .focus-chips li, .about-text .stats > div, .about-card, .about-card .code .l, .cv-badge, .qstrip, .rs-card, .bx-card, .bx-work, .ach-cell, .edu, .c-intro, .c-links li, .form, .tl-card, .tl-side, .tl-sub, .pts li, .dp-text, .cr-how, .dp-facts, .dp-facts dl > div, .dp-steps li, .dp-gallery li, .dp-end';
     document.querySelectorAll(sel).forEach(node => {
       if (isHeroTop && heroNode && heroNode.contains(node)) return;
       const inTarget = Boolean(targetEl && (node === targetEl || targetEl.contains(node)));
@@ -1085,19 +1085,20 @@
         }
         if (ring) heroTl.from(ring, { scale: 0.965, duration: 0.38, clearProps: 'transform' }, 0.01);
         if (sunRing) heroTl.from(sunRing, { scale: 0.93, opacity: 0, duration: 0.42, clearProps: 'transform,opacity' }, 0.02);
-        if (roles.length) {
+        if (roles.length && !intro) {
           heroTl.from(roles, {
-            y: 8,
-            scale: 0.975,
+            y: 14,
+            scale: 0.955,
             opacity: 0,
-            duration: 0.24,
-            stagger: 0.02,
+            duration: 0.56,
+            ease: 'expo.out',
+            stagger: 0.095,
             clearProps: 'transform,opacity'
-          }, 0.05);
+          }, 0.08);
         }
-        if (typedLine) heroTl.from(typedLine, { y: 8, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0.09);
-        if (copy) heroTl.from(copy, { y: 8, opacity: 0, duration: 0.24, clearProps: 'transform,opacity' }, 0.12);
-        if (cta) heroTl.from(cta, { y: 8, scale: 0.975, opacity: 0, duration: 0.26, clearProps: 'transform,opacity' }, 0.14);
+        if (typedLine) heroTl.from(typedLine, { y: 12, opacity: 0, duration: 0.58, ease: 'expo.out', clearProps: 'transform,opacity' }, intro ? 0.44 : 0.16);
+        if (copy) heroTl.from(copy, { y: 12, opacity: 0, duration: 0.6, ease: 'expo.out', clearProps: 'transform,opacity' }, intro ? 0.52 : 0.22);
+        if (cta) heroTl.from(cta, { y: 12, scale: 0.965, opacity: 0, duration: 0.62, ease: 'expo.out', clearProps: 'transform,opacity' }, intro ? 0.6 : 0.28);
         if (rails.length) {
           const isMobileHero = innerWidth <= 900;
           heroTl.from(rails, {
@@ -1217,7 +1218,7 @@
       mmBelow = gsap.matchMedia();
       mmBelow.add('(prefers-reduced-motion: no-preference)', () => {
         // 3. Kinetic section headlines, eyebrows, dividers & ghost outline parallax (GPU transform + opacity only)
-        document.querySelectorAll('.sec-head, .foot-cta').forEach(head => {
+        document.querySelectorAll('.sec-head').forEach(head => {
           const h2 = head.querySelector('h2');
           const words = h2 ? splitWords(h2) : [];
           const eyebrow = head.querySelector('.eyebrow');
@@ -1711,6 +1712,47 @@
             }
           }
         });
+      }
+
+      // 8b. Coordinated cinema-grade footer finale (horizon bloom → headline → seam draw → column cascade → clock → copyright)
+      const footEl = document.querySelector('footer.foot');
+      if (footEl) {
+        const horizon = footEl.querySelector('.foot-horizon');
+        const fH2 = footEl.querySelector('.foot-cta h2');
+        const fWords = fH2 ? splitWords(fH2) : [];
+        const fSub = footEl.querySelector('.foot-cta p');
+        const fBtn = footEl.querySelector('.foot-cta .btn-grad');
+        const fLine = footEl.querySelector('.foot-line');
+        const fCols = Array.from(footEl.querySelectorAll('.foot-in > *'));
+        const fLinks = footEl.querySelectorAll('.foot-in nav li, .foot-in > div > ul > li');
+        const fBottom = footEl.querySelector('.foot-bottom');
+        const footTl = gsap.timeline({
+          scrollTrigger: { trigger: footEl, start: 'top 92%', once: true }
+        });
+        if (horizon) {
+          footTl.from(horizon, { scaleX: 0.72, opacity: 0, duration: 0.78, ease: 'expo.out', clearProps: 'transform,opacity' }, 0);
+        }
+        if (fWords.length) {
+          footTl.from(fWords, { yPercent: 68, rotateZ: 1.4, opacity: 0, duration: 0.56, stagger: 0.045, ease: 'expo.out', clearProps: 'transform,opacity' }, 0.04);
+        }
+        if (fSub) {
+          footTl.from(fSub, { y: 14, opacity: 0, duration: 0.46, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.14);
+        }
+        if (fBtn) {
+          footTl.from(fBtn, { y: 12, scale: 0.94, opacity: 0, duration: 0.48, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }, 0.18);
+        }
+        if (fLine) {
+          footTl.from(fLine, { scaleX: 0, transformOrigin: 'center center', opacity: 0.25, duration: 0.68, ease: 'expo.out', clearProps: 'transform,opacity' }, 0.22);
+        }
+        if (fCols.length) {
+          footTl.from(fCols, { y: 22, opacity: 0, duration: 0.56, stagger: 0.065, ease: 'expo.out', clearProps: 'transform,opacity' }, 0.30);
+        }
+        if (fLinks.length) {
+          footTl.from(fLinks, { y: 8, opacity: 0, duration: 0.34, stagger: 0.016, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.42);
+        }
+        if (fBottom) {
+          footTl.from(fBottom, { y: 10, opacity: 0, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.62);
+        }
       }
 
       // 9. Lazily load Lottie only when section dividers approach the viewport

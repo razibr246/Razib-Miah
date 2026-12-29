@@ -3197,5 +3197,252 @@ void main(){
   addEventListener('rm:motion-restore', bootMainMotion);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveInd(); applyLoops(); sizeStack(); fabClear(); scheduleScrollRefresh(); });
   addEventListener('load', () => { sizeStack(); scheduleScrollRefresh(); }, { once: true });
+
+  /* ---------- 0toai-inspired showcase, card depth & stack flow (#2, #3, #5) ---------- */
+  // #2 Project Showcase Modal + dynamic #projects ambient glow shift + #3 cursor sheen
+  const HIGHLIGHTS = [
+    ['Bangla voice agent (16699 flow) turns calls into tracked case IDs', 'Separate portals for officers, panel lawyers and mediators', '2nd Runner-up (Top 10 of 194 teams), Legal-Tech Hackathon 2026'],
+    ['25 seasons of NASA Earth observations for crop-rotation plans', 'Compares soil health, water use, income and weather risk', 'Separate farmer and agriculture officer views in BN + EN'],
+    ['12 everyday tools: study, work, budgets, health, farming & safety', 'No sign-up — personal data stays local on the device', 'Top 20 finalist of 400+ participants, YUNet AIgnite 2026'],
+    ['Answers order questions in Bangla & English from live data', 'Shows the exact help-doc and database sources behind replies', 'Built cleanly with Python and PostgreSQL'],
+    ['WHO AWaRe antibiotic checks and NEWS2 patient scoring', 'OR-Tools CP-SAT matches ICU beds & blood with race-proof locks', 'Offline-first bilingual clinical decision-support PWA'],
+    ['4-layer runtime audits in Playwright & axe-core (zero overlays)', 'Solves brand contrast in OKLCH space with minimal hue drift', 'Shadow Chromium re-audit + SHA-256 PDF & EARL JSON-LD proof'],
+    ['Optional-identity reporting with client-side AES-256-GCM encryption', 'Bangla & Banglish Threat Shield for SMS/phishing checks', 'Cryptographic audit ledger, two-person approval & Esc quick-exit'],
+    ['8 connected panels: farmer, buyer, seller, storage, truck, bank, officer & admin', '25 seasons of NASA POWER weather + formula-verified AI explanations', 'Offline-capable PWA built for CloudCamp Congress 2026']
+  ];
+  const projSection = $('#projects');
+  const featuredCards = $$('#projRow1 .proj-card');
+  const pjModal = $('#pjModal');
+  const pjShell = $('#pjShell');
+  const pjMedia = $('#pjMedia');
+  const pjChip = $('#pjChip');
+  const pjNum = $('#pjNum');
+  const pjMeta = $('#pjMeta');
+  const pjTitle = $('#pjTitle');
+  const pjDesc = $('#pjDesc');
+  const pjHighlights = $('#pjHighlights');
+  const pjTags = $('#pjTags');
+  const pjLive = $('#pjLive');
+  const pjLiveLbl = $('#pjLiveLbl');
+  const pjRepo = $('#pjRepo');
+  const pjClose = $('#pjClose');
+  const pjPrev = $('#pjPrev');
+  const pjNext = $('#pjNext');
+  let activeProjIdx = 0;
+  let lastProjTrigger = null;
+  let pjCloseTimer = 0;
+  const pjDialogCard = pjModal ? pjModal.querySelector('.pj-modal') : null;
+
+  function applyProjGlow(idx) {
+    const card = featuredCards[idx];
+    if (!projSection || !card) return;
+    const cs = getComputedStyle(card);
+    const t1 = cs.getPropertyValue('--tint').trim() || 'var(--a2)';
+    const t2 = cs.getPropertyValue('--tint2').trim() || 'var(--rose)';
+    projSection.style.setProperty('--proj-accent', t1);
+    projSection.style.setProperty('--proj-accent2', t2);
+    featuredCards.forEach((c, i) => c.classList.toggle('is-selected', i === idx));
+  }
+
+  function renderProjModal(idx) {
+    const card = featuredCards[idx];
+    if (!card || !pjModal) return;
+    activeProjIdx = (idx + featuredCards.length) % featuredCards.length;
+    const active = featuredCards[activeProjIdx];
+    const cs = getComputedStyle(active);
+    const t1 = cs.getPropertyValue('--tint').trim() || 'var(--a2)';
+    const t2 = cs.getPropertyValue('--tint2').trim() || 'var(--rose)';
+    applyProjGlow(activeProjIdx);
+    pjShell.style.setProperty('--pj-c', t1);
+    pjShell.style.setProperty('--pj-c2', t2);
+
+    const numTxt = active.querySelector('.pc-num')?.textContent.trim() || String(activeProjIdx + 1).padStart(2, '0');
+    pjNum.textContent = `${numTxt} / ${String(featuredCards.length).padStart(2, '0')}`;
+    pjMeta.textContent = active.querySelector('.pc-meta')?.textContent.trim() || '';
+    pjTitle.textContent = active.querySelector('h3')?.textContent.trim() || '';
+    pjDesc.textContent = active.querySelector('.pc-desc')?.textContent.trim() || '';
+    pjChip.textContent = active.querySelector('.map-chip, .th-label')?.textContent.trim() || 'Featured build';
+
+    pjMedia.textContent = '';
+    const img = active.querySelector('.th-shot img');
+    const kotha = active.querySelector('.kotha-chat');
+    if (img) {
+      const pic = document.createElement('img');
+      pic.src = img.currentSrc || img.src;
+      pic.alt = img.alt || pjTitle.textContent;
+      pic.decoding = 'async';
+      pjMedia.appendChild(pic);
+    } else if (kotha) {
+      pjMedia.appendChild(kotha.cloneNode(true));
+    }
+
+    pjHighlights.textContent = '';
+    (HIGHLIGHTS[activeProjIdx] || []).forEach(line => {
+      const li = document.createElement('li');
+      li.textContent = line;
+      pjHighlights.appendChild(li);
+    });
+
+    pjTags.textContent = '';
+    $$('.tags li', active).forEach(tag => {
+      const li = document.createElement('li');
+      li.textContent = tag.textContent.trim();
+      pjTags.appendChild(li);
+    });
+
+    const liveLink = active.querySelector('.pc-view');
+    const repoLink = active.querySelector('.pc-ico');
+    if (liveLink) {
+      pjLive.hidden = false;
+      pjLive.href = liveLink.href;
+      pjLiveLbl.textContent = liveLink.textContent.trim() || 'View Site';
+    } else pjLive.hidden = true;
+    if (repoLink) {
+      pjRepo.hidden = false;
+      pjRepo.href = repoLink.href;
+    } else pjRepo.hidden = true;
+  }
+
+  function openProjModal(idx, triggerEl) {
+    if (!pjModal || !featuredCards[idx]) return;
+    clearTimeout(pjCloseTimer);
+    lastProjTrigger = triggerEl || document.activeElement;
+    renderProjModal(idx);
+    pjModal.hidden = false;
+    pjModal.scrollTop = 0;
+    if (pjDialogCard) pjDialogCard.scrollTop = 0;
+    void pjModal.offsetWidth;
+    pjModal.classList.add('is-open');
+    document.documentElement.classList.add('pj-open');
+    if (pjClose) pjClose.focus({ preventScroll: true });
+  }
+
+  function closeProjModal() {
+    if (!pjModal || pjModal.hidden) return;
+    pjModal.classList.remove('is-open');
+    document.documentElement.classList.remove('pj-open');
+    clearTimeout(pjCloseTimer);
+    pjCloseTimer = setTimeout(() => {
+      pjModal.hidden = true;
+      if (lastProjTrigger && lastProjTrigger.isConnected && typeof lastProjTrigger.focus === 'function') {
+        lastProjTrigger.focus({ preventScroll: true });
+      }
+      lastProjTrigger = null;
+    }, 240);
+  }
+
+  if (featuredCards.length) {
+    applyProjGlow(0);
+    featuredCards.forEach((card, idx) => {
+      let downX = 0, downY = 0;
+      card.addEventListener('pointerenter', () => applyProjGlow(idx), { passive: true });
+      card.addEventListener('focusin', () => applyProjGlow(idx));
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        card.addEventListener('pointermove', e => {
+          if (!motion()) return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+          card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+        }, { passive: true });
+      }
+      card.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; }, { passive: true });
+      card.addEventListener('click', e => {
+        if (e.target.closest('a, button')) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 7) return;
+        openProjModal(idx, card);
+      });
+    });
+    if (pjClose) pjClose.addEventListener('click', closeProjModal);
+    if (pjPrev) pjPrev.addEventListener('click', () => renderProjModal(activeProjIdx - 1));
+    if (pjNext) pjNext.addEventListener('click', () => renderProjModal(activeProjIdx + 1));
+    if (pjModal) {
+      pjModal.addEventListener('click', e => { if (e.target === pjModal) closeProjModal(); });
+      document.addEventListener('keydown', e => {
+        if (!pjModal || pjModal.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeProjModal(); }
+        else if (e.key === 'ArrowLeft') renderProjModal(activeProjIdx - 1);
+        else if (e.key === 'ArrowRight') renderProjModal(activeProjIdx + 1);
+        else if (e.key === 'Tab') {
+          const stops = $$('a[href]:not([hidden]), button:not([disabled]):not([hidden])', pjModal).filter(el => el.offsetParent !== null);
+          if (!stops.length) return;
+          const first = stops[0], last = stops[stops.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+    }
+    const row1Next = $('#projNext'), row1Prev = $('#projPrev');
+    [row1Next, row1Prev].forEach(btn => btn && btn.addEventListener('click', () => {
+      setTimeout(() => {
+        const m = /^(\d+)/.exec($('#projIdx')?.textContent || '');
+        if (m) applyProjGlow(Math.max(0, Math.min(featuredCards.length - 1, Number(m[1]) - 1)));
+      }, 280);
+    }));
+  }
+
+  // #5 Interactive System Stack Flow (#skills)
+  (() => {
+    const flow = $('#sysFlow');
+    if (!flow) return;
+    const LAYERS = {
+      ui: {
+        title: 'Interface & 3D',
+        desc: 'Accessible, offline-first interfaces paired with WebGL/GLSL shaders, Canvas 2D physics, and Playwright-verified layouts.',
+        items: [{ label: 'KormoPath', proj: 2 }, { label: 'ProofA11y', proj: 5 }, { label: 'Agros', proj: 7 }, { label: 'ATOMVERSE & PHENOMENA ↗', href: '#beyond' }]
+      },
+      api: {
+        title: 'API & Edge',
+        desc: 'Async FastAPI services, Cloudflare Workers voice endpoints, background queues, and Google OR-Tools CP-SAT optimization.',
+        items: [{ label: 'DLAS', proj: 0 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'ProofA11y', proj: 5 }]
+      },
+      data: {
+        title: 'Data & Security',
+        desc: 'PostgreSQL/PostGIS with row-locked race-proof bookings, pgvector search, Redis caching, client-side AES-256-GCM encryption & audit ledgers.',
+        items: [{ label: 'Kotha', proj: 3 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'DIU Cyber-Guard', proj: 6 }]
+      },
+      ai: {
+        title: 'AI & Quantum',
+        desc: 'Grounded Bangla/English voice & RAG agents, formula-verified LangGraph/ONNX pipelines, plus Qiskit & PennyLane quantum ML experiments.',
+        items: [{ label: 'DLAS', proj: 0 }, { label: 'Kotha', proj: 3 }, { label: 'Agros', proj: 7 }, { label: 'Quantum ML ↗', href: '#research' }]
+      }
+    };
+    const nodes = $$('.sys-node', flow);
+    const titleEl = $('#sysDetailTitle'), descEl = $('#sysDetailDesc'), linksEl = $('#sysDetailLinks');
+    function selectLayer(key) {
+      const data = LAYERS[key];
+      if (!data) return;
+      flow.dataset.active = key;
+      nodes.forEach(n => {
+        const active = n.dataset.layer === key;
+        n.classList.toggle('is-active', active);
+        n.setAttribute('aria-selected', String(active));
+      });
+      titleEl.textContent = data.title;
+      descEl.textContent = data.desc;
+      linksEl.textContent = '';
+      data.items.forEach(item => {
+        if (item.href) {
+          const a = document.createElement('a');
+          a.className = 'sys-proj-chip is-alt';
+          a.href = item.href;
+          a.textContent = item.label;
+          linksEl.appendChild(a);
+        } else {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sys-proj-chip';
+          b.dataset.openProj = String(item.proj);
+          b.textContent = item.label;
+          linksEl.appendChild(b);
+        }
+      });
+    }
+    nodes.forEach(btn => btn.addEventListener('click', () => selectLayer(btn.dataset.layer)));
+    linksEl.addEventListener('click', e => {
+      const chip = e.target.closest('[data-open-proj]');
+      if (!chip) return;
+      openProjModal(Number(chip.dataset.openProj), chip);
+    });
+  })();
 })();
 

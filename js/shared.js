@@ -270,13 +270,19 @@
       return { el: r, anim: null };
     });
     const modeCache = new WeakMap();
-    let trailIdx = 0, ringIdx = 0, lastTrail = 0, sparkTimer = 0;
-    let px = 0, py = 0, prevX = 0, prevY = 0, tilt = 0, raf = 0, mode = '', lastTarget = null, shown = false;
+    let trailIdx = 0, ringIdx = 0, lastTrail = 0, sparkTimer = 0, tiltResetTimer = 0, scrollSyncRaf = 0;
+    let px = 0, py = 0, prevX = 0, prevY = 0, tilt = 0, mode = '', lastTarget = null, shown = false;
 
     const place = () => {
-      raf = 0;
       cur.style.transform = `translate3d(${px}px,${py}px,0)`;
       cur.style.setProperty('--cursor-tilt', tilt + 'deg');
+    };
+    const syncHoverAt = target => {
+      const t = target instanceof Element ? target : null;
+      if (t !== lastTarget) {
+        lastTarget = t;
+        setMode(resolveMode(t));
+      }
     };
     const setMode = m => {
       if (m === mode) return;
@@ -297,13 +303,13 @@
     };
     const trail = (x, y) => {
       const slot = trailPool[trailIdx++ % trailPool.length];
-      const sc = 0.55 + (trailIdx % 4) * 0.16;
+      const sc = 0.5 + (trailIdx % 4) * 0.14;
       const tx = `translate3d(${x}px,${y}px,0)`;
       slot.el.style.background = tints[trailIdx % tints.length];
       slot.anim?.cancel();
       slot.anim = slot.el.animate(
-        [{ opacity: 0.65, transform: `${tx} scale(${sc})` }, { opacity: 0, transform: `${tx} scale(0.15)` }],
-        { duration: 360, easing: 'ease-out', fill: 'forwards' }
+        [{ opacity: 0.5, transform: `${tx} scale(${sc})` }, { opacity: 0, transform: `${tx} scale(0.14)` }],
+        { duration: 280, easing: 'ease-out', fill: 'forwards' }
       );
     };
     const spawnRing = (x, y) => {
@@ -312,7 +318,7 @@
       slot.anim?.cancel();
       slot.anim = slot.el.animate(
         [{ opacity: 0.72, transform: `${tx} scale(.22)` }, { opacity: 0, transform: `${tx} scale(1.38)` }],
-        { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
+        { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
       );
     };
     const onPointerTrack = e => {
@@ -323,26 +329,43 @@
       }
       if (!root.classList.contains('has-cursor')) root.classList.add('has-cursor');
       const src = e.getCoalescedEvents ? (e.getCoalescedEvents().at(-1) || e) : e;
-      const dx = src.clientX - prevX;
-      const dy = src.clientY - prevY;
       px = src.clientX;
       py = src.clientY;
+      // Avoid a wild first-frame jump when the pointer first enters from (0, 0).
+      if (!shown) {
+        prevX = px;
+        prevY = py;
+        tilt = 0;
+        shown = true;
+        cur.classList.add('on');
+      }
+      const dx = px - prevX;
+      const dy = py - prevY;
       prevX = px;
       prevY = py;
-      tilt = Math.round(Math.max(-16, Math.min(16, dx * 0.36 + dy * 0.12)) * 10) / 10;
-      if (!raf) raf = requestAnimationFrame(place);
-      if (!shown) { shown = true; cur.classList.add('on'); }
-      const t = e.target instanceof Element ? e.target : null;
-      if (t !== lastTarget) {
-        lastTarget = t;
-        setMode(resolveMode(t));
-      }
+      // Tight velocity tilt clamped to +-7 deg so the tip never swings off the click point.
+      tilt = Math.round(Math.max(-7, Math.min(7, dx * 0.16 + dy * 0.05)) * 10) / 10;
+      place();
+      clearTimeout(tiltResetTimer);
+      tiltResetTimer = setTimeout(() => {
+        if (tilt !== 0) { tilt = 0; cur.style.setProperty('--cursor-tilt', '0deg'); }
+      }, 70);
+      syncHoverAt(e.target);
       const now = performance.now();
-      if (!mode && now - lastTrail > 48 && Math.hypot(dx, dy) > 2) {
+      if (!mode && now - lastTrail > 65 && Math.hypot(dx, dy) > 4) {
         lastTrail = now;
         trail(px, py);
       }
     };
+    // Keep cursor shape synced cleanly while scrolling under a still mouse.
+    addEventListener('scroll', () => {
+      if (!shown || scrollSyncRaf) return;
+      scrollSyncRaf = requestAnimationFrame(() => {
+        scrollSyncRaf = 0;
+        if (!shown) return;
+        syncHoverAt(document.elementFromPoint(px, py));
+      });
+    }, { passive: true });
     document.addEventListener('onpointerrawupdate' in document ? 'pointerrawupdate' : 'pointermove', onPointerTrack, { passive: true });
     if ('onpointerrawupdate' in document) {
       document.addEventListener('pointermove', e => {
@@ -520,9 +543,11 @@
         shots = $$('[data-full]', b.closest('[data-set]') || document);
         show(+b.dataset.gallery);
         lb.showModal();
+        root.classList.add('lb-open');
         if (motion()) growFrom(b);
       });
     });
+    lb.addEventListener('close', () => root.classList.remove('lb-open'));
     $('#lbPrev').addEventListener('click', () => show(at - 1, -1));
     $('#lbNext').addEventListener('click', () => show(at + 1, 1));
     $('#lbClose').addEventListener('click', close);
