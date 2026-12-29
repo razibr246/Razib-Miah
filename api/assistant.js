@@ -323,7 +323,7 @@ module.exports = async function assistant(req, res) {
     rag.hybridRetrieve(retrievalQuestion, {
       embedFn: configured ? gemini.embed : null,
       useEmbeddings: configured && !process.env.DISABLE_HYBRID_RAG,
-      limit: 9
+      limit: 11
     }),
     hasLiveIntent ? liveInfo.gatherLiveContext(intents) : Promise.resolve({ text: '', liveSources: [], citations: [] })
   ]);

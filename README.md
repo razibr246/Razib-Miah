@@ -30,8 +30,9 @@ Official portfolio of **Razib Miah** (`@razibr246`), a Bangladesh-based **Full-S
 | 06 | **ProofA11y** | Web accessibility remediation · Dev tools · 2026 | [Live](https://proofa11y.vercel.app/) | [Repo](https://github.com/razibr246/proofA11y) |
 | 07 | **DIU Cyber-Guard** | Campus & cyber safety pilot · Security · 2026 | [Live](https://diu-cyber-guard.vercel.app/) | [Repo](https://github.com/razibr246/DIU-Cyber-Guard) |
 | 08 | **Agros** | Climate-smart farming · CloudCamp Congress · 2026 | [Live](https://agroscongress.vercel.app/) | [Repo](https://github.com/razibr246/Agros) |
+| 09 | **ScopeLedger OS** | Agency PSA & dual-rail escrow · FinTech · 2026 | [Live](https://scopeledger-os.vercel.app/) | [Repo](https://github.com/razibr246/ScopeLedger-OS) |
 
-Seven additional cards (`09`–`15`) behind **Show More Projects** are clearly labeled portfolio concepts with illustrative data and no external links.
+Seven additional cards (`10`–`16`) behind **Show More Projects** are clearly labeled portfolio concepts with illustrative data and no external links.
 
 ---
 
@@ -77,7 +78,7 @@ razib-portfolio/
 │   ├── blog.js                   RSS/Atom feed sync (BLOG_FEED_URL)
 │   └── science-live.js           NOAA CO₂ + RCSB 1BNA live data (30-min cache)
 ├── lib/                          shared server modules (not public endpoints)
-│   ├── portfolio-knowledge.js    31 single-topic English/Bangla fact chunks
+│   ├── portfolio-knowledge.js    32 single-topic English/Bangla fact chunks
 │   ├── hybrid-rag.js             BM25 + gemini-embedding-2 cosine + Reciprocal Rank Fusion
 │   ├── live-info.js              Dhaka clock, GitHub REST/Atom, optional social/blog feeds, science
 │   └── gemini-provider.js        shared client (key rotation, hedging, Search 429 isolation, embed)
@@ -153,7 +154,7 @@ Configure keys in **Vercel → Project Settings → Environment Variables** (or 
 
 - **Vercel:** `npx vercel --prod` or push to `main` on GitHub. `.vercelignore` excludes `rust/`, `tools/`, `artifacts/`, and `test/` so only the 5 files in `api/` become serverless functions.
 - **Headers (`vercel.json`):** `nosniff`, `SAMEORIGIN`, strict referrer policy; `/assets/` cached 7 days, `/css/`, `/js/`, `/data/` cached 1 hour.
-- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=44`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
+- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=45`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
 
 ---
 

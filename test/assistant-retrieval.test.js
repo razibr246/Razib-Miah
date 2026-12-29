@@ -11,6 +11,7 @@ test('each question reaches the fact that answers it', () => {
     ['Tell me about ProofA11y', 'project-proofa11y'],
     ['What is DIU Cyber-Guard?', 'project-diu-cyber-guard'],
     ['How does Agros work?', 'project-agros'],
+    ['Tell me about ScopeLedger OS', 'project-scopeledger'],
     ['Is he available for freelance work?', 'availability'],
     ['What does he study?', 'education'],
     ['Does he know Rust?', 'skills-core'],
@@ -31,16 +32,16 @@ test('Bangla questions find the right facts', () => {
   const awards = ids('তিনি কী কী পুরস্কার জিতেছেন?');
   for (const want of ['ach-legaltech', 'ach-aignite', 'ach-agentx']) assert.ok(awards.includes(want), want);
   const projects = ids('তার প্রজেক্টগুলো কী কী?');
-  for (const want of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros']) assert.ok(projects.includes(want), want);
+  for (const want of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros', 'project-scopeledger']) assert.ok(projects.includes(want), want);
 });
 
 test('a Bangla question that matches nothing still gets the overview to answer from', () => {
   assert.deepEqual(ids('আপনি কেমন আছেন?'), ['overview', 'contact']);
 });
 
-test('"Featured projects" reaches all eight featured projects', () => {
+test('"Featured projects" reaches all nine featured projects', () => {
   const got = ids('Featured projects');
-  for (const want of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros']) {
+  for (const want of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros', 'project-scopeledger']) {
     assert.ok(got.includes(want), want);
   }
 });
@@ -54,7 +55,7 @@ test('"Experience" includes learning journey, clubs and education', () => {
 
 test('URL domain names in project links do not match social-activity queries', () => {
   const got = ids('Latest GitHub updates');
-  for (const proj of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros']) {
+  for (const proj of ['project-dlas', 'project-fieldshift', 'project-kormopath', 'project-kotha', 'project-shasthogrid', 'project-proofa11y', 'project-diu-cyber-guard', 'project-agros', 'project-scopeledger']) {
     assert.equal(got.includes(proj), false, proj);
   }
 });

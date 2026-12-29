@@ -1714,7 +1714,7 @@ void main(){
   const bInput = $('#botInput');
   const A = {
     intro: {
-      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **8 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **9 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
       a: [],
       f: []
     },
@@ -1734,9 +1734,9 @@ void main(){
       f: ['What are his research interests?', 'How was this portfolio built?']
     },
     projects: {
-      t: 'Razib’s eight **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).',
+      t: 'Razib’s nine **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).\n- **ScopeLedger OS**: AI-native agency PSA and dual-rail escrow platform with SOW-RAG Scope Guard, deterministic policy gate, and Bangladesh Bank 50% ERQ proof packs (`Next.js`, `FastAPI`, `PostgreSQL`).',
       a: [['Browse projects', 'projects']],
-      f: ['Tell me about ProofA11y', 'What is DIU Cyber-Guard?', 'How does Agros work?']
+      f: ['Tell me about ScopeLedger OS', 'Tell me about ProofA11y', 'How does Agros work?']
     },
     dlas: {
       t: '**DLAS (Digital Legal Aid System)** is a Bangla voice-first gov-tech platform from 2026.\n- **How it works**: citizens call a Bangla voice agent to report a legal problem and receive a case ID, then track progress online while legal aid officers, panel lawyers, and mediators handle it in dedicated portals.\n- **Stack & recognition**: built with `Next.js`, `TypeScript`, and `Cloudflare Workers`; won **2nd Runner-up** (Top 10 of 194 teams) at the Legal-Tech Hackathon 2026.',
@@ -1778,15 +1778,20 @@ void main(){
       a: [['Browse projects', 'projects']],
       f: ['Tell me about FieldShift 360', 'What are his featured projects?']
     },
+    scopeledger: {
+      t: '**ScopeLedger OS** is an AI-native agency operations (PSA) and dual-rail escrow platform (2026) with a live Command Center sandbox in English and Bangla.\n- **Scope & release controls**: SOW-RAG **Scope Guard** checks requests against signed clauses and drafts Change Orders; a deterministic **Release Policy Gate** (mirrored in TypeScript & Python, zero LLM calls) verifies deliverables before payout.\n- **Settlement & proofs**: non-custodial dual-rail escrow (`Stripe Connect` 0.5% capped at $150 & `BD_PSO_TCSA` $0 buyer fee), immutable `BIGINT` minor-unit estimates, and Bangladesh Bank **50% ERQ** SHA-256 proof packs.',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me about ProofA11y', 'What are his featured projects?']
+    },
     pair_safety: {
       t: 'Two flagship 2026 engineering platforms built for trust and safety:\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`, `SHA-256 PDF & EARL JSON-LD proof`). Live: proofa11y.vercel.app.\n- **DIU Cyber-Guard**: confidential student safety and cyber-governance portal pilot (`AES-256-GCM` client-side encryption, Bangla/Banglish Threat Shield, cryptographic audit ledger, two-person approvals). Live: diu-cyber-guard.vercel.app.',
       a: [['Browse projects', 'projects']],
       f: ['How does Agros work?', 'What is his tech stack?']
     },
     latest: {
-      t: 'Live GitHub commits/repos, LinkedIn & Facebook public search need the `/api/assistant` backend (active on Vercel). In the meantime, browse Razib’s newest public code at **github.com/razibr246** or updates at **linkedin.com/in/razibr246** — his latest featured 2026 builds are **ProofA11y**, **DIU Cyber-Guard**, **Agros**, and **ShasthoGrid**.',
+      t: 'Live GitHub commits/repos, LinkedIn & Facebook public search need the `/api/assistant` backend (active on Vercel). In the meantime, browse Razib’s newest public code at **github.com/razibr246** or updates at **linkedin.com/in/razibr246** — his latest featured 2026 builds are **ScopeLedger OS**, **ProofA11y**, **DIU Cyber-Guard**, **Agros**, and **ShasthoGrid**.',
       a: [['Browse projects', 'projects'], ['Open contact form', 'contact']],
-      f: ['Tell me about ProofA11y', 'How does Agros work?', 'Available now?']
+      f: ['Tell me about ScopeLedger OS', 'Tell me about ProofA11y', 'Available now?']
     },
     time: {
       t: () => {
@@ -1862,6 +1867,7 @@ void main(){
     ['proofa11y', /proofa11y|proof ?a11y|accessibility|wcag|oklch|earl|axe-core|apca|অ্যাক্সেসিবিলিটি/],
     ['cyberguard', /cyber.?guard|surakkhamesh|threat shield|campus safety|harassment|aes-256|সাইবার/],
     ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল/],
+    ['scopeledger', /scope ?ledger|kontrora|dual.?rail|escrow|\berq\b|scope ?guard|change order|এসক্রো/],
     ['atomverse', /atomverse|118 element|periodic table|oganesson|orbital lab/],
     ['phenomena', /phenomena|living atlas|64.?district|sangsad|sixty dome|kantajew|tajhat/],
     ['time', /time in dhaka|what time|available now|awake|reply today|local time|কয়টা বাজে|কটা বাজে/],
@@ -3287,7 +3293,8 @@ void main(){
     ['WHO AWaRe antibiotic checks and NEWS2 patient scoring', 'OR-Tools CP-SAT matches ICU beds & blood with race-proof locks', 'Offline-first bilingual clinical decision-support PWA'],
     ['4-layer runtime audits in Playwright & axe-core (zero overlays)', 'Solves brand contrast in OKLCH space with minimal hue drift', 'Shadow Chromium re-audit + SHA-256 PDF & EARL JSON-LD proof'],
     ['Optional-identity reporting with client-side AES-256-GCM encryption', 'Bangla & Banglish Threat Shield for SMS/phishing checks', 'Cryptographic audit ledger, two-person approval & Esc quick-exit'],
-    ['8 connected panels: farmer, buyer, seller, storage, truck, bank, officer & admin', '25 seasons of NASA POWER weather + formula-verified AI explanations', 'Offline-capable PWA built for CloudCamp Congress 2026']
+    ['8 connected panels: farmer, buyer, seller, storage, truck, bank, officer & admin', '25 seasons of NASA POWER weather + formula-verified AI explanations', 'Offline-capable PWA built for CloudCamp Congress 2026'],
+    ['SOW-RAG Scope Guard cites verbatim clauses & drafts change orders', 'Deterministic policy gate + dual-rail escrow (Stripe & BD $0 buyer fee)', 'Minor-unit ledger estimates & Bangladesh Bank 50% ERQ SHA-256 proofs']
   ];
   const projSection = $('#projects');
   const featuredCards = $$('#projRow1 .proj-card');
@@ -3627,12 +3634,12 @@ void main(){
       api: {
         title: 'API & Edge',
         desc: 'Async FastAPI services, Cloudflare Workers voice endpoints, background queues, and Google OR-Tools CP-SAT optimization.',
-        items: [{ label: 'DLAS', proj: 0 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'ProofA11y', proj: 5 }]
+        items: [{ label: 'DLAS', proj: 0 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'ProofA11y', proj: 5 }, { label: 'ScopeLedger OS', proj: 8 }]
       },
       data: {
         title: 'Data & Security',
         desc: 'PostgreSQL/PostGIS with row-locked race-proof bookings, pgvector search, Redis caching, client-side AES-256-GCM encryption & audit ledgers.',
-        items: [{ label: 'Kotha', proj: 3 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'DIU Cyber-Guard', proj: 6 }]
+        items: [{ label: 'Kotha', proj: 3 }, { label: 'ShasthoGrid', proj: 4 }, { label: 'DIU Cyber-Guard', proj: 6 }, { label: 'ScopeLedger OS', proj: 8 }]
       },
       ai: {
         title: 'AI & Quantum',

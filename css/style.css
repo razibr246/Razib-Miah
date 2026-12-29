@@ -2914,7 +2914,7 @@ main .hero-name.is-landed{animation:heroNameLand .68s cubic-bezier(.22,1,.36,1)}
 /* Featured projects progress rail + clickable 01–08 jump dots */
 .proj-rail-wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 6px;flex-wrap:wrap}
 .proj-rail{position:relative;flex:1 1 200px;height:2px;border-radius:2px;background:var(--line-hi);overflow:hidden}
-.proj-rail-fill{display:block;width:100%;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--a2),var(--teal),var(--rose));transform-origin:left center;transform:scaleX(.125);transition:transform .24s cubic-bezier(.22,1,.36,1)}
+.proj-rail-fill{display:block;width:100%;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--a2),var(--teal),var(--rose));transform-origin:left center;transform:scaleX(.1111);transition:transform .24s cubic-bezier(.22,1,.36,1)}
 .proj-dots,.pj-dots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .proj-dot,.pj-dot{width:8px;height:8px;padding:0;border:0;border-radius:100px;background:color-mix(in srgb,var(--dim) 45%,var(--line-hi));cursor:pointer;transition:width .26s cubic-bezier(.22,1,.36,1),background-color .22s ease,transform .2s ease}
 .proj-dot:hover,.pj-dot:hover{background:var(--a2);transform:scale(1.15)}
@@ -2927,7 +2927,7 @@ main .hero-name.is-landed{animation:heroNameLand .68s cubic-bezier(.22,1,.36,1)}
 .pj-overlay.is-open{opacity:1}
 .pj-modal{position:relative;width:min(920px,100%);max-height:calc(100dvh - 28px);padding:0;border:1px solid var(--line-hi);border-radius:26px;background:var(--bg3);color:var(--text);box-shadow:0 36px 96px rgba(0,0,0,.62),inset 0 1px 0 var(--rim-top);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
 .pj-progress{position:absolute;left:0;right:0;top:0;height:2.5px;z-index:6;background:color-mix(in srgb,var(--line) 80%,transparent);pointer-events:none}
-.pj-progress i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--a2),var(--teal),var(--rose));transform-origin:left center;transform:scaleX(.125);transition:transform .34s cubic-bezier(.22,1,.36,1)}
+.pj-progress i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--a2),var(--teal),var(--rose));transform-origin:left center;transform:scaleX(.1111);transition:transform .34s cubic-bezier(.22,1,.36,1)}
 .pj-overlay.is-open .pj-modal{animation:pjModalIn .36s cubic-bezier(.18,.84,.24,1) both}
 @keyframes pjModalIn{from{opacity:0;transform:translateY(18px) scale(.97);clip-path:inset(4% 3% 4% 3% round 26px)}to{opacity:1;transform:none;clip-path:inset(0 round 26px)}}
 .pj-shell{display:grid;grid-template-rows:auto minmax(0,1fr);--pj-c:var(--a2);--pj-c2:var(--rose);touch-action:pan-y;will-change:transform,opacity}
