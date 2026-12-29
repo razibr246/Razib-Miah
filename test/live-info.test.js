@@ -4,6 +4,7 @@ const live = require('../lib/live-info');
 
 test('detectLiveIntents classifies time, GitHub, LinkedIn, Facebook, blog, science, and URL context cleanly', () => {
   assert.equal(live.detectLiveIntents('What time is it in Dhaka right now?').dhakaTime, true);
+  assert.equal(live.detectLiveIntents('Available now?').dhakaTime, true);
   assert.equal(live.detectLiveIntents('Show his latest GitHub repos').github, true);
   assert.equal(live.detectLiveIntents('Tell me about Agros GitHub commits').githubRepos[0]?.slug, 'Agros');
   assert.equal(live.detectLiveIntents('রাজিবের গিটহাবে নতুন কী প্রজেক্ট আছে?').github, true);
