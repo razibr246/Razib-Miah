@@ -274,8 +274,9 @@ function buildRetrievalQuery(question, history) {
 function normalizeCacheKey(question) {
   return String(question || '')
     .toLowerCase()
-    .replace(/[?!।.,;:]+$/g, '')
     .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[?!।.,;:]+$/g, '')
     .trim();
 }
 
