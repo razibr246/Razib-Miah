@@ -2498,12 +2498,9 @@ void main(){
         if (conversationHistory.length > 12) conversationHistory.splice(0, conversationHistory.length - 12);
       }
       if (mode === 'chat' && data.latencyMs) {
-        statusText.textContent = `${data.latencyMs} ms${data.failover ? ' · backup used' : ''} · English (UK)`;
+        statusText.textContent = `${data.latencyMs} ms · English (UK)`;
       }
-      if (data.failover) {
-        setAssistantState('switching');
-        setTimeout(() => { if (botPresence.dataset.state === 'switching') setAssistantState('idle', 'Your answer is ready.'); }, 900);
-      } else setAssistantState('idle', data.sources?.length ? 'Answer grounded in the portfolio details shown here.' : 'No matching portfolio detail was found.');
+      setAssistantState('idle', data.sources?.length ? 'Answer grounded in the portfolio details shown here.' : 'Your answer is ready.');
       refreshAssistantStatus();
       if (voiceReplies && data.answer) synthesize(data.answer, 'speech');
     } catch (error) {
