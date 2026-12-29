@@ -1756,7 +1756,7 @@ void main(){
   const bInput = $('#botInput');
   const A = {
     intro: {
-      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **9 featured projects**, **domains & subdomains**, **skills**, **Creative Lab**, **awards**, or **latest public updates** and **availability**.",
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **8 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
       a: [],
       f: []
     },
@@ -1776,9 +1776,9 @@ void main(){
       f: ['What are his research interests?', 'How was this portfolio built?']
     },
     projects: {
-      t: 'Razib’s nine **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).\n- **ScopeLedger OS**: AI-native agency PSA and dual-rail escrow platform with SOW-RAG Scope Guard, deterministic policy gate, and Bangladesh Bank 50% ERQ proof packs (`Next.js`, `FastAPI`, `PostgreSQL`).',
+      t: 'Razib’s eight **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).',
       a: [['Browse projects', 'projects']],
-      f: ['Tell me about ScopeLedger OS', 'Tell me about ProofA11y', 'How does Agros work?']
+      f: ['Tell me about ProofA11y', 'What is DIU Cyber-Guard?', 'How does Agros work?']
     },
     dlas: {
       t: '**DLAS (Digital Legal Aid System)** is a Bangla voice-first gov-tech platform from 2026.\n- **How it works**: citizens call a Bangla voice agent to report a legal problem and receive a case ID, then track progress online while legal aid officers, panel lawyers, and mediators handle it in dedicated portals.\n- **Stack & recognition**: built with `Next.js`, `TypeScript`, and `Cloudflare Workers`; won **2nd Runner-up** (Top 10 of 194 teams) at the Legal-Tech Hackathon 2026.',
@@ -1820,25 +1820,15 @@ void main(){
       a: [['Browse projects', 'projects']],
       f: ['Tell me about FieldShift 360', 'What are his featured projects?']
     },
-    scopeledger: {
-      t: '**ScopeLedger OS** is an AI-native agency operations (PSA) and dual-rail escrow platform (2026) with a live Command Center sandbox in English and Bangla.\n- **Scope & release controls**: SOW-RAG **Scope Guard** checks requests against signed clauses and drafts Change Orders; a deterministic **Release Policy Gate** (mirrored in TypeScript & Python, zero LLM calls) verifies deliverables before payout.\n- **Settlement & proofs**: non-custodial dual-rail escrow (`Stripe Connect` 0.5% capped at $150 & `BD_PSO_TCSA` $0 buyer fee), immutable `BIGINT` minor-unit estimates, and Bangladesh Bank **50% ERQ** SHA-256 proof packs.',
-      a: [['Browse projects', 'projects']],
-      f: ['Which domain is each project in?', 'What are his featured projects?']
-    },
-    domains: {
-      t: 'Razib’s **9 featured projects** span **8 unique domains** (`Domain › Subdomain › Sub-subdomain · Category`):\n- **01 DLAS**: `GovTech` › `LegalTech` › Access to Justice (Voice AI) · *Civic Platform*\n- **02 FieldShift 360**: `AgriTech` › `Climate Tech` › Precision Agriculture · *Decision Support*\n- **03 KormoPath**: `Consumer Tech` › `Civic & FinTech` › Personal Productivity · *Local-First Super-App*\n- **04 Kotha**: `AI & NLP` › `Customer Support` › Grounded RAG Agents · *E-Commerce Tooling*\n- **05 ShasthoGrid**: `HealthTech` › `Clinical AI` › Triage & Resource Dispatch · *Offline-First PWA*\n- **06 ProofA11y**: `DevTools` › `Accessibility (A11y)` › Automated WCAG Remediation · *Browser QA & Compliance*\n- **07 DIU Cyber-Guard**: `Cybersecurity` › `Campus Safety` › E2EE Reporting & Threat Shield · *Governance Portal*\n- **08 Agros**: `AgriTech` › `Supply Chain` › Climate-Smart Marketplaces · *Multi-Role Ecosystem*\n- **09 ScopeLedger OS**: `FinTech` › `Agency PSA` › Non-Custodial Dual-Rail Escrow · *B2B SaaS / Compliance*',
-      a: [['Filter by domain', 'projects']],
-      f: ['Tell me about ScopeLedger OS', 'What is ShasthoGrid’s domain?', 'Compare his AgriTech projects']
-    },
     pair_safety: {
       t: 'Two flagship 2026 engineering platforms built for trust and safety:\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`, `SHA-256 PDF & EARL JSON-LD proof`). Live: proofa11y.vercel.app.\n- **DIU Cyber-Guard**: confidential student safety and cyber-governance portal pilot (`AES-256-GCM` client-side encryption, Bangla/Banglish Threat Shield, cryptographic audit ledger, two-person approvals). Live: diu-cyber-guard.vercel.app.',
       a: [['Browse projects', 'projects']],
       f: ['How does Agros work?', 'What is his tech stack?']
     },
     latest: {
-      t: 'Live GitHub commits/repos, LinkedIn & Facebook public search need the `/api/assistant` backend (active on Vercel). In the meantime, browse Razib’s newest public code at **github.com/razibr246** or updates at **linkedin.com/in/razibr246** — his latest featured 2026 builds are **ScopeLedger OS**, **ProofA11y**, **DIU Cyber-Guard**, **Agros**, and **ShasthoGrid**.',
+      t: 'Live GitHub commits/repos, LinkedIn & Facebook public search need the `/api/assistant` backend (active on Vercel). In the meantime, browse Razib’s newest public code at **github.com/razibr246** or updates at **linkedin.com/in/razibr246** — his latest featured 2026 builds are **ProofA11y**, **DIU Cyber-Guard**, **Agros**, and **ShasthoGrid**.',
       a: [['Browse projects', 'projects'], ['Open contact form', 'contact']],
-      f: ['Tell me about ScopeLedger OS', 'Tell me about ProofA11y', 'Available now?']
+      f: ['Tell me about ProofA11y', 'How does Agros work?', 'Available now?']
     },
     time: {
       t: () => {
@@ -1914,8 +1904,6 @@ void main(){
     ['proofa11y', /proofa11y|proof ?a11y|accessibility|wcag|oklch|earl|axe-core|apca|অ্যাক্সেসিবিলিটি/],
     ['cyberguard', /cyber.?guard|surakkhamesh|threat shield|campus safety|harassment|aes-256|সাইবার/],
     ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল/],
-    ['scopeledger', /scope ?ledger|kontrora|dual.?rail|escrow|\berq\b|scope ?guard|change order|এসক্রো/],
-    ['domains', /\bdomain|\bsubdomain|fintech|agritech|agri.?tech|healthtech|govtech|devtools|ডোমেইন|সাবডোমেইন|ফিনটেক|এগ্রিটেক|হেলথটেক/],
     ['atomverse', /atomverse|118 element|periodic table|oganesson|orbital lab/],
     ['phenomena', /phenomena|living atlas|64.?district|sangsad|sixty dome|kantajew|tajhat/],
     ['time', /time in dhaka|what time|available now|awake|reply today|local time|কয়টা বাজে|কটা বাজে/],
@@ -1958,28 +1946,13 @@ void main(){
       .trim();
   }
   function appendInlineNodes(parent, line) {
-    const tokenRe = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s),]+|(?:github\.com|[\w.-]+\.(?:vercel\.app|workers\.dev))\/?[^\s),]*)/g;
+    const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s),]+|(?:github\.com|[\w.-]+\.(?:vercel\.app|workers\.dev))\/?[^\s),]*)/g;
     let last = 0;
     let match;
     while ((match = tokenRe.exec(line)) !== null) {
       if (match.index > last) parent.appendChild(document.createTextNode(line.slice(last, match.index)));
       const tok = match[0];
-      if (tok.startsWith('[') && tok.includes('](') && tok.endsWith(')')) {
-        const md = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(tok);
-        if (md) {
-          try {
-            const parsed = new URL(md[2]);
-            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-              const link = document.createElement('a');
-              link.href = parsed.href;
-              link.target = '_blank';
-              link.rel = 'noopener noreferrer';
-              link.textContent = md[1];
-              parent.appendChild(link);
-            } else parent.appendChild(document.createTextNode(md[1]));
-          } catch { parent.appendChild(document.createTextNode(md[1])); }
-        } else parent.appendChild(document.createTextNode(tok));
-      } else if (tok.startsWith('**') && tok.endsWith('**')) {
+      if (tok.startsWith('**') && tok.endsWith('**')) {
         const strong = document.createElement('strong');
         strong.textContent = tok.slice(2, -2);
         parent.appendChild(strong);
@@ -2061,7 +2034,7 @@ void main(){
       container.appendChild(p);
     }
   }
-  function attachBotExtras(m, { answer, actions, sources, followUps, isIntro, ragMode, liveSources, model, cached, retryQuestion: optsRetry }) {
+  function attachBotExtras(m, { answer, actions, sources, followUps, isIntro, ragMode, liveSources, model, cached }) {
     if (Array.isArray(actions) && actions.length) {
       const row = document.createElement('div');
       row.className = 'msg-actions';
@@ -2127,29 +2100,12 @@ void main(){
       listenBtn.textContent = 'Listen';
       listenBtn.setAttribute('aria-label', 'Read reply aloud');
       listenBtn.addEventListener('click', () => {
-        if (listenBtn.classList.contains('is-playing')) {
-          stopVoiceOutput();
-          listenBtn.classList.remove('is-playing');
-          listenBtn.textContent = 'Listen';
-          return;
-        }
-        $$('.msg-tools button.is-playing', log).forEach(b => { b.classList.remove('is-playing'); b.textContent = 'Listen'; });
-        listenBtn.classList.add('is-playing');
-        listenBtn.textContent = 'Stop';
-        const resetBtn = () => { listenBtn.classList.remove('is-playing'); listenBtn.textContent = 'Listen'; };
+        setVoiceReplies(true);
         const spoken = speechText(answer);
-        if (assistantConfigured) synthesize(spoken, 'speech', { oneShot: true, targetMsg: m, onDone: resetBtn });
-        else speakBritish(spoken, { oneShot: true }).finally(resetBtn);
+        if (assistantConfigured) synthesize(spoken, 'speech');
+        else speakBritish(spoken);
       });
       tools.append(copyBtn, listenBtn);
-      if (optsRetry) {
-        const retryBtn = document.createElement('button');
-        retryBtn.type = 'button';
-        retryBtn.className = 'msg-retry';
-        retryBtn.textContent = 'Retry';
-        retryBtn.addEventListener('click', () => ask(optsRetry));
-        tools.appendChild(retryBtn);
-      }
       if (Array.isArray(liveSources) && liveSources.length) {
         const metaTag = document.createElement('span');
         metaTag.className = 'msg-meta-tag is-live';
@@ -2178,7 +2134,7 @@ void main(){
       bodyEl.appendChild(p);
     }
     m.appendChild(bodyEl);
-    if (who === 'bot') attachBotExtras(m, { answer: text, actions, sources, followUps, isIntro: opts.isIntro, ragMode: opts.ragMode, liveSources: opts.liveSources, model: opts.model, cached: opts.cached, retryQuestion: opts.retryQuestion });
+    if (who === 'bot') attachBotExtras(m, { answer: text, actions, sources, followUps, isIntro: opts.isIntro, ragMode: opts.ragMode, liveSources: opts.liveSources, model: opts.model, cached: opts.cached });
     log.appendChild(m);
     if (rm) rm.animateMessage(m, who);
     if (who === 'bot') scrollMsgIntoView(m);
@@ -2207,9 +2163,6 @@ void main(){
         renderRichBody(bodyEl, finalAnswer);
         attachBotExtras(m, { ...meta, answer: finalAnswer });
         scrollMsgIntoView(m);
-      },
-      remove() {
-        m.remove();
       }
     };
   }
@@ -2338,7 +2291,7 @@ void main(){
       assistantStatus = !assistantConfigured
         ? 'Built-in guide · English (UK)'
         : assistantRequestFailure || data.text?.lastError
-          ? 'Live answers are resting — built-in guide ready'
+          ? `Live answers unavailable · ${assistantRequestFailure || data.text.lastError} · English (UK)`
           : '';
       if (!fab.dataset.listening) statusText.textContent = assistantStatus || 'English (UK)';
       syncStatusRow(botPresence.dataset.state);
@@ -2363,33 +2316,8 @@ void main(){
   } else {
     setTimeout(() => { if (!assistantStatusFetched) refreshAssistantStatus(); }, 700);
   }
-  const CHAT_STORE_KEY = 'rm-qubiq-chat-v1';
-  let savedChatTurns = [];
-  function saveChatSession() {
-    try {
-      sessionStorage.setItem(CHAT_STORE_KEY, JSON.stringify({
-        history: conversationHistory.slice(-12),
-        turns: savedChatTurns.slice(-16)
-      }));
-    } catch {}
-  }
-  function loadChatSession() {
-    try {
-      const parsed = JSON.parse(sessionStorage.getItem(CHAT_STORE_KEY) || 'null');
-      if (!parsed || !Array.isArray(parsed.turns) || !parsed.turns.length) return false;
-      conversationHistory.splice(0, conversationHistory.length, ...(Array.isArray(parsed.history) ? parsed.history.slice(-12) : []));
-      savedChatTurns = parsed.turns.slice(-16);
-      log.replaceChildren();
-      addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true });
-      savedChatTurns.forEach(t => {
-        if (t.who === 'me') addMsg('me', t.text);
-        else if (t.who === 'bot') addMsg('bot', t.text, t.actions || [], t.sources || [], t.followUps || [], { liveSources: t.liveSources || [] });
-      });
-      return true;
-    } catch { return false; }
-  }
-  function offerVoiceFeedback(provider, targetMsg = null) {
-    const message = targetMsg || [...log.querySelectorAll('.msg.bot')].reverse().find(item => !item.classList.contains('typing'));
+  function offerVoiceFeedback(provider) {
+    const message = [...log.querySelectorAll('.msg.bot')].reverse().find(item => !item.classList.contains('typing'));
     if (!message || message.querySelector('.voice-feedback')) return;
     const row = document.createElement('div');
     row.className = 'voice-feedback';
@@ -2431,8 +2359,8 @@ void main(){
     voiceToggle.setAttribute('aria-label', enabled ? 'Turn off voice replies' : 'Turn on voice replies');
     if (!enabled) stopVoiceOutput();
   }
-  function speakBritish(text, { oneShot = false } = {}) {
-    if ((!voiceReplies && !oneShot) || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
+  function speakBritish(text) {
+    if (!voiceReplies || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
     stopVoiceOutput();
     const utterance = new SpeechSynthesisUtterance(speechText(text));
     const lang = /[\u0980-\u09ff]/.test(text) ? 'bn' : 'en-GB';   // an English voice cannot read Bangla
@@ -2453,9 +2381,9 @@ void main(){
       window.speechSynthesis.speak(utterance);
     });
   }
-  function playBritishAudio(audio, fallbackText, { oneShot = false } = {}) {
-    if (!voiceReplies && !oneShot) return Promise.resolve();
-    if (!audio?.data) return speakBritish(fallbackText, { oneShot });
+  function playBritishAudio(audio, fallbackText) {
+    if (!voiceReplies) return Promise.resolve();
+    if (!audio?.data) return speakBritish(fallbackText);
     stopVoiceOutput();
     const mimeType = typeof audio.mimeType === 'string' && audio.mimeType.startsWith('audio/') ? audio.mimeType : 'audio/wav';
     const player = new Audio(`data:${mimeType};base64,${audio.data}`);
@@ -2466,8 +2394,8 @@ void main(){
       const finish = () => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; fab.dataset.speaking = 'false'; if (!panel.hidden) setAssistantState('idle'); resolve(); };
       finishVoicePlayback = finish;
       player.onended = finish;
-      player.onerror = () => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; speakBritish(fallbackText, { oneShot }).then(resolve); };
-      player.play().catch(() => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; speakBritish(fallbackText, { oneShot }).then(resolve); });
+      player.onerror = () => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; speakBritish(fallbackText).then(resolve); };
+      player.play().catch(() => { if (finishVoicePlayback === finish) finishVoicePlayback = null; assistantAudio = null; speakBritish(fallbackText).then(resolve); });
     });
   }
   // A long answer takes many seconds to turn into speech, so its first sentence is made on its own and
@@ -2476,10 +2404,10 @@ void main(){
     const opening = spoken.length > 240 && /^[\s\S]{40,220}?[.!?।:](?=\s)/.exec(spoken)?.[0];
     return opening ? [opening, spoken.slice(opening.length).trim()].filter(Boolean) : [spoken];
   }
-  async function synthesize(text, mode, { oneShot = false, targetMsg = null, onDone = null } = {}) {
-    if (!voiceReplies && !oneShot) { onDone?.(); return; }
+  async function synthesize(text, mode) {
+    if (!voiceReplies) return;
     const spoken = speechText(text);
-    if (!spoken) { onDone?.(); return; }
+    if (!spoken) return;
     statusText.textContent = 'Preparing speech';
     if (!panel.hidden) setAssistantState('processing', 'Preparing a spoken version of the answer.');
     const [opening, rest] = splitOpening(spoken);
@@ -2498,33 +2426,27 @@ void main(){
     let playing = null;
     try {
       const data = await first;
-      if ((!voiceReplies && !oneShot) || voiceRun !== asked) { onDone?.(); return; }
-      statusText.textContent = data.latencyMs ? `Voice ready · ${data.latencyMs} ms` : 'Voice ready';
-      offerVoiceFeedback('the voice', targetMsg);
-      playing = playBritishAudio(data.audio, spoken, { oneShot });
+      if (!voiceReplies || voiceRun !== asked) return;
+      statusText.textContent = `Voice ${data.latencyMs || '—'} ms${data.failover ? ' · backup used' : ''}`;
+      offerVoiceFeedback('the voice');
+      playing = playBritishAudio(data.audio, spoken);
     } catch {
-      if ((!voiceReplies && !oneShot) || voiceRun !== asked) { onDone?.(); return; }
+      if (!voiceReplies || voiceRun !== asked) return;
       statusText.textContent = 'Using your browser’s own voice';
-      offerVoiceFeedback('browser voice', targetMsg);
-      await speakBritish(spoken, { oneShot });
-      onDone?.();
-      refreshAssistantStatus();
-      return;
+      offerVoiceFeedback('browser voice');
+      speakBritish(spoken);
     }
     refreshAssistantStatus();
-    if (!playing) { onDone?.(); return; }
+    if (!playing || !second) return;
     const started = voiceRun;
     await playing;
-    if (!second) { onDone?.(); return; }
     // Any newer question, pause-and-stop or switch to the browser voice has moved voiceRun on.
-    if ((!voiceReplies && !oneShot) || voiceRun !== started) { onDone?.(); return; }
+    if (!voiceReplies || voiceRun !== started) return;
     try {
       const data = await second;
-      if ((voiceReplies || oneShot) && voiceRun === started) await playBritishAudio(data.audio, rest, { oneShot });
+      if (voiceReplies && voiceRun === started) playBritishAudio(data.audio, rest);
     } catch {
-      if ((voiceReplies || oneShot) && voiceRun === started) await speakBritish(rest, { oneShot });
-    } finally {
-      onDone?.();
+      if (voiceReplies && voiceRun === started) speakBritish(rest);
     }
   }
   function splitNarration(script, limit = 1800) {
@@ -2569,6 +2491,10 @@ void main(){
         });
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json();
+        if (data.failover) {
+          statusText.textContent = `Backup used · section ${index + 1}`;
+          setAssistantState('switching');
+        }
         if (index === chunks.length - 1) offerVoiceFeedback('the voice');
         await playBritishAudio(data.audio, chunks[index]);
       } catch {
@@ -2584,17 +2510,13 @@ void main(){
     setAssistantState('idle', fallback ? 'Narration is complete. The browser voice was used for the remaining sections.' : 'Your narration is ready.');
     refreshAssistantStatus();
   }
-  async function readSseResponse(response, onDelta, onMeta) {
+  async function readSseResponse(response, onDelta) {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
     let finalPayload = null;
     while (true) {
-      let quiet;
-      const { value, done } = await Promise.race([
-        reader.read(),
-        new Promise((_, reject) => { quiet = setTimeout(reject, 14000, new Error('stream_stalled')); })
-      ]).finally(() => clearTimeout(quiet));
+      const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
       let sep;
@@ -2610,8 +2532,7 @@ void main(){
         if (!dataLines.length) continue;
         let payload;
         try { payload = JSON.parse(dataLines.join('\n')); } catch { continue; }
-        if (eventName === 'meta' && onMeta) onMeta(payload);
-        else if (eventName === 'delta' && payload?.text) onDelta(payload.text);
+        if (eventName === 'delta' && payload?.text) onDelta(payload.text);
         else if (eventName === 'done') finalPayload = payload;
         else if (eventName === 'error') throw new Error(payload?.error || 'stream_error');
       }
@@ -2621,8 +2542,6 @@ void main(){
   }
   async function ask(text, key, fromVoice = false) {
     addMsg('me', text);
-    savedChatTurns.push({ who: 'me', text });
-    saveChatSession();
     stopVoiceOutput();
     const typing = showTyping();
     if (fromVoice) setVoiceReplies(true);
@@ -2643,15 +2562,12 @@ void main(){
       assistantStatus = 'Built-in guide · English (UK)';
       statusText.textContent = assistantStatus;
       addMsg('bot', fallbackText, fallback.a || [], fallback.s || [], fallback.f || [], { liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
-      savedChatTurns.push({ who: 'bot', text: fallbackText, actions: fallback.a || [], sources: fallback.s || [], followUps: fallback.f || [], liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
-      saveChatSession();
       setAssistantState('idle', 'Answered from the built-in portfolio guide.');
       if (voiceReplies) speakBritish(fallbackText);
       return;
     }
     const ac = new AbortController();
     const connectTimer = setTimeout(() => ac.abort(new Error('timeout')), 16000);   // long enough for the server to move on to a backup key or model
-    let bubble = null;
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST',
@@ -2672,24 +2588,17 @@ void main(){
       let data;
       const contentType = response.headers.get('content-type') || '';
       if (contentType.includes('text/event-stream') && response.body) {
+        let bubble = null;
         let streamedText = '';
-        data = await readSseResponse(
-          response,
-          delta => {
-            if (!bubble) {
-              typing.remove();
-              bubble = createBotStreamBubble();
-              setAssistantState('processing', 'Writing your answer…');
-            }
-            streamedText += delta;
-            bubble.update(streamedText);
-          },
-          meta => {
-            const hasLive = Array.isArray(meta?.liveSources) && meta.liveSources.length > 0;
-            if (hasLive || meta?.webSearch) setAssistantState('searching', 'Checking live updates and portfolio details…');
-            else if (meta?.hasPortfolioSources) setAssistantState('processing', 'Preparing a grounded answer…');
+        data = await readSseResponse(response, delta => {
+          if (!bubble) {
+            typing.remove();
+            bubble = createBotStreamBubble();
+            setAssistantState('processing', 'Writing your answer…');
           }
-        );
+          streamedText += delta;
+          bubble.update(streamedText);
+        });
         if (!bubble) {
           typing.remove();
           bubble = createBotStreamBubble();
@@ -2708,12 +2617,9 @@ void main(){
       assistantConfigured = true;
       assistantRequestFailure = '';
       assistantStatus = '';
-      const finalText = data.answer || A.fallback.t;
       if (mode === 'chat') {
-        conversationHistory.push({ role: 'user', text }, { role: 'assistant', text: finalText });
+        conversationHistory.push({ role: 'user', text }, { role: 'assistant', text: data.answer || A.fallback.t });
         if (conversationHistory.length > 12) conversationHistory.splice(0, conversationHistory.length - 12);
-        savedChatTurns.push({ who: 'bot', text: finalText, actions: data.actions || [], sources: data.sources || [], followUps: data.followUps || [], liveSources: data.liveSources || [] });
-        saveChatSession();
       }
       if (mode === 'chat' && data.latencyMs) {
         statusText.textContent = `${data.latencyMs} ms · English (UK)`;
@@ -2724,25 +2630,18 @@ void main(){
     } catch (error) {
       clearTimeout(connectTimer);
       typing.remove();
-      // Remove any truncated partial stream bubble so we never leave duplicate half-replies.
-      if (bubble && bubble.remove) bubble.remove();
       const unconfigured = error.message === '503' || error.message === '404' || !assistantConfigured;
       assistantRequestFailure = unconfigured ? '' : 'connection failed';
-      assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Live answers are resting — built-in guide ready';
+      assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Live answers unavailable · English (UK)';
       statusText.textContent = assistantStatus;
       const fallback = A[fallbackKey] || A.fallback;
       const fallbackText = typeof fallback.t === 'function' ? fallback.t() : fallback.t;
-      addMsg('bot', fallbackText, fallback.a || [], fallback.s || [], fallback.f || [], {
-        liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [],
-        retryQuestion: unconfigured ? '' : text
-      });
-      savedChatTurns.push({ who: 'bot', text: fallbackText, actions: fallback.a || [], sources: fallback.s || [], followUps: fallback.f || [], liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
-      saveChatSession();
+      addMsg('bot', fallbackText, fallback.a || [], fallback.s || [], fallback.f || [], { liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
       if (unconfigured) {
         assistantConfigured = false;
         setAssistantState('idle', 'Answered from the built-in portfolio guide.');
       } else {
-        setAssistantState('error', 'The built-in guide answered below. You can retry anytime.');
+        setAssistantState('error', 'The built-in guide answered below. You can try again shortly.');
       }
       refreshAssistantStatus();
       if (voiceReplies) speakBritish(fallbackText);
@@ -2980,14 +2879,6 @@ void main(){
       try { localStorage.setItem('rm-assistant-position', JSON.stringify(botPosition)); } catch {}
     }
   };
-  const resetFabPosition = () => {
-    fab.style.removeProperty('left'); fab.style.removeProperty('top');
-    fab.style.removeProperty('right'); fab.style.removeProperty('bottom');
-    botPosition = null;
-    try { localStorage.removeItem('rm-assistant-position'); } catch {}
-    positionPanel();
-    if (typeof toast === 'function') toast('Qubiq moved back to corner');
-  };
   try {
     const saved = JSON.parse(localStorage.getItem('rm-assistant-position') || 'null');
     if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) placeFab(saved.x, saved.y);
@@ -3018,13 +2909,11 @@ void main(){
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!didDrag && Math.hypot(dx, dy) < 6) return;
     didDrag = true;
-    fab.classList.add('is-dragging');
     placeFab(drag.left + dx, drag.top + dy);
     positionPanel();
   });
   fab.addEventListener('pointerup', event => {
     if (!drag || drag.id !== event.pointerId) return;
-    fab.classList.remove('is-dragging');
     if (didDrag) {
       placeFab(botPosition.x, botPosition.y, true);
       swallowClick = true;
@@ -3032,7 +2921,7 @@ void main(){
     }
     drag = null;
   });
-  fab.addEventListener('pointercancel', () => { drag = null; fab.classList.remove('is-dragging'); });
+  fab.addEventListener('pointercancel', () => { drag = null; });
   fab.addEventListener('pointerleave', () => { fab.style.setProperty('--orb-x', '0px'); fab.style.setProperty('--orb-y', '0px'); });
   fab.addEventListener('keydown', event => {
     if (!event.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -3071,10 +2960,7 @@ void main(){
     syncInputHeight();
     fab.setAttribute('aria-expanded', 'true');
     fab.setAttribute('aria-label', 'Close Qubiq');
-    if (!greeted) {
-      greeted = true;
-      if (!loadChatSession()) setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 70 : 0);
-    }
+    if (!greeted) { greeted = true; setTimeout(() => addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true }), motion() ? 70 : 0); }
     requestAnimationFrame(() => {
       if (finePointer) bInput.focus({ preventScroll: true });
       else $('#botTitle').focus({ preventScroll: true });
@@ -3098,19 +2984,9 @@ void main(){
     if (rm) rm.closeBotModal(panel, shell, finalize);
     else finalize();
   }
-  let clickOpenTimer = null;
   fab.addEventListener('click', event => {
     if (swallowClick) { event.preventDefault(); return; }
-    if (!panel.hidden && !botClosing) { closeBot(); return; }
-    if (!botPosition) { openBot(); return; }
-    clearTimeout(clickOpenTimer);
-    clickOpenTimer = setTimeout(() => { clickOpenTimer = null; openBot(); }, 210);
-  });
-  fab.addEventListener('dblclick', event => {
-    if (!botPosition) return;
-    event.preventDefault();
-    clearTimeout(clickOpenTimer); clickOpenTimer = null;
-    resetFabPosition();
+    (panel.hidden || botClosing) ? openBot() : closeBot();
   });
   panel.addEventListener('click', event => { if (event.target === panel) closeBot(); });
   voiceToggle.addEventListener('click', () => setVoiceReplies(!voiceReplies));
@@ -3163,8 +3039,6 @@ void main(){
   if (botClear) botClear.addEventListener('click', () => {
     stopVoiceOutput();
     conversationHistory.length = 0;
-    savedChatTurns = [];
-    try { sessionStorage.removeItem(CHAT_STORE_KEY); } catch {}
     log.replaceChildren();
     addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true });
     setAssistantState('idle', 'Started a fresh conversation.');
