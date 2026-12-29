@@ -2623,8 +2623,7 @@ body.av-page .dp-float{display:none}
   mask-composite:exclude;
 }
 
-/* The badge is a quiet signature, not a sign asking for work: one word on dark metal in both themes,
-   with a gold hairline and one slow glint. */
+/* The badge is a quiet signature pill: dark espresso metal in dark mode, warm porcelain-gold glass in light mode. */
 .hero-head .badge-sig{
   gap:10px;padding:0 20px 0 15px;min-height:38px;
   color:var(--cream);font-size:.86rem;letter-spacing:.045em;
@@ -2638,6 +2637,22 @@ body.av-page .dp-float{display:none}
 .sig-spark{width:13px;height:13px;flex:none;fill:var(--gold-lt)}
 .sig-glint{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 .sig-glint::after{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(100deg,transparent,rgba(255,236,206,.16),transparent);transform:translateX(-110%);animation:sigGlint 8s ease-in-out 1.6s infinite}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .hero-head .badge-sig{
+  color:var(--a1-ink);
+  background:linear-gradient(180deg,#FFFFFF,#F9EBDE);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 26px -10px rgba(91,57,40,.18);
+}}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .hero-head .badge-sig::before{background:linear-gradient(100deg,var(--a2),var(--gold-mid) 42%,var(--a2) 70%,rgba(197,139,80,.38));opacity:.78}}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .sig-spark{fill:var(--a2-ink)}}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .sig-glint::after{background:linear-gradient(100deg,transparent,rgba(197,139,80,.20),transparent)}}
+:root[data-theme="light"] .hero-head .badge-sig{
+  color:var(--a1-ink);
+  background:linear-gradient(180deg,#FFFFFF,#F9EBDE);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 26px -10px rgba(91,57,40,.18);
+}
+:root[data-theme="light"] .hero-head .badge-sig::before{background:linear-gradient(100deg,var(--a2),var(--gold-mid) 42%,var(--a2) 70%,rgba(197,139,80,.38));opacity:.78}
+:root[data-theme="light"] .sig-spark{fill:var(--a2-ink)}
+:root[data-theme="light"] .sig-glint::after{background:linear-gradient(100deg,transparent,rgba(197,139,80,.20),transparent)}
 @keyframes sigGlint{0%{transform:translateX(-110%)}24%,100%{transform:translateX(320%)}}
 @media (prefers-reduced-motion:reduce){.sig-glint{display:none}}
 

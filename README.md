@@ -55,7 +55,7 @@ razib-portfolio/
     ├── atlas/                    Living Atlas models (.glb), shared surface textures, skies and film
     ├── images/                   every photo, in .webp; size suffixes: -2x (retina), -800/-720/-480 (phones), -sm (thumbnails)
     │   ├── profile/              portrait.webp (dark theme), portrait-light.webp (light theme), avatar.webp (chat)
-    │   ├── projects/             dlas, fieldshift, kormopath, shasthogrid screenshots
+    │   ├── projects/             dlas, fieldshift, kormopath, shasthogrid, proofa11y, diu-cyber-guard, agros screenshots
     │   ├── achievements/
     │   │   ├── aignite/          YUNet AIgnite Buildathon photos
     │   │   ├── legal-tech/       Legal-Tech Hackathon photos
@@ -106,7 +106,7 @@ Configure fresh Gemini credentials in Vercel → Project Settings → Environmen
 All of these are in `index.html`:
 
 1. **Social links:** already set to LinkedIn (`linkedin.com/in/razibr246`), GitHub (`github.com/razibr246`) and Messenger (`m.me/razibr246`).
-2. **Projects:** the five featured cards link to the DLAS, FieldShift 360, KormoPath, Kotha and ShasthoGrid repositories. The KormoPath card uses a screenshot of its live homepage and describes the 12-tool platform. The “Show More Projects” row contains seven clearly labeled portfolio concepts with illustrative data and no external links. Update project details and links in `index.html` when the projects change.
+2. **Projects:** the eight featured cards link to the DLAS, FieldShift 360, KormoPath, Kotha, ShasthoGrid, ProofA11y, DIU Cyber-Guard and Agros repositories. The KormoPath card uses a screenshot of its live homepage and describes the 12-tool platform. The “Show More Projects” row contains seven clearly labeled portfolio concepts (`09`–`15`) with illustrative data and no external links. Update project details and links in `index.html` when the projects change.
 3. **Achievements and experience:** all real now (Legal-Tech Hackathon, Agent X, your learning journey and clubs).
 4. **Numbers:** the About stats come from your real wins (2 national prizes, Top 10 of 194 teams, 30th in Agent X). Update them when you win more.
 5. **Photo:** replace `assets/images/profile/portrait-light.webp` (light theme) and `assets/images/profile/portrait.webp` (dark theme) with any square photo. Keep the same file names, and make a 480px copy of each for phones, e.g. `cwebp -q 84 -resize 480 0 portrait-light.webp -o portrait-light-480.webp`.

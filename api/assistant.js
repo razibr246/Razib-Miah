@@ -93,7 +93,8 @@ const SYNONYMS = {
   stack: ['skill', 'tech'], tech: ['skill'], language: ['skill', 'programming'], know: ['skill'],
   hobby: ['hobbie', 'free'], interest: ['research', 'hobbie'], health: ['shasthogrid'], farm: ['fieldshift', 'crop'],
   legal: ['dlas', 'law'], email: ['contact'], phone: ['contact'],
-  qubiq: ['portfolio', 'assistant', 'gemini'], lab: ['research', 'creative']
+  qubiq: ['portfolio', 'assistant', 'gemini'], lab: ['research', 'creative'],
+  accessibility: ['proofa11y', 'wcag'], security: ['cyber', 'guard'], agros: ['farming', 'agriculture']
 };
 const knowledge_index = (() => {
   const docs = knowledge.map(doc => {
@@ -108,7 +109,7 @@ const knowledge_index = (() => {
   const avg = docs.reduce((a, d) => a + d.len, 0) / docs.length;
   return { docs, df, avg, n: docs.length };
 })();
-function rankSources(question, limit = 6) {
+function rankSources(question, limit = 9) {
   const { docs, df, avg, n } = knowledge_index;
   const base = [...new Set(words(question).map(stem))];
   const terms = new Map(base.map(t => [t, 1]));

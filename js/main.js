@@ -1652,9 +1652,9 @@ void main(){
       f: ['What are his research interests?', 'How was this portfolio built?']
     },
     projects: {
-      t: 'Razib’s five **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).',
+      t: 'Razib’s eight **featured projects** (all from 2026):\n- **DLAS**: Bangla voice-first legal aid platform (`Next.js`, `TypeScript`, `Cloudflare Workers`) — 2nd Runner-up at Legal-Tech Hackathon 2026.\n- **FieldShift 360**: crop-rotation decision tool using 25 seasons of NASA Earth observations (NASA Space Apps).\n- **KormoPath**: Bangla-first, local-first toolkit with 12 life-and-work tools — YUNet AIgnite Top 20 finalist.\n- **Kotha**: bilingual Bangla/English shop support agent with grounded citations (`Python`, `PostgreSQL`).\n- **ShasthoGrid**: offline-first clinical decision-support platform (`WHO AWaRe`, `NEWS2`, `OR-Tools CP-SAT`).\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`).\n- **DIU Cyber-Guard**: confidential campus cyber-safety portal (`AES-256-GCM`, Bangla/Banglish Threat Shield, audit ledger).\n- **Agros**: Bangla-first farming platform connecting 8 panels with 25 seasons of NASA weather (`React`, `LangGraph`, offline PWA).',
       a: [['Browse projects', 'projects']],
-      f: ['Tell me more about ShasthoGrid', 'How does DLAS work?', 'Tell me about KormoPath']
+      f: ['Tell me about ProofA11y', 'What is DIU Cyber-Guard?', 'How does Agros work?']
     },
     dlas: {
       t: '**DLAS (Digital Legal Aid System)** is a Bangla voice-first gov-tech platform from 2026.\n- **How it works**: citizens call a Bangla voice agent to report a legal problem and receive a case ID, then track progress online while legal aid officers, panel lawyers, and mediators handle it in dedicated portals.\n- **Stack & recognition**: built with `Next.js`, `TypeScript`, and `Cloudflare Workers`; won **2nd Runner-up** (Top 10 of 194 teams) at the Legal-Tech Hackathon 2026.',
@@ -1680,6 +1680,21 @@ void main(){
       t: '**ShasthoGrid** is an offline-first clinical decision-support platform for Bangladesh (2026), available in Bangla and English.\n- **Clinical checks**: verifies antibiotics against **WHO AWaRe** guidance and scores patient risk with **NEWS2**.\n- **Resource matching**: pairs critical patients with staffed ICU beds and compatible blood using **Google OR-Tools CP-SAT**, using PostgreSQL row locks and idempotency keys so the last bed is never double-booked.',
       a: [['Browse projects', 'projects']],
       f: ['Tell me about his other projects', 'What are his backend skills?']
+    },
+    proofa11y: {
+      t: '**ProofA11y** is a browser-verified, zero-overlay web accessibility remediation platform (2026).\n- **How it works**: audits live pages across four runtime layers with `Playwright` and `axe-core`, solves brand contrast in **OKLCH** space with minimal hue drift, and blocks regressions in a shadow browser before generating **SHA-256 PDF** and **EARL JSON-LD** proof bundles.\n- **Stack**: `Next.js`, `FastAPI`, `PostgreSQL`/`pgvector`, and `Playwright`.',
+      a: [['Browse projects', 'projects']],
+      f: ['What is DIU Cyber-Guard?', 'How does Agros work?']
+    },
+    cyberguard: {
+      t: '**DIU Cyber-Guard** is a confidential student safety and cyber-governance portal pilot for Daffodil International University (2026).\n- **Features**: anonymous reporting with client-side **AES-256-GCM** encrypted evidence, a Bangla/Banglish **Threat Shield** for scam and phishing checks, multi-agent investigations with a cryptographic audit ledger, two-person response approvals, and outcome verification probes.',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me about ProofA11y', 'How does DLAS work?']
+    },
+    agros: {
+      t: '**Agros** is a Bangla-first, offline-capable climate-smart farming platform for Bangladesh (2026, built for CloudCamp Congress).\n- **Eight connected panels**: farmer, buyer, seller, cold store, truck driver, bank, agriculture officer, and admin.\n- **Data & AI**: replays **25 seasons of NASA weather** to guide crop rotation and irrigation, verifies every AI answer against fixed formulas, and adds a crop doctor, market, storage, truck booking, and loan workflows.',
+      a: [['Browse projects', 'projects']],
+      f: ['Tell me about FieldShift 360', 'What are his featured projects?']
     },
     experience: {
       t: 'Razib’s timeline combines hands-on engineering with university leadership:\n- **Full-stack development** (2025 – Present): `React`, `Next.js`, `TypeScript`, `FastAPI`, `Node.js`, and `PostgreSQL`.\n- **AI/ML & Projects** (2026 – Present): ML/DL with Python and applied platforms like DLAS.\n- **Quantum Computing & QML** (2026 – Present): circuits, variational algorithms, `Qiskit`, and `PennyLane`.\n- **Clubs (DIU)**: Executive Member, Research Wing at the **AR/VR & Game Development Lab** (Jul 2026 – Present; member May 2025 – Jun 2026) and Executive Member at **Daffodil AI Club** (Jan – Oct 2026).\n- **Education**: B.Sc. in CSE at **Daffodil International University** (Jan 2025 – Dec 2028).',
@@ -1725,6 +1740,9 @@ void main(){
   const ROUTES = [
     ['dlas', /\bdlas\b|digital legal aid|legal.?aid|law debuggers|voice.?agent|16699|আইন/],
     ['shasthogrid', /shastho|icu|antibiotic|aware|news2|or-tools|clinical|স্বাস্থ্য|হাসপাতাল/],
+    ['proofa11y', /proofa11y|proof ?a11y|accessibility|wcag|oklch|earl|axe-core|apca|অ্যাক্সেসিবিলিটি/],
+    ['cyberguard', /cyber.?guard|surakkhamesh|threat shield|campus safety|harassment|aes-256|সাইবার/],
+    ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল/],
     ['kormopath', /kormopath|kormo ?path|12 tools|trust engine|কর্মপথ/],
     ['fieldshift', /fieldshift|field ?shift|crop|nasa|space apps|agriculture|কৃষি|ফসল/],
     ['kotha', /\bkotha\b|shop support|order #|কথা/],
