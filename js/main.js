@@ -297,12 +297,15 @@
   }
   if (mqMotion.addEventListener) mqMotion.addEventListener('change', applyLoops);
 
-  /* ---------- mouse dragging for the project strip ---------- */
+  /* ---------- mouse dragging with momentum glide for the project strips ---------- */
   $$('.proj-row').forEach(projectRow => {
-    let drag = null, dragged = false;
+    let drag = null, dragged = false, momRaf = 0;
+    const stopMomentum = () => { if (momRaf) { cancelAnimationFrame(momRaf); momRaf = 0; } };
     projectRow.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, scroll: projectRow.scrollLeft };
+      stopMomentum();
+      const now = performance.now();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: now, vx: 0, scroll: projectRow.scrollLeft };
       dragged = false;
     });
     window.addEventListener('pointermove', e => {
@@ -313,21 +316,67 @@
         projectRow.classList.add('dragging');
       }
       if (dragged) {
+        const now = performance.now();
+        const dt = Math.max(8, now - drag.lastT);
+        const instVx = (e.clientX - drag.lastX) / dt;
+        drag.vx = drag.vx * 0.55 + instVx * 0.45;
+        drag.lastX = e.clientX;
+        drag.lastT = now;
         projectRow.scrollLeft = drag.scroll - dx;
+        const maxSl = Math.max(0, projectRow.scrollWidth - projectRow.clientWidth);
+        const tr = projectRow.querySelector('.track');
+        if (motion() && ((drag.scroll - dx) < 0 || (drag.scroll - dx) > maxSl)) {
+          const over = (drag.scroll - dx) < 0 ? -(drag.scroll - dx) : (maxSl - (drag.scroll - dx));
+          const stretch = Math.max(-28, Math.min(28, over * 0.22));
+          if (tr) tr.style.transform = `translate3d(${stretch.toFixed(1)}px,0,0)`;
+        } else if (tr && tr.style.transform) {
+          tr.style.transform = '';
+        }
         e.preventDefault();
       }
     });
     window.addEventListener('pointerup', e => {
       if (!drag || e.pointerId !== drag.id) return;
+      const tr = projectRow.querySelector('.track');
+      if (tr && tr.style.transform) {
+        if (motion() && tr.animate) {
+          const cur = tr.style.transform;
+          tr.style.transform = '';
+          tr.animate([{ transform: cur }, { transform: 'translate3d(0,0,0)' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
+        } else tr.style.transform = '';
+      }
+      const releaseVx = performance.now() - drag.lastT < 100 ? drag.vx : 0;
+      const wasDragged = dragged;
       drag = null;
-      projectRow.classList.remove('dragging');
+      if (wasDragged && motion() && Math.abs(releaseVx) > 0.14) {
+        let vel = Math.max(-2.6, Math.min(2.6, releaseVx)) * 16;
+        const glide = () => {
+          const prev = projectRow.scrollLeft;
+          projectRow.scrollLeft = prev - vel;
+          vel *= 0.92;
+          if (Math.abs(vel) > 0.35 && projectRow.scrollLeft !== prev) {
+            momRaf = requestAnimationFrame(glide);
+          } else {
+            momRaf = 0;
+            projectRow.classList.remove('dragging');
+          }
+        };
+        momRaf = requestAnimationFrame(glide);
+      } else {
+        projectRow.classList.remove('dragging');
+      }
       setTimeout(() => { dragged = false; }, 0);
     });
     window.addEventListener('pointercancel', () => {
+      stopMomentum();
+      const tr = projectRow.querySelector('.track');
+      if (tr && tr.style.transform) tr.style.transform = '';
       drag = null;
       dragged = false;
       projectRow.classList.remove('dragging');
     });
+    projectRow.addEventListener('wheel', stopMomentum, { passive: true });
+    projectRow.addEventListener('touchstart', stopMomentum, { passive: true });
     projectRow.addEventListener('click', e => {
       if (!dragged) return;
       e.preventDefault();
@@ -340,12 +389,36 @@
   const projPrev = $('#projPrev');
   const projNext = $('#projNext');
   const projIdx = $('#projIdx');
+  const projRailFill = $('#projRailFill');
+  const projDots = $('#projDots');
   if (projRow1 && projPrev && projNext && projIdx) {
     const cards = $$('.proj-card', projRow1);
     const pad2 = n => String(n).padStart(2, '0');
     let syncRaf = 0;
     let steppedIdx = 0;
     let programmaticUntil = 0;
+    const dotBtns = [];
+    if (projDots && cards.length) {
+      projDots.textContent = '';
+      cards.forEach((card, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'proj-dot' + (i === 0 ? ' is-active' : '');
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(i === 0));
+        const name = card.querySelector('h3')?.textContent.trim() || `Project ${i + 1}`;
+        b.setAttribute('aria-label', `Show project ${pad2(i + 1)}: ${name}`);
+        b.title = `${pad2(i + 1)} · ${name}`;
+        b.addEventListener('click', () => {
+          steppedIdx = i;
+          programmaticUntil = performance.now() + 900;
+          renderProjNav(i);
+          projRow1.scrollTo({ left: scrollTargetForCard(i), behavior: motion() ? 'smooth' : 'auto' });
+        });
+        projDots.appendChild(b);
+        dotBtns.push(b);
+      });
+    }
     const nearestCardIdx = () => {
       const cw = projRow1.clientWidth;
       const maxScroll = Math.max(0, projRow1.scrollWidth - cw);
@@ -377,6 +450,15 @@
       projIdx.textContent = pad2(activeIdx + 1) + ' / ' + pad2(cards.length);
       projPrev.disabled = activeIdx <= 0;
       projNext.disabled = maxScroll <= 8 || activeIdx >= cards.length - 1;
+      if (projRailFill) {
+        const frac = maxScroll > 8 ? Math.max(1 / Math.max(1, cards.length), Math.min(1, projRow1.scrollLeft / maxScroll)) : 1;
+        projRailFill.style.transform = `scaleX(${Math.max(0.08, frac).toFixed(4)})`;
+      }
+      dotBtns.forEach((b, i) => {
+        const on = i === activeIdx;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
     };
     const syncProjNav = () => {
       syncRaf = 0;
@@ -3223,12 +3305,65 @@ void main(){
   const pjLiveLbl = $('#pjLiveLbl');
   const pjRepo = $('#pjRepo');
   const pjClose = $('#pjClose');
-  const pjPrev = $('#pjPrev');
-  const pjNext = $('#pjNext');
+  const pjEdgePrev = $('#pjEdgePrev');
+  const pjEdgeNext = $('#pjEdgeNext');
+  const pjDots = $('#pjDots');
+  const pjProgressFill = $('#pjProgressFill');
   let activeProjIdx = 0;
   let lastProjTrigger = null;
   let pjCloseTimer = 0;
+  let pjWheelLockUntil = 0;
   const pjDialogCard = pjModal ? pjModal.querySelector('.pj-modal') : null;
+  const pjDotBtns = [];
+
+  if (pjDots && featuredCards.length) {
+    pjDots.textContent = '';
+    featuredCards.forEach((card, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pj-dot';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', 'false');
+      const title = card.querySelector('h3')?.textContent.trim() || `Project ${i + 1}`;
+      b.setAttribute('aria-label', `Go to project ${String(i + 1).padStart(2, '0')}: ${title}`);
+      b.title = `${String(i + 1).padStart(2, '0')} · ${title}`;
+      b.addEventListener('click', () => {
+        if (i === activeProjIdx) return;
+        stepProjModal(i, i > activeProjIdx ? 1 : -1);
+      });
+      pjDots.appendChild(b);
+      pjDotBtns.push(b);
+    });
+  }
+
+  function preloadProjImage(idx) {
+    const wrapped = (idx + featuredCards.length) % featuredCards.length;
+    const imgEl = featuredCards[wrapped]?.querySelector('.th-shot img');
+    const src = imgEl?.src || imgEl?.currentSrc;
+    if (!src) return;
+    const pre = new Image();
+    pre.src = src;
+  }
+
+  function stepProjModal(targetIdx, dir = 0) {
+    if (!pjShell || !featuredCards.length) return;
+    const nextIdx = (targetIdx + featuredCards.length) % featuredCards.length;
+    if (!dir || !motion() || !pjShell.animate) {
+      renderProjModal(nextIdx);
+      return;
+    }
+    pjShell.style.transform = '';
+    pjShell.style.opacity = '';
+    renderProjModal(nextIdx);
+    if (pjDialogCard) pjDialogCard.scrollTop = 0;
+    pjShell.animate(
+      [
+        { transform: `translate3d(${dir * 42}px,0,0) scale(.985)`, opacity: 0.35 },
+        { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
+      ],
+      { duration: 300, easing: 'cubic-bezier(.18,.84,.24,1)' }
+    );
+  }
 
   function applyProjGlow(idx) {
     const card = featuredCards[idx];
@@ -3265,7 +3400,7 @@ void main(){
     const kotha = active.querySelector('.kotha-chat');
     if (img) {
       const pic = document.createElement('img');
-      pic.src = img.currentSrc || img.src;
+      pic.src = img.src || img.currentSrc;
       pic.alt = img.alt || pjTitle.textContent;
       pic.decoding = 'async';
       pjMedia.appendChild(pic);
@@ -3298,6 +3433,31 @@ void main(){
       pjRepo.hidden = false;
       pjRepo.href = repoLink.href;
     } else pjRepo.hidden = true;
+
+    if (pjProgressFill) {
+      pjProgressFill.style.transform = `scaleX(${((activeProjIdx + 1) / featuredCards.length).toFixed(4)})`;
+    }
+    const prevIdx = (activeProjIdx - 1 + featuredCards.length) % featuredCards.length;
+    const nextIdx = (activeProjIdx + 1) % featuredCards.length;
+    const prevName = featuredCards[prevIdx]?.querySelector('h3')?.textContent.trim().split('·')[0].trim() || 'Previous';
+    const nextName = featuredCards[nextIdx]?.querySelector('h3')?.textContent.trim().split('·')[0].trim() || 'Next';
+    if (pjEdgePrev) {
+      pjEdgePrev.dataset.tip = prevName;
+      pjEdgePrev.title = `Previous: ${prevName}`;
+      pjEdgePrev.setAttribute('aria-label', `Previous project: ${prevName}`);
+    }
+    if (pjEdgeNext) {
+      pjEdgeNext.dataset.tip = nextName;
+      pjEdgeNext.title = `Next: ${nextName}`;
+      pjEdgeNext.setAttribute('aria-label', `Next project: ${nextName}`);
+    }
+    pjDotBtns.forEach((b, i) => {
+      const on = i === activeProjIdx;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    preloadProjImage(activeProjIdx + 1);
+    preloadProjImage(activeProjIdx - 1);
   }
 
   function openProjModal(idx, triggerEl) {
@@ -3350,15 +3510,92 @@ void main(){
       });
     });
     if (pjClose) pjClose.addEventListener('click', closeProjModal);
-    if (pjPrev) pjPrev.addEventListener('click', () => renderProjModal(activeProjIdx - 1));
-    if (pjNext) pjNext.addEventListener('click', () => renderProjModal(activeProjIdx + 1));
+    if (pjEdgePrev) pjEdgePrev.addEventListener('click', () => stepProjModal(activeProjIdx - 1, -1));
+    if (pjEdgeNext) pjEdgeNext.addEventListener('click', () => stepProjModal(activeProjIdx + 1, 1));
+    if (pjShell) {
+      // Mouse drag & mobile finger swipe inside the modal (drag left -> next project, drag right -> previous project).
+      let pd = null, didSwipe = false;
+      pjShell.addEventListener('pointerdown', e => {
+        if (e.target.closest('a, button, input, textarea')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pd = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lock: false };
+        didSwipe = false;
+      }, { passive: true });
+      window.addEventListener('pointermove', e => {
+        if (!pd || e.pointerId !== pd.id || !pjModal || pjModal.hidden) return;
+        const dx = e.clientX - pd.x;
+        const dy = e.clientY - pd.y;
+        if (!pd.lock) {
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            pd.lock = true;
+            didSwipe = true;
+            pjShell.classList.add('is-dragging');
+          } else if (Math.abs(dy) > 10) {
+            pd = null;
+            return;
+          }
+        }
+        if (pd && pd.lock) {
+          const offset = Math.max(-120, Math.min(120, dx * 0.48));
+          const fade = Math.max(0.68, 1 - Math.abs(dx) / 520);
+          pjShell.style.transform = `translate3d(${offset.toFixed(1)}px,0,0)`;
+          pjShell.style.opacity = fade.toFixed(3);
+        }
+      }, { passive: true });
+      const endPjDrag = e => {
+        if (!pd || (e.pointerId !== undefined && e.pointerId !== pd.id)) return;
+        const dx = e.clientX - pd.x;
+        const dt = Math.max(16, performance.now() - pd.t);
+        const vel = Math.abs(dx) / dt;
+        const locked = pd.lock;
+        pd = null;
+        pjShell.classList.remove('is-dragging');
+        if (locked && (Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && vel > 0.32))) {
+          const dir = dx < 0 ? 1 : -1;
+          try { if (e.pointerType === 'touch') navigator.vibrate?.(8); } catch {}
+          stepProjModal(activeProjIdx + dir, dir);
+        } else if (locked) {
+          if (motion() && pjShell.animate) {
+            const curX = pjShell.style.transform || 'translate3d(0,0,0)';
+            pjShell.style.transform = '';
+            pjShell.style.opacity = '';
+            pjShell.animate(
+              [{ transform: curX, opacity: 0.9 }, { transform: 'translate3d(0,0,0)', opacity: 1 }],
+              { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' }
+            );
+          } else {
+            pjShell.style.transform = '';
+            pjShell.style.opacity = '';
+          }
+        }
+        setTimeout(() => { didSwipe = false; }, 0);
+      };
+      window.addEventListener('pointerup', endPjDrag);
+      window.addEventListener('pointercancel', endPjDrag);
+      pjShell.addEventListener('click', e => {
+        if (!didSwipe) return;
+        e.preventDefault();
+        e.stopPropagation();
+        didSwipe = false;
+      }, true);
+    }
     if (pjModal) {
       pjModal.addEventListener('click', e => { if (e.target === pjModal) closeProjModal(); });
+      pjModal.addEventListener('wheel', e => {
+        if (pjModal.hidden || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 22) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now < pjWheelLockUntil) return;
+        pjWheelLockUntil = now + 460;
+        stepProjModal(activeProjIdx + (e.deltaX > 0 ? 1 : -1), e.deltaX > 0 ? 1 : -1);
+      }, { passive: false });
       document.addEventListener('keydown', e => {
         if (!pjModal || pjModal.hidden) return;
         if (e.key === 'Escape') { e.preventDefault(); closeProjModal(); }
-        else if (e.key === 'ArrowLeft') renderProjModal(activeProjIdx - 1);
-        else if (e.key === 'ArrowRight') renderProjModal(activeProjIdx + 1);
+        else if (e.key === 'ArrowLeft') stepProjModal(activeProjIdx - 1, -1);
+        else if (e.key === 'ArrowRight') stepProjModal(activeProjIdx + 1, 1);
+        else if (e.key === 'Home') { e.preventDefault(); stepProjModal(0, -1); }
+        else if (e.key === 'End') { e.preventDefault(); stepProjModal(featuredCards.length - 1, 1); }
         else if (e.key === 'Tab') {
           const stops = $$('a[href]:not([hidden]), button:not([disabled]):not([hidden])', pjModal).filter(el => el.offsetParent !== null);
           if (!stops.length) return;

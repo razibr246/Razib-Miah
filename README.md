@@ -153,7 +153,7 @@ Configure keys in **Vercel → Project Settings → Environment Variables** (or 
 
 - **Vercel:** `npx vercel --prod` or push to `main` on GitHub. `.vercelignore` excludes `rust/`, `tools/`, `artifacts/`, and `test/` so only the 5 files in `api/` become serverless functions.
 - **Headers (`vercel.json`):** `nosniff`, `SAMEORIGIN`, strict referrer policy; `/assets/` cached 7 days, `/css/`, `/js/`, `/data/` cached 1 hour.
-- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=42`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
+- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=44`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
 
 ---
 
