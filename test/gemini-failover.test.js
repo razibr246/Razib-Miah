@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const NAMES = ['GEMINI_API_KEYS', 'GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3'];
+const NAMES = ['GEMINI_API_KEYS', 'GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'DISABLE_HYBRID_RAG'];
 const good = text => ({ ok: true, status: 200, async json() { return { steps: [{ type: 'model_output', content: [{ type: 'text', text }] }] }; } });
 const bad = (status, body = {}) => ({ ok: false, status, async text() { return JSON.stringify(body); } });
 
@@ -11,6 +11,7 @@ async function withKeys(env, fetcher, run) {
   Math.random = () => 0;   // the first turn normally goes to a random key
   const old = Object.fromEntries(NAMES.map(name => [name, process.env[name]])), oldFetch = global.fetch;
   NAMES.forEach(name => delete process.env[name]);
+  process.env.DISABLE_HYBRID_RAG = '1';
   Object.assign(process.env, env);
   const calls = [];
   global.fetch = (url, options) => {

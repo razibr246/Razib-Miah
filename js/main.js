@@ -1632,7 +1632,7 @@ void main(){
   const bInput = $('#botInput');
   const A = {
     intro: {
-      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nPick a topic below or ask your own question about his **projects**, **AI/ML & quantum research**, **awards**, or **availability**.",
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nPowered by **Hybrid RAG** (`gemini-embedding-2` + BM25) and live **Dhaka time**, **GitHub**, **blog**, and **open-science** feeds. Ask in English or বাংলা about his **8 featured projects**, **Skills**, **Creative Lab**, **awards**, or **availability**.",
       a: [],
       f: []
     },
@@ -1696,6 +1696,42 @@ void main(){
       a: [['Browse projects', 'projects']],
       f: ['Tell me about FieldShift 360', 'What are his featured projects?']
     },
+    pair_safety: {
+      t: 'Two flagship 2026 engineering platforms built for trust and safety:\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`, `SHA-256 PDF & EARL JSON-LD proof`). Live: proofa11y.vercel.app.\n- **DIU Cyber-Guard**: confidential student safety and cyber-governance portal pilot (`AES-256-GCM` client-side encryption, Bangla/Banglish Threat Shield, cryptographic audit ledger, two-person approvals). Live: diu-cyber-guard.vercel.app.',
+      a: [['Browse projects', 'projects']],
+      f: ['How does Agros work?', 'What is his tech stack?']
+    },
+    latest: {
+      t: 'Live GitHub commits/repos, LinkedIn & Facebook public search need the `/api/assistant` backend (active on Vercel). In the meantime, browse Razib’s newest public code at **github.com/razibr246** or updates at **linkedin.com/in/razibr246** — his latest featured 2026 builds are **ProofA11y**, **DIU Cyber-Guard**, **Agros**, and **ShasthoGrid**.',
+      a: [['Browse projects', 'projects'], ['Open contact form', 'contact']],
+      f: ['Tell me about ProofA11y', 'How does Agros work?', 'Available now?']
+    },
+    time: {
+      t: () => {
+        try {
+          const d = new Date();
+          const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+          const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'long', day: 'numeric', month: 'short' }).format(d);
+          const h = parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: 'numeric', hourCycle: 'h23' }).format(d), 10);
+          const avail = (h >= 9 && h < 21) ? 'He is within typical working hours (`09:00–21:00 UTC+6`) — expect a reply today.' : (h >= 21 ? 'It is evening in Dhaka — expect a reply tomorrow.' : 'It is night in Dhaka — expect a reply in the morning.');
+          return `It is currently **${t}** (${day}) in **Dhaka, Bangladesh (UTC+6)**.\n${avail}`;
+        } catch {
+          return 'Razib is based in **Dhaka, Bangladesh (`UTC+6`)** and usually replies within a day.';
+        }
+      },
+      a: [['Open contact form', 'contact'], ['Copy email', 'copy']],
+      f: ['Is he open to freelance roles?', 'What are his featured projects?']
+    },
+    atomverse: {
+      t: '**ATOMVERSE** (`creations/atomverse.html`) is a 118-element 3D atomic orbital visualizer and timeline video studio built with **Three.js** and custom thin-film Fresnel **GLSL** shaders.\n- Includes verified Pyykkö/Slater/Bondi/Clementi radii, all 20 Aufbau exceptions, real `s/p/d/f` orbitals, NIST visible emission spectra, Web Audio synth, and `MediaRecorder` export.',
+      a: [['Explore Beyond the Code', 'beyond']],
+      f: ['Tell me about PHENOMENA', 'What are his skills?']
+    },
+    phenomena: {
+      t: '**PHENOMENA: The Living Atlas** (`creations/phenomena.html`) is a bilingual (`English` / `বাংলা`) 3D atlas featuring one landmark from each of Bangladesh’s **64 districts** across all **8 divisions** — modelled in **Blender** with Python scripts and rendered live in **Three.js** with day-to-night lighting and procedural Web Audio.',
+      a: [['Explore Beyond the Code', 'beyond']],
+      f: ['Tell me about ATOMVERSE', 'What are his featured projects?']
+    },
     experience: {
       t: 'Razib’s timeline combines hands-on engineering with university leadership:\n- **Full-stack development** (2025 – Present): `React`, `Next.js`, `TypeScript`, `FastAPI`, `Node.js`, and `PostgreSQL`.\n- **AI/ML & Projects** (2026 – Present): ML/DL with Python and applied platforms like DLAS.\n- **Quantum Computing & QML** (2026 – Present): circuits, variational algorithms, `Qiskit`, and `PennyLane`.\n- **Clubs (DIU)**: Executive Member, Research Wing at the **AR/VR & Game Development Lab** (Jul 2026 – Present; member May 2025 – Jun 2026) and Executive Member at **Daffodil AI Club** (Jan – Oct 2026).\n- **Education**: B.Sc. in CSE at **Daffodil International University** (Jan 2025 – Dec 2028).',
       a: [['See the timeline', 'experience'], ['See education', 'education']],
@@ -1740,9 +1776,14 @@ void main(){
   const ROUTES = [
     ['dlas', /\bdlas\b|digital legal aid|legal.?aid|law debuggers|voice.?agent|16699|আইন/],
     ['shasthogrid', /shastho|icu|antibiotic|aware|news2|or-tools|clinical|স্বাস্থ্য|হাসপাতাল/],
+    ['pair_safety', /proofa11y.+cyber|cyber.+proofa11y/],
     ['proofa11y', /proofa11y|proof ?a11y|accessibility|wcag|oklch|earl|axe-core|apca|অ্যাক্সেসিবিলিটি/],
     ['cyberguard', /cyber.?guard|surakkhamesh|threat shield|campus safety|harassment|aes-256|সাইবার/],
     ['agros', /\bagros\b|cloudcamp|cold ?store|truck driver|chakra|৮ প্যানেল/],
+    ['atomverse', /atomverse|118 element|periodic table|oganesson|orbital lab/],
+    ['phenomena', /phenomena|living atlas|64.?district|sangsad|sixty dome|kantajew|tajhat/],
+    ['time', /time in dhaka|what time|available now|awake|reply today|local time|কয়টা বাজে|কটা বাজে/],
+    ['latest', /latest github|recent repo|recent commit|latest code|গিটহাবে নতুন/],
     ['kormopath', /kormopath|kormo ?path|12 tools|trust engine|কর্মপথ/],
     ['fieldshift', /fieldshift|field ?shift|crop|nasa|space apps|agriculture|কৃষি|ফসল/],
     ['kotha', /\bkotha\b|shop support|order #|কথা/],
@@ -1869,7 +1910,7 @@ void main(){
       container.appendChild(p);
     }
   }
-  function attachBotExtras(m, { answer, actions, sources, followUps, isIntro }) {
+  function attachBotExtras(m, { answer, actions, sources, followUps, isIntro, ragMode, liveSources, model, cached }) {
     if (Array.isArray(actions) && actions.length) {
       const row = document.createElement('div');
       row.className = 'msg-actions';
@@ -1901,6 +1942,8 @@ void main(){
         const link = document.createElement('a');
         link.href = source.href;
         link.textContent = source.label;
+        if (source.kind === 'live') link.classList.add('is-live');
+        else if (source.kind === 'web') link.classList.add('is-web');
         if (external) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
         cites.appendChild(link);
       });
@@ -1939,6 +1982,18 @@ void main(){
         else speakBritish(spoken);
       });
       tools.append(copyBtn, listenBtn);
+      const badgeParts = [];
+      if (Array.isArray(liveSources) && liveSources.length) badgeParts.push('Live');
+      if (ragMode === 'hybrid') badgeParts.push('Hybrid RAG');
+      else if (ragMode === 'bm25') badgeParts.push('BM25');
+      if (cached) badgeParts.push('Cached');
+      else if (model && typeof model === 'string') badgeParts.push(model.replace(/^gemini-/, 'G-'));
+      if (badgeParts.length) {
+        const metaTag = document.createElement('span');
+        metaTag.className = 'msg-meta-tag';
+        metaTag.textContent = badgeParts.join(' · ');
+        tools.appendChild(metaTag);
+      }
       m.appendChild(tools);
     }
   }
@@ -1961,7 +2016,7 @@ void main(){
       bodyEl.appendChild(p);
     }
     m.appendChild(bodyEl);
-    if (who === 'bot') attachBotExtras(m, { answer: text, actions, sources, followUps, isIntro: opts.isIntro });
+    if (who === 'bot') attachBotExtras(m, { answer: text, actions, sources, followUps, isIntro: opts.isIntro, ragMode: opts.ragMode, liveSources: opts.liveSources, model: opts.model, cached: opts.cached });
     log.appendChild(m);
     if (rm) rm.animateMessage(m, who);
     if (who === 'bot') scrollMsgIntoView(m);
@@ -2037,12 +2092,12 @@ void main(){
   const botStateTitle = $('#botStateTitle');
   const botStateCopy = $('#botStateCopy');
   const ASSISTANT_STATES = {
-    idle: ['Ready when you are', 'Grounded in Razib’s portfolio — ask in English or বাংলা.'],
+    idle: ['Ready when you are', 'Hybrid RAG over Razib’s portfolio + live GitHub commits, LinkedIn/Facebook public search & Dhaka time — ask in English or বাংলা.'],
     listening: ['I’m listening', 'Speak naturally. I’ll catch the details that matter.'],
-    processing: ['Putting that together', 'I’m using details from Razib’s portfolio.'],
-    searching: ['Finding the right details', 'Checking the portfolio for a useful answer.'],
+    processing: ['Putting that together', 'Synthesising portfolio facts and any live context.'],
+    searching: ['Searching Hybrid RAG', 'Checking semantic embeddings, keywords, and live feeds.'],
     speaking: ['Here’s your answer', 'You can interrupt whenever you like.'],
-    switching: ['Switching to a backup key', 'Your question and conversation context stay in place.'],
+    switching: ['Switching to backup model', 'Your question and conversation context stay in place.'],
     error: ['Live answers are unavailable', 'A built-in portfolio guide is ready, or you can try again.']
   };
   function syncStatusRow(state) {
@@ -2093,12 +2148,28 @@ void main(){
       assistantStatusFetched = true;
       if (!data) {
         assistantConfigured = false;
+        const botGrounded = $('#botGrounded');
+        const botLocale = $('#botLocale');
+        if (botGrounded) botGrounded.textContent = 'Built-in guide · Live clock';
+        if (botLocale) botLocale.lastChild.textContent = ' Built-in guide · EN / বাংলা · live clock';
         assistantStatus = 'Built-in guide · English (UK)';
         if (!fab.dataset.listening) statusText.textContent = assistantStatus;
         syncStatusRow(botPresence.dataset.state);
         return;
       }
       assistantConfigured = Boolean(data.configured);
+      const botGrounded = $('#botGrounded');
+      const botLocale = $('#botLocale');
+      if (botGrounded) {
+        botGrounded.textContent = assistantConfigured
+          ? `${data.ragMode === 'hybrid' ? 'Hybrid RAG' : 'BM25 RAG'} · Live feeds`
+          : 'Built-in guide · Offline-ready';
+      }
+      if (botLocale) {
+        botLocale.lastChild.textContent = assistantConfigured
+          ? ` ${data.chatModel || 'gemini-helium'} · ${data.ragMode === 'hybrid' ? 'Hybrid RAG' : 'BM25'} · EN / বাংলা`
+          : ' Built-in guide · EN / বাংলা · live clock';
+      }
       assistantStatus = !assistantConfigured
         ? 'Built-in guide · English (UK)'
         : assistantRequestFailure || data.text?.lastError
@@ -2113,6 +2184,10 @@ void main(){
     }).catch(() => {
       assistantStatusFetched = true;
       assistantConfigured = false;
+      const botGrounded = $('#botGrounded');
+      const botLocale = $('#botLocale');
+      if (botGrounded) botGrounded.textContent = 'Built-in guide · Live clock';
+      if (botLocale) botLocale.lastChild.textContent = ' Built-in guide · EN / বাংলা · live clock';
       assistantStatus = 'Built-in guide · English (UK)';
       statusText.textContent = assistantStatus;
       syncStatusRow(botPresence.dataset.state);
@@ -2365,11 +2440,12 @@ void main(){
       await new Promise(resolve => setTimeout(resolve, motion() ? 90 : 0));
       typing.remove();
       const fallback = A[fallbackKey] || A.fallback;
+      const fallbackText = typeof fallback.t === 'function' ? fallback.t() : fallback.t;
       assistantStatus = 'Built-in guide · English (UK)';
       statusText.textContent = assistantStatus;
-      addMsg('bot', fallback.t, fallback.a || [], fallback.s || [], fallback.f || []);
+      addMsg('bot', fallbackText, fallback.a || [], fallback.s || [], fallback.f || [], { liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
       setAssistantState('idle', 'Answered from the built-in portfolio guide.');
-      if (voiceReplies) speakBritish(fallback.t);
+      if (voiceReplies) speakBritish(fallbackText);
       return;
     }
     const ac = new AbortController();
@@ -2413,7 +2489,12 @@ void main(){
       } else {
         data = await response.json();
         typing.remove();
-        addMsg('bot', data.answer || A.fallback.t, data.actions || [], data.sources || [], data.followUps || []);
+        addMsg('bot', data.answer || A.fallback.t, data.actions || [], data.sources || [], data.followUps || [], {
+          ragMode: data.ragMode,
+          liveSources: data.liveSources,
+          model: data.model,
+          cached: data.cached
+        });
       }
       assistantConfigured = true;
       assistantRequestFailure = '';
@@ -2439,7 +2520,8 @@ void main(){
       assistantStatus = unconfigured ? 'Built-in guide · English (UK)' : 'Live answers unavailable · English (UK)';
       statusText.textContent = assistantStatus;
       const fallback = A[fallbackKey] || A.fallback;
-      addMsg('bot', fallback.t, fallback.a || [], fallback.s || [], fallback.f || []);
+      const fallbackText = typeof fallback.t === 'function' ? fallback.t() : fallback.t;
+      addMsg('bot', fallbackText, fallback.a || [], fallback.s || [], fallback.f || [], { liveSources: fallbackKey === 'time' ? ['dhaka-time'] : [] });
       if (unconfigured) {
         assistantConfigured = false;
         setAssistantState('idle', 'Answered from the built-in portfolio guide.');
@@ -2447,7 +2529,7 @@ void main(){
         setAssistantState('error', 'The built-in guide answered below. You can try again shortly.');
       }
       refreshAssistantStatus();
-      if (voiceReplies) speakBritish(fallback.t);
+      if (voiceReplies) speakBritish(fallbackText);
     }
   }
   const speechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2838,6 +2920,15 @@ void main(){
     catch { setListening(false, 'Voice input is already active'); }
   });
   $('#botClose').addEventListener('click', () => closeBot());
+  const botClear = $('#botClear');
+  if (botClear) botClear.addEventListener('click', () => {
+    stopVoiceOutput();
+    conversationHistory.length = 0;
+    log.replaceChildren();
+    addMsg('bot', A.intro.t, A.intro.a, [], A.intro.f, { isIntro: true });
+    setAssistantState('idle', 'Started a fresh conversation.');
+    if (finePointer) bInput.focus({ preventScroll: true });
+  });
   $$('[data-open-bot]').forEach(b => b.addEventListener('click', openBot));
   $$('#botChips button').forEach(b => b.addEventListener('click', () => ask(b.textContent.trim(), b.dataset.k)));
   $('#botForm').addEventListener('submit', e => {

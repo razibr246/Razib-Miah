@@ -18,6 +18,7 @@ razib-portfolio/
 │   └── phenomena.html            PHENOMENA: The Living Atlas (64 landmarks in 3D, and the film)
 ├── data/
 │   ├── life.json                 stories, poems, books, photos and blog posts for "Beyond the Code"
+│   ├── knowledge-embeddings.json precomputed 768-dim gemini-embedding-2 vectors for Qubiq Hybrid RAG
 │   ├── elements-118.json         verified 118-element scientific dataset for ATOMVERSE
 │   └── atlas.json                the 64 districts (written by tools/atlas/data.py)
 ├── css/style.css                 all styles for every page (colors are at the top)
@@ -44,12 +45,16 @@ razib-portfolio/
 │   ├── blog.js                   latest posts from your blog's RSS feed (BLOG_FEED_URL)
 │   └── science-live.js           live CO₂ and DNA data for the Science Universe
 ├── lib/                          shared server code the functions require (not endpoints)
-│   ├── portfolio-knowledge.js    the facts Qubiq may use (keep in step with the page)
-│   └── gemini-provider.js        shared Gemini client with key rotation
+│   ├── portfolio-knowledge.js    the 31 single-topic facts Qubiq may use (keep in step with the page)
+│   ├── hybrid-rag.js             BM25 + gemini-embedding-2 cosine + Reciprocal Rank Fusion retriever
+│   ├── live-info.js              Dhaka clock, GitHub REST/Atom, LinkedIn/Facebook feeds, blog & science live context
+│   └── gemini-provider.js        shared Gemini client with key rotation, hedging, Search quota isolation & embed()
 ├── test/                         API tests, run with npm test (kept out of the deploy)
 ├── tools/atlas/                  Blender scripts that make the Living Atlas models, pictures and film (kept out of the deploy)
 ├── rust/bloch/                   Rust source for the Quantum ML card's turning sphere (see below)
-├── scripts/sync-vendor.js        copies the animation and 3D libraries into assets/vendor/ (runs on npm install)
+├── scripts/
+│   ├── sync-vendor.js            copies the animation and 3D libraries into assets/vendor/ (runs on npm install)
+│   └── build-embeddings.js       regenerates data/knowledge-embeddings.json via gemini-embedding-2
 └── assets/
     ├── favicon.svg               browser tab icon
     ├── atlas/                    Living Atlas models (.glb), shared surface textures, skies and film
@@ -86,14 +91,22 @@ python -m http.server 8000
 
 ### Portfolio assistant
 
-The movable voice orb calls the same-origin `/api/assistant` Vercel Function. Portfolio answers are grounded only in `lib/portfolio-knowledge.js`; questions asking for recent social activity can also use Gemini Google Search grounding, limited to the exact public profile links supplied by the owner. Search citations appear with the answer. The chat does not store Gemini conversation history. Narration mode accepts scripts up to 20,000 characters, breaks them at sentence boundaries, and plays the chunks in sequence without changing the submitted wording.
+The movable voice orb calls the same-origin `/api/assistant` Vercel Function. Portfolio answers use **Hybrid RAG** (`lib/hybrid-rag.js`: Unicode-aware BM25 fused with 768-dim `gemini-embedding-2` vectors in `data/knowledge-embeddings.json` via Reciprocal Rank Fusion, with instant BM25 fallback) over the 31 chunks in `lib/portfolio-knowledge.js`. After editing `lib/portfolio-knowledge.js`, run `node scripts/build-embeddings.js` (with a Gemini key in `.env.local`) to refresh the committed vectors.
+
+For live questions, `lib/live-info.js` pulls:
+- **Dhaka time & availability** (`Asia/Dhaka`, UTC+6).
+- **GitHub (`razibr246`)**: REST API (uses optional `GITHUB_TOKEN` to avoid anonymous rate limits) with automatic fallback to the rate-limit-free public Atom feed (`github.com/razibr246.atom`) and per-repo commit feeds (`<repo>/commits.atom`).
+- **LinkedIn & Facebook**: Gemini Google Search grounding against the exact verified public URLs (`linkedin.com/in/razibr246`, `facebook.com/share/p/1L965f3g6s/`, plus optional `FACEBOOK_PROFILE_URL`), and optional owner-connected RSS/Atom/JSON feeds (`LINKEDIN_FEED_URL`, `FACEBOOK_FEED_URL`). Private or unindexed posts are never scraped or fabricated.
+- **Live project sites (`url_context`)**: strictly allowlisted Razib-owned URLs (`proofa11y.vercel.app`, `diu-cyber-guard.vercel.app`, `agroscongress.vercel.app`, etc.), plus **Blog RSS** (`BLOG_FEED_URL`) and **NOAA CO₂ / RCSB 1BNA** telemetry.
+
+The chat does not store Gemini conversation history. Narration mode accepts scripts up to 20,000 characters, breaks them at sentence boundaries, and plays the chunks in sequence without changing the submitted wording.
 
 #### Provider compatibility matrix
 
 | Provider / capability | State | Configuration and limits |
 | --- | --- | --- |
-| Gemini Interactions v1 (portfolio answers and grounded public search) | Working; portfolio answers checked live in December 2026 (public search not re-checked) | Uses the stable `/v1/interactions` endpoint and the `2026-05-20` API revision. All keys share the work in turn; a refused or used-up key is skipped until it recovers, and a fallback model answers when the main one is overloaded. Portfolio answers stay grounded in site content; public social search is enabled only for questions about recent activity and includes source links. |
-| Social activity lookup | Public indexed results only | Google Search grounding checks the supplied LinkedIn and GitHub profile links and the known public Facebook achievement post. LinkedIn/Facebook profile feeds are not accessed directly; private or unindexed updates cannot be verified. Add the exact public profile URLs to `api/assistant.js` when provided. |
+| Gemini Interactions v1 (portfolio answers, `url_context` and grounded public search) | Working; `gemini-helium` default with `gemini-3.5-flash-lite` fast fallback checked live in December 2026 | Uses `/v1/interactions` (`Api-Revision: 2026-05-20`) and `gemini-embedding-2` (768-dim) for Hybrid RAG. All keys share the work in turn; exhausted Search quotas cool down independently (`key:i|search`) so normal chat stays fast. |
+| Social activity lookup | Public indexed results or optional RSS/JSON feeds | GitHub works live directly via REST API and Atom feeds (`github.com/razibr246.atom` + `<repo>/commits.atom`). LinkedIn and Facebook restrict unauthenticated feed scraping, so Qubiq uses verified Google Search grounding (or optional `LINKEDIN_FEED_URL` / `FACEBOOK_FEED_URL`). |
 | Gemini Live transcription | Working; checked live in December 2026 in English and Bangla | Uses a server-minted, single-use, short-lived token for direct browser streaming with `gemini-transcribe-live-1`; browser speech recognition remains the fallback. |
 | Gemini text-to-speech | Working; short replies checked live in December 2026 | Short spoken replies use Gemini 3.8 Flash-Lite TTS for lower latency; full narration uses Gemini 3.8 Flash TTS. Bangla text is read in Bangla. `api/voices.js` lists the UK voices from Gemini’s Voice Library, but the widget has no voice picker yet and uses `GEMINI_TTS_VOICE` (default Kore). Style prompts alone do not guarantee a regional accent. It may incur additional usage charges. |
 | Browser speech synthesis | Local fallback | Selects an installed `en-GB` voice when available. Accent and voice quality depend on the visitor’s operating system and browser. |

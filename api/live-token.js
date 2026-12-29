@@ -51,7 +51,13 @@ module.exports = async function liveToken(req, res) {
         generationConfig: { responseModalities: ['TEXT'] },
         inputAudioTranscription: {
           languageCodes: ['en-GB', 'bn-BD'],
-          customVocabulary: ['Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid', 'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil']
+          customVocabulary: [
+            'Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid',
+            'ProofA11y', 'DIU Cyber-Guard', 'SurakkhaMesh', 'Agros', 'CloudCamp',
+            'ATOMVERSE', 'PHENOMENA', 'Living Atlas', 'Heartbeat',
+            'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil', 'LangGraph', 'Three.js',
+            'GLSL', 'Blender', 'WebAssembly', 'OR-Tools', 'AWaRe', 'NEWS2', 'OKLCH', 'Bangla'
+          ]
         }
       }
     }, { kind: 'live', timeoutMs: 7000, deadline: now + 12_000, url: TOKEN_ENDPOINT });

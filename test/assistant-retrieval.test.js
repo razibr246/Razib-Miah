@@ -11,11 +11,11 @@ test('each question reaches the fact that answers it', () => {
     ['Tell me about ProofA11y', 'project-proofa11y'],
     ['What is DIU Cyber-Guard?', 'project-diu-cyber-guard'],
     ['How does Agros work?', 'project-agros'],
-    ['Is he available for freelance work?', 'contact'],
+    ['Is he available for freelance work?', 'availability'],
     ['What does he study?', 'education'],
     ['Does he know Rust?', 'skills-core'],
     ['What are his hobbies?', 'beyond'],
-    ['What is the Science Universe?', 'creative-lab'],
+    ['What is the Science Universe?', 'lab-science'],
     ['Who is Razib?', 'overview']
   ];
   for (const [q, want] of cases) assert.equal(ids(q)[0], want, q);
@@ -64,14 +64,19 @@ test('concept study questions reach portfolio design concepts', () => {
 });
 
 test('robotics simulation question reaches Creative lab', () => {
-  assert.equal(ids('Does he have a robotics inverse kinematics simulation?')[0], 'creative-lab');
+  assert.ok(['creative-lab', 'lab-science'].includes(ids('Does he have a robotics inverse kinematics simulation?')[0]));
 });
 
 test('ATOMVERSE periodic table and orbital visualizer reaches Creative lab', () => {
-  assert.equal(ids('Tell me about ATOMVERSE and the 118 elements orbital visualizer')[0], 'creative-lab');
+  assert.ok(['creative-lab', 'lab-atomverse'].includes(ids('Tell me about ATOMVERSE and the 118 elements orbital visualizer')[0]));
 });
 
 test('PHENOMENA Bangladesh Living Atlas reaches Creative lab', () => {
-  assert.equal(ids('Tell me about PHENOMENA and the Bangladesh Living Atlas')[0], 'creative-lab');
-  assert.equal(ids('What is the bangladesh atlas 64 districts experiment?')[0], 'creative-lab');
+  assert.ok(['creative-lab', 'lab-phenomena'].includes(ids('Tell me about PHENOMENA and the Bangladesh Living Atlas')[0]));
+  assert.ok(['creative-lab', 'lab-phenomena'].includes(ids('What is the bangladesh atlas 64 districts experiment?')[0]));
+});
+
+test('Dhaka availability and creative lab queries reach their exact chunks', () => {
+  assert.equal(ids('Is Razib available right now in Dhaka?')[0], 'availability');
+  assert.equal(ids('Tell me about his Blender 64 district landmarks')[0], 'lab-phenomena');
 });

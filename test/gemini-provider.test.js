@@ -139,8 +139,10 @@ test('short spoken replies use the faster Gemini Flash-Lite speech model', async
 
 test('portfolio answers return before an optional voice request and preserve recent context', async () => {
   const oldKey = process.env.GEMINI_API_KEY;
+  const oldDisableRag = process.env.DISABLE_HYBRID_RAG;
   const oldFetch = global.fetch;
   process.env.GEMINI_API_KEY = 'test-key';
+  process.env.DISABLE_HYBRID_RAG = '1';
   let posted;
   let calls = 0;
   global.fetch = async (_url, options) => {
@@ -175,6 +177,7 @@ test('portfolio answers return before an optional voice request and preserve rec
   } finally {
     global.fetch = oldFetch;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
+    if (oldDisableRag === undefined) delete process.env.DISABLE_HYBRID_RAG; else process.env.DISABLE_HYBRID_RAG = oldDisableRag;
   }
 });
 
@@ -207,6 +210,10 @@ test('Live transcription receives a single-use scoped token without returning a 
     assert.deepEqual(setup.inputAudioTranscription.languageCodes, ['en-GB', 'bn-BD']);
     assert.equal('mode' in setup.inputAudioTranscription, false);
     assert.ok(setup.inputAudioTranscription.customVocabulary.includes('ShasthoGrid'));
+    assert.ok(setup.inputAudioTranscription.customVocabulary.includes('ProofA11y'));
+    assert.ok(setup.inputAudioTranscription.customVocabulary.includes('Agros'));
+    assert.ok(setup.inputAudioTranscription.customVocabulary.includes('ATOMVERSE'));
+    assert.ok(setup.inputAudioTranscription.customVocabulary.includes('PHENOMENA'));
     assert.equal(JSON.stringify(body).includes('server-only-test-key'), false);
   } finally {
     global.fetch = oldFetch;
@@ -247,11 +254,13 @@ test('voice catalogue exposes only British English voice options from Gemini', a
   }
 });
 
-test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling params and sanitizes actions', async () => {
+test('chat uses Gemini Helium structured output with minimal thinking on short lookups and sanitizes actions', async () => {
   const oldKey = process.env.GEMINI_API_KEY;
   const oldModel = process.env.GEMINI_MODEL;
+  const oldDisableRag = process.env.DISABLE_HYBRID_RAG;
   const oldFetch = global.fetch;
   process.env.GEMINI_API_KEY = 'test-key';
+  process.env.DISABLE_HYBRID_RAG = '1';
   delete process.env.GEMINI_MODEL;
   let posted;
   global.fetch = async (_url, options) => {
@@ -283,13 +292,13 @@ test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling 
     };
     await assistant({
       method: 'POST',
-      headers: { host: 'localhost', 'x-forwarded-for': 'test-gemini4-structured' },
+      headers: { host: 'localhost', 'x-forwarded-for': 'test-gemini-helium-structured' },
       socket: {},
       body: { question: 'Tell me about ShasthoGrid' }
     }, res);
     assert.equal(res.code, 200);
-    assert.equal(posted.model, 'gemini-4-hydrogen');
-    assert.equal(posted.generation_config.thinking_level, 'low');
+    assert.equal(posted.model, 'gemini-helium');
+    assert.equal(posted.generation_config.thinking_level, 'minimal');
     assert.equal('temperature' in posted.generation_config, false);
     assert.equal('max_output_tokens' in posted.generation_config, false);
     assert.equal(posted.response_format.mime_type, 'application/json');
@@ -300,6 +309,64 @@ test('chat uses Gemini 4 Hydrogen structured output without deprecated sampling 
     global.fetch = oldFetch;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
     if (oldModel === undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL = oldModel;
+    if (oldDisableRag === undefined) delete process.env.DISABLE_HYBRID_RAG; else process.env.DISABLE_HYBRID_RAG = oldDisableRag;
+  }
+});
+
+test('embed helper calls gemini-embedding-2 and tracks stats without exposing keys', async () => {
+  const oldKey = process.env.GEMINI_API_KEY;
+  const oldKeys = process.env.GEMINI_API_KEYS;
+  const oldFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'embed-secret-key';
+  delete process.env.GEMINI_API_KEYS;
+  let captured;
+  global.fetch = async (url, options) => {
+    captured = { url, body: JSON.parse(options.body), key: options.headers['x-goog-api-key'] };
+    return response(200, { embedding: { values: [0.6, 0.8] } });
+  };
+  try {
+    const provider = require('../lib/gemini-provider');
+    const out = await provider.embed('task: question answering | query: ProofA11y', { outputDimensionality: 768 });
+    assert.match(captured.url, /gemini-embedding-2:embedContent$/);
+    assert.equal(captured.body.outputDimensionality, 768);
+    assert.equal(captured.key, 'embed-secret-key');
+    assert.deepEqual(out.values, [0.6, 0.8]);
+    assert.ok(provider.status().embed.successes >= 1);
+    assert.equal(JSON.stringify(provider.status()).includes('embed-secret-key'), false);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
+    if (oldKeys === undefined) delete process.env.GEMINI_API_KEYS; else process.env.GEMINI_API_KEYS = oldKeys;
+  }
+});
+
+test('Google Search 429 isolates search cooldown and skips fallback models on that exhausted key', async () => {
+  const oldKey = process.env.GEMINI_API_KEY;
+  const oldKeys = process.env.GEMINI_API_KEYS;
+  const oldFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'search-test-key';
+  delete process.env.GEMINI_API_KEYS;
+  const calls = [];
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push({ model: body.model, hasTools: Boolean(body.tools?.length) });
+    if (body.tools?.length) return response(429, { error: { status: 'RESOURCE_EXHAUSTED' } });
+    return response(200, { steps: [{ type: 'model_output', content: [{ type: 'text', text: 'Normal chat healthy.' }] }] });
+  };
+  try {
+    delete require.cache[require.resolve('../lib/gemini-provider')];
+    const provider = require('../lib/gemini-provider');
+    await assert.rejects(
+      provider.request({ model: 'main', tools: [{ type: 'google_search' }] }, { fallbackModels: ['spare1', 'spare2'] }),
+      /upstream_429/
+    );
+    assert.equal(calls.length, 1, 'Search 429 must not retry every fallback model on the same key');
+    const chat = await provider.request({ model: 'main' });
+    assert.equal(chat.data.steps[0].content[0].text, 'Normal chat healthy.');
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = oldKey;
+    if (oldKeys === undefined) delete process.env.GEMINI_API_KEYS; else process.env.GEMINI_API_KEYS = oldKeys;
   }
 });
 
