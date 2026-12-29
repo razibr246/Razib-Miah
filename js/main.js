@@ -1097,7 +1097,7 @@
   /* ---------- Creative lab: covers that move ---------- */
   // The clip is fetched only when its card is on screen, and stops when it leaves. With reduced motion or
   // data saver on it is never fetched: the picture underneath is the clip's first frame, so nothing is missing.
-  $$('.bx-work-vid').forEach(v => {
+  $$('.bx-work-vid, .proj-vid').forEach(v => {
     if (!hasIO) return;
     let seen = false;
     const sync = () => {
@@ -2975,7 +2975,6 @@ void main(){
     const top = Math.max(pad, Math.min(innerHeight - h - pad, y));
     fab.style.left = left + 'px'; fab.style.top = top + 'px';
     fab.style.right = 'auto'; fab.style.bottom = 'auto';
-    fab.classList.toggle('is-left', left + w / 2 < innerWidth / 2);
     botPosition = { x: left, y: top };
     if (save) {
       try { localStorage.setItem('rm-assistant-position', JSON.stringify(botPosition)); } catch {}
@@ -2984,42 +2983,11 @@ void main(){
   const resetFabPosition = () => {
     fab.style.removeProperty('left'); fab.style.removeProperty('top');
     fab.style.removeProperty('right'); fab.style.removeProperty('bottom');
-    fab.classList.remove('is-left');
     botPosition = null;
     try { localStorage.removeItem('rm-assistant-position'); } catch {}
     positionPanel();
     if (typeof toast === 'function') toast('Qubiq moved back to corner');
   };
-  let peekTimer = null, peekObserver = null;
-  const hideFabPeek = () => {
-    clearTimeout(peekTimer); peekTimer = null;
-    fab.classList.remove('show-peek');
-  };
-  const showFabPeekOnce = () => {
-    let seen = false;
-    try { seen = sessionStorage.getItem('rm-qubiq-peeked') === '1'; } catch {}
-    if (seen || !panel.hidden || fab.classList.contains('is-away') || fab.classList.contains('is-tucked')) return false;
-    try { sessionStorage.setItem('rm-qubiq-peeked', '1'); } catch {}
-    fab.classList.add('show-peek');
-    peekTimer = setTimeout(hideFabPeek, 5200);
-    if (peekObserver) { peekObserver.disconnect(); peekObserver = null; }
-    return true;
-  };
-  const scheduleFabPeek = () => {
-    setTimeout(() => {
-      if (showFabPeekOnce()) return;
-      let seen = false;
-      try { seen = sessionStorage.getItem('rm-qubiq-peeked') === '1'; } catch {}
-      if (seen || !panel.hidden) return;
-      peekObserver = new MutationObserver(() => { showFabPeekOnce(); });
-      peekObserver.observe(fab, { attributes: true, attributeFilter: ['class'] });
-    }, 1200);
-  };
-  if (document.documentElement.classList.contains('intro')) {
-    window.addEventListener('intro:open', scheduleFabPeek, { once: true });
-  } else {
-    scheduleFabPeek();
-  }
   try {
     const saved = JSON.parse(localStorage.getItem('rm-assistant-position') || 'null');
     if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) placeFab(saved.x, saved.y);
@@ -3050,7 +3018,6 @@ void main(){
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!didDrag && Math.hypot(dx, dy) < 6) return;
     didDrag = true;
-    hideFabPeek();
     fab.classList.add('is-dragging');
     placeFab(drag.left + dx, drag.top + dy);
     positionPanel();
@@ -3134,7 +3101,6 @@ void main(){
   let clickOpenTimer = null;
   fab.addEventListener('click', event => {
     if (swallowClick) { event.preventDefault(); return; }
-    hideFabPeek();
     if (!panel.hidden && !botClosing) { closeBot(); return; }
     if (!botPosition) { openBot(); return; }
     clearTimeout(clickOpenTimer);
@@ -3144,7 +3110,6 @@ void main(){
     if (!botPosition) return;
     event.preventDefault();
     clearTimeout(clickOpenTimer); clickOpenTimer = null;
-    hideFabPeek();
     resetFabPosition();
   });
   panel.addEventListener('click', event => { if (event.target === panel) closeBot(); });
@@ -3616,8 +3581,21 @@ void main(){
 
     pjMedia.textContent = '';
     const img = active.querySelector('.th-shot img');
+    const vid = active.querySelector('.proj-vid');
     const kotha = active.querySelector('.kotha-chat');
-    if (img) {
+    if (vid && motion() && !(navigator.connection && navigator.connection.saveData)) {
+      const clip = document.createElement('video');
+      const srcEl = vid.querySelector('source');
+      clip.src = srcEl?.getAttribute('src') || vid.currentSrc || '';
+      clip.poster = img?.src || vid.poster || '';
+      clip.muted = true;
+      clip.loop = true;
+      clip.playsInline = true;
+      clip.autoplay = true;
+      clip.setAttribute('aria-label', img?.alt || pjTitle.textContent);
+      clip.play().catch(() => {});
+      pjMedia.appendChild(clip);
+    } else if (img) {
       const pic = document.createElement('img');
       pic.src = img.src || img.currentSrc;
       pic.alt = img.alt || pjTitle.textContent;
