@@ -1642,7 +1642,7 @@ void main(){
       f: ['What are his featured projects?', 'Which hackathons has he won?', 'Is he available to hire?']
     },
     skills: {
-      t: 'Razib works across full-stack engineering, AI/ML, and quantum machine learning:\n- **Languages**: TypeScript, Python, Go, C#, and Rust.\n- **Frontend & Backend**: React, Next.js, Tailwind CSS, FastAPI, Django, Flask, Node.js, Fastify, gRPC, and PostgreSQL.\n- **Data & Infra**: PostGIS, Docker, Kubernetes, AWS, Terraform, and CI/CD.\n- **AI/ML & Quantum**: PyTorch, TensorFlow, scikit-learn, Hugging Face, pgvector, Qiskit, PennyLane, and Cirq.',
+      t: 'Razib works across full-stack engineering, AI/ML, creative 3D/web graphics, and quantum machine learning:\n- **Languages**: TypeScript, Python, Go, C#, and Rust (WebAssembly).\n- **Frontend & Creative**: React, Next.js, Tailwind CSS, Playwright, axe-core, Three.js, WebGL/GLSL, Canvas 2D, Web Audio, Leaflet, and Blender.\n- **Backend**: FastAPI, Django, Flask, Alembic, Node.js, Fastify, Cloudflare Workers, OR-Tools, and gRPC.\n- **Data & Infra**: PostgreSQL, PostGIS, Redis, Docker, Kubernetes, AWS, Vercel, Terraform, CI/CD, and web security/cryptography.\n- **AI/ML & Quantum**: PyTorch, TensorFlow, scikit-learn, Hugging Face, LangGraph, ONNX, pgvector, voice AI, Qiskit, PennyLane, and Cirq.',
       a: [['See all skills', 'skills']],
       f: ['Tell me about his quantum ML work', 'Which projects use AI or Python?']
     },
