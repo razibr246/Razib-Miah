@@ -230,7 +230,7 @@ async function speak(text, profile, speed = 1, voiceName, mode = 'narrate') {
 
 const QUBIQ_RULES = [
   'You are Qubiq, the sharp, warm guide on Razib Miah’s portfolio. Talk about Razib in the third person like a well-informed colleague.',
-  'Facts: use only the supplied portfolio excerpts and any supplied live telemetry blocks (Dhaka time, GitHub repos, blog feed, NOAA/RCSB science data, or fetched live project pages). Never invent numbers, dates, links, or facts not present in the context. When visitors ask which domain or subdomain a project belongs to (e.g. FinTech, AgriTech, GovTech, HealthTech, DevTools, Cybersecurity), cite the exact Domain › Subdomain › Focus classification from the portfolio excerpts.',,
+  'Facts: use only the supplied portfolio excerpts and any supplied live telemetry blocks (Dhaka time, GitHub repos, blog feed, NOAA/RCSB science data, or fetched live project pages). Never invent numbers, dates, links, or facts not present in the context. When visitors ask which domain or subdomain a project belongs to (e.g. FinTech, AgriTech, GovTech, HealthTech, DevTools, Cybersecurity), cite the exact Domain › Subdomain › Sub-subdomain [Category] classification from the portfolio excerpts.',
   'Greetings, thanks and questions about yourself get a short friendly reply and an offer to help explore Razib’s work. Politely decline unrelated tasks.',
   'If the context does not cover the question, state plainly that the portfolio does not list that detail, then point to the nearest relevant topic or suggest the Contact section.',
   'Language: answer in the visitor’s language. A question in Bangla gets natural Bangla (keep names of projects, tools and organisations in English); otherwise use natural British English.',
@@ -257,6 +257,26 @@ function mergeCitations(...lists) {
     }
   }
   return out;
+}
+
+function buildRetrievalQuery(question, history) {
+  const clean = String(question || '').trim();
+  if (!Array.isArray(history) || !history.length) return clean;
+  const namesOwnTopic = /\b(dlas|fieldshift|kormopath|kotha|shasthogrid|proofa11y|cyber.?guard|agros|scopeledger|atomverse|phenomena|heartbeat|science|aignite|legal.?tech|agent\s*x|diu)\b/i.test(clean);
+  if (namesOwnTopic) return clean;
+  const hasPronoun = /\b(it|its|that|this|they|them|their|those|these|more|also|same|stack|cost|price|live|link|github|domain|subdomain|category|how about|what about)\b|(?:ওটা|এটা|তার|সেটা|সেগুলো|এর|আরও|এটার|ওটার)/i.test(clean);
+  if (!hasPronoun && clean.length >= 22) return clean;
+  // Pull only the most recent turn so older unrelated topics do not dilute the new retrieval.
+  const prevUser = [...history].reverse().find(turn => turn.role === 'user')?.text || '';
+  return prevUser ? `${clean} ${prevUser}` : clean;
+}
+
+function normalizeCacheKey(question) {
+  return String(question || '')
+    .toLowerCase()
+    .replace(/[?!।.,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 module.exports = async function assistant(req, res) {
@@ -318,7 +338,7 @@ module.exports = async function assistant(req, res) {
 
   const intents = liveInfo.detectLiveIntents(question);
   const hasLiveIntent = intents.dhakaTime || intents.github || Boolean(intents.githubRepos?.length) || intents.linkedin || intents.facebook || intents.blog || intents.science || intents.urlContextUrls.length > 0 || intents.webSearch;
-  const retrievalQuestion = [...history.filter(turn => turn.role === 'user').map(turn => turn.text), question].join(' ');
+  const retrievalQuestion = buildRetrievalQuery(question, history);
   const configured = gemini.status().configured;
 
   // Run Hybrid RAG (BM25 + gemini-embedding-2 + RRF) and live public telemetry in parallel when configured.
@@ -389,12 +409,12 @@ module.exports = async function assistant(req, res) {
   const baseSources = sources.map(({ label, href }) => ({ label, href, kind: 'portfolio' }));
   const wait = {
     kind: 'text',
-    timeoutMs: (intents.webSearch || intents.urlContextUrls.length) ? 15_000 : 10_000,
+    timeoutMs: (intents.webSearch || intents.urlContextUrls.length) ? 14_000 : 8_500,
     fallbackModels: FALLBACK_CHAT_MODELS,
-    hedgeMs: (intents.webSearch || intents.urlContextUrls.length) ? 0 : 2200
+    hedgeMs: (intents.webSearch || intents.urlContextUrls.length) ? 0 : 1800
   };
 
-  const cacheKey = !history.length && !hasLiveIntent ? question.toLowerCase().replace(/\s+/g, ' ') : '';
+  const cacheKey = !history.length && !hasLiveIntent ? normalizeCacheKey(question) : '';
   const remembered = cacheKey && answerCache.get(cacheKey);
   const finish = (structured, generated, extraCitations = [], usedTools = tools) => {
     const liveSources = [...liveBundle.liveSources];
@@ -489,7 +509,7 @@ module.exports = async function assistant(req, res) {
         let quiet;
         const { value, done } = await Promise.race([
           reader.read(),
-          new Promise((_, reject) => { quiet = setTimeout(reject, 9000, new Error('stream_stalled')); })
+          new Promise((_, reject) => { quiet = setTimeout(reject, 6_500, new Error('stream_stalled')); })
         ]).finally(() => clearTimeout(quiet));
         if (done) break;
         sseBuffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
@@ -548,3 +568,5 @@ module.exports.rankSources = rankSources;
 module.exports.parseStructuredAnswer = parseStructuredAnswer;
 module.exports.createAnswerStreamExtractor = createAnswerStreamExtractor;
 module.exports.asksForCurrentSocial = asksForCurrentSocial;
+module.exports.buildRetrievalQuery = buildRetrievalQuery;
+module.exports.normalizeCacheKey = normalizeCacheKey;

@@ -87,3 +87,19 @@ test('project domain and subdomain queries reach project-domains chunk', () => {
   assert.ok(ids('Which FinTech and AgriTech projects has he built?').includes('project-domains'));
   assert.ok(ids('কোন প্রজেক্ট কোন ডোমেইনে?').includes('project-domains'));
 });
+
+test('Bangla transliterated project names and follow-up scoping work cleanly', () => {
+  assert.equal(ids('স্বাস্থ্যগ্রিড কোন ডোমেইনে?')[0], 'project-shasthogrid');
+  assert.ok(ids('স্কোপলেজার এস্ক্রো কীভাবে কাজ করে?').includes('project-scopeledger'));
+  const { buildRetrievalQuery, normalizeCacheKey } = require('../api/assistant');
+  const hist = [
+    { role: 'user', text: 'Tell me about DLAS' },
+    { role: 'assistant', text: 'DLAS is a legal aid platform.' },
+    { role: 'user', text: 'What is ScopeLedger OS?' },
+    { role: 'assistant', text: 'ScopeLedger OS is an escrow platform.' }
+  ];
+  assert.equal(buildRetrievalQuery('What stack does it use?', hist), 'What stack does it use? What is ScopeLedger OS?');
+  assert.equal(buildRetrievalQuery('Tell me about Agros', hist), 'Tell me about Agros');
+  assert.equal(normalizeCacheKey('What is ShasthoGrid?! '), 'what is shasthogrid');
+  assert.equal(normalizeCacheKey('কোন ডোমেইনে?।'), 'কোন ডোমেইনে');
+});
