@@ -1632,7 +1632,7 @@ void main(){
   const bInput = $('#botInput');
   const A = {
     intro: {
-      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nPowered by **Hybrid RAG** (`gemini-embedding-2` + BM25) and live **Dhaka time**, **GitHub**, **blog**, and **open-science** feeds. Ask in English or বাংলা about his **8 featured projects**, **Skills**, **Creative Lab**, **awards**, or **availability**.",
+      t: "Hi — I’m Qubiq, Razib’s portfolio guide.\n\nAsk me in English or বাংলা about his **8 featured projects**, **skills**, **Creative Lab**, **awards**, **experience**, or **latest public updates** and **availability**.",
       a: [],
       f: []
     },
@@ -1982,16 +1982,10 @@ void main(){
         else speakBritish(spoken);
       });
       tools.append(copyBtn, listenBtn);
-      const badgeParts = [];
-      if (Array.isArray(liveSources) && liveSources.length) badgeParts.push('Live');
-      if (ragMode === 'hybrid') badgeParts.push('Hybrid RAG');
-      else if (ragMode === 'bm25') badgeParts.push('BM25');
-      if (cached) badgeParts.push('Cached');
-      else if (model && typeof model === 'string') badgeParts.push(model.replace(/^gemini-/, 'G-'));
-      if (badgeParts.length) {
+      if (Array.isArray(liveSources) && liveSources.length) {
         const metaTag = document.createElement('span');
-        metaTag.className = 'msg-meta-tag';
-        metaTag.textContent = badgeParts.join(' · ');
+        metaTag.className = 'msg-meta-tag is-live';
+        metaTag.textContent = 'Live';
         tools.appendChild(metaTag);
       }
       m.appendChild(tools);
@@ -2092,10 +2086,10 @@ void main(){
   const botStateTitle = $('#botStateTitle');
   const botStateCopy = $('#botStateCopy');
   const ASSISTANT_STATES = {
-    idle: ['Ready when you are', 'Hybrid RAG over Razib’s portfolio + live GitHub commits, LinkedIn/Facebook public search & Dhaka time — ask in English or বাংলা.'],
+    idle: ['Ready when you are', 'Ask about Razib’s work, skills, achievements, or availability — in English or বাংলা.'],
     listening: ['I’m listening', 'Speak naturally. I’ll catch the details that matter.'],
     processing: ['Putting that together', 'Synthesising portfolio facts and any live context.'],
-    searching: ['Searching Hybrid RAG', 'Checking semantic embeddings, keywords, and live feeds.'],
+    searching: ['Looking that up', 'Checking portfolio details and recent public updates.'],
     speaking: ['Here’s your answer', 'You can interrupt whenever you like.'],
     switching: ['Switching to backup model', 'Your question and conversation context stay in place.'],
     error: ['Live answers are unavailable', 'A built-in portfolio guide is ready, or you can try again.']
@@ -2150,8 +2144,8 @@ void main(){
         assistantConfigured = false;
         const botGrounded = $('#botGrounded');
         const botLocale = $('#botLocale');
-        if (botGrounded) botGrounded.textContent = 'Built-in guide · Live clock';
-        if (botLocale) botLocale.lastChild.textContent = ' Built-in guide · EN / বাংলা · live clock';
+        if (botGrounded) botGrounded.textContent = 'Portfolio guide';
+        if (botLocale) botLocale.lastChild.textContent = ' English / বাংলা · local time';
         assistantStatus = 'Built-in guide · English (UK)';
         if (!fab.dataset.listening) statusText.textContent = assistantStatus;
         syncStatusRow(botPresence.dataset.state);
@@ -2162,13 +2156,13 @@ void main(){
       const botLocale = $('#botLocale');
       if (botGrounded) {
         botGrounded.textContent = assistantConfigured
-          ? `${data.ragMode === 'hybrid' ? 'Hybrid RAG' : 'BM25 RAG'} · Live feeds`
-          : 'Built-in guide · Offline-ready';
+          ? 'Portfolio & live updates'
+          : 'Portfolio guide';
       }
       if (botLocale) {
         botLocale.lastChild.textContent = assistantConfigured
-          ? ` ${data.chatModel || 'gemini-helium'} · ${data.ragMode === 'hybrid' ? 'Hybrid RAG' : 'BM25'} · EN / বাংলা`
-          : ' Built-in guide · EN / বাংলা · live clock';
+          ? ' English / বাংলা · voice & text'
+          : ' English / বাংলা · local time';
       }
       assistantStatus = !assistantConfigured
         ? 'Built-in guide · English (UK)'

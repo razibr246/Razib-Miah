@@ -70,7 +70,7 @@ test('gatherLiveContext reads configured LinkedIn JSON feed and honestly reports
     });
     assert.ok(res.liveSources.includes('linkedin'));
     assert.match(res.text, /Shipped ProofA11y v2/);
-    assert.match(res.text, /No direct FACEBOOK_FEED_URL/i);
+    assert.match(res.text, /No direct Facebook feed/i);
   } finally {
     if (oldLi === undefined) delete process.env.LINKEDIN_FEED_URL; else process.env.LINKEDIN_FEED_URL = oldLi;
     if (oldFb === undefined) delete process.env.FACEBOOK_FEED_URL; else process.env.FACEBOOK_FEED_URL = oldFb;
