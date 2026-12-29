@@ -2975,11 +2975,51 @@ void main(){
     const top = Math.max(pad, Math.min(innerHeight - h - pad, y));
     fab.style.left = left + 'px'; fab.style.top = top + 'px';
     fab.style.right = 'auto'; fab.style.bottom = 'auto';
+    fab.classList.toggle('is-left', left + w / 2 < innerWidth / 2);
     botPosition = { x: left, y: top };
     if (save) {
       try { localStorage.setItem('rm-assistant-position', JSON.stringify(botPosition)); } catch {}
     }
   };
+  const resetFabPosition = () => {
+    fab.style.removeProperty('left'); fab.style.removeProperty('top');
+    fab.style.removeProperty('right'); fab.style.removeProperty('bottom');
+    fab.classList.remove('is-left');
+    botPosition = null;
+    try { localStorage.removeItem('rm-assistant-position'); } catch {}
+    positionPanel();
+    if (typeof toast === 'function') toast('Qubiq moved back to corner');
+  };
+  let peekTimer = null, peekObserver = null;
+  const hideFabPeek = () => {
+    clearTimeout(peekTimer); peekTimer = null;
+    fab.classList.remove('show-peek');
+  };
+  const showFabPeekOnce = () => {
+    let seen = false;
+    try { seen = sessionStorage.getItem('rm-qubiq-peeked') === '1'; } catch {}
+    if (seen || !panel.hidden || fab.classList.contains('is-away') || fab.classList.contains('is-tucked')) return false;
+    try { sessionStorage.setItem('rm-qubiq-peeked', '1'); } catch {}
+    fab.classList.add('show-peek');
+    peekTimer = setTimeout(hideFabPeek, 5200);
+    if (peekObserver) { peekObserver.disconnect(); peekObserver = null; }
+    return true;
+  };
+  const scheduleFabPeek = () => {
+    setTimeout(() => {
+      if (showFabPeekOnce()) return;
+      let seen = false;
+      try { seen = sessionStorage.getItem('rm-qubiq-peeked') === '1'; } catch {}
+      if (seen || !panel.hidden) return;
+      peekObserver = new MutationObserver(() => { showFabPeekOnce(); });
+      peekObserver.observe(fab, { attributes: true, attributeFilter: ['class'] });
+    }, 1200);
+  };
+  if (document.documentElement.classList.contains('intro')) {
+    window.addEventListener('intro:open', scheduleFabPeek, { once: true });
+  } else {
+    scheduleFabPeek();
+  }
   try {
     const saved = JSON.parse(localStorage.getItem('rm-assistant-position') || 'null');
     if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) placeFab(saved.x, saved.y);
@@ -3010,11 +3050,14 @@ void main(){
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!didDrag && Math.hypot(dx, dy) < 6) return;
     didDrag = true;
+    hideFabPeek();
+    fab.classList.add('is-dragging');
     placeFab(drag.left + dx, drag.top + dy);
     positionPanel();
   });
   fab.addEventListener('pointerup', event => {
     if (!drag || drag.id !== event.pointerId) return;
+    fab.classList.remove('is-dragging');
     if (didDrag) {
       placeFab(botPosition.x, botPosition.y, true);
       swallowClick = true;
@@ -3022,7 +3065,7 @@ void main(){
     }
     drag = null;
   });
-  fab.addEventListener('pointercancel', () => { drag = null; });
+  fab.addEventListener('pointercancel', () => { drag = null; fab.classList.remove('is-dragging'); });
   fab.addEventListener('pointerleave', () => { fab.style.setProperty('--orb-x', '0px'); fab.style.setProperty('--orb-y', '0px'); });
   fab.addEventListener('keydown', event => {
     if (!event.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -3088,9 +3131,21 @@ void main(){
     if (rm) rm.closeBotModal(panel, shell, finalize);
     else finalize();
   }
+  let clickOpenTimer = null;
   fab.addEventListener('click', event => {
     if (swallowClick) { event.preventDefault(); return; }
-    (panel.hidden || botClosing) ? openBot() : closeBot();
+    hideFabPeek();
+    if (!panel.hidden && !botClosing) { closeBot(); return; }
+    if (!botPosition) { openBot(); return; }
+    clearTimeout(clickOpenTimer);
+    clickOpenTimer = setTimeout(() => { clickOpenTimer = null; openBot(); }, 210);
+  });
+  fab.addEventListener('dblclick', event => {
+    if (!botPosition) return;
+    event.preventDefault();
+    clearTimeout(clickOpenTimer); clickOpenTimer = null;
+    hideFabPeek();
+    resetFabPosition();
   });
   panel.addEventListener('click', event => { if (event.target === panel) closeBot(); });
   voiceToggle.addEventListener('click', () => setVoiceReplies(!voiceReplies));
