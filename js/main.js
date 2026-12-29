@@ -1826,9 +1826,9 @@ void main(){
       f: ['Which domain is each project in?', 'What are his featured projects?']
     },
     domains: {
-      t: 'Razib’s **9 featured projects** organized by **Domain › Subdomain › Focus**:\n- **01 DLAS**: `GovTech` › `LegalTech` › Voice AI Access\n- **02 FieldShift 360**: `AgriTech` › `Climate Tech` › Earth Observation\n- **03 KormoPath**: `Consumer Tech` › `Civic & FinTech` › Local-First Toolkit\n- **04 Kotha**: `AI & NLP` › `Customer Support` › Grounded RAG\n- **05 ShasthoGrid**: `HealthTech` › `Clinical AI` › Triage & Logistics\n- **06 ProofA11y**: `DevTools` › `Accessibility (A11y)` › Browser Verification\n- **07 DIU Cyber-Guard**: `Cybersecurity` › `Campus Safety` › E2EE & Governance\n- **08 Agros**: `AgriTech` › `Supply Chain` › Climate & Trade\n- **09 ScopeLedger OS**: `FinTech` › `Agency PSA` › Dual-Rail Escrow',
+      t: 'Razib’s **9 featured projects** span **8 unique domains** (`Domain › Subdomain › Sub-subdomain · Category`):\n- **01 DLAS**: `GovTech` › `LegalTech` › Access to Justice (Voice AI) · *Civic Platform*\n- **02 FieldShift 360**: `AgriTech` › `Climate Tech` › Precision Agriculture · *Decision Support*\n- **03 KormoPath**: `Consumer Tech` › `Civic & FinTech` › Personal Productivity · *Local-First Super-App*\n- **04 Kotha**: `AI & NLP` › `Customer Support` › Grounded RAG Agents · *E-Commerce Tooling*\n- **05 ShasthoGrid**: `HealthTech` › `Clinical AI` › Triage & Resource Dispatch · *Offline-First PWA*\n- **06 ProofA11y**: `DevTools` › `Accessibility (A11y)` › Automated WCAG Remediation · *Browser QA & Compliance*\n- **07 DIU Cyber-Guard**: `Cybersecurity` › `Campus Safety` › E2EE Reporting & Threat Shield · *Governance Portal*\n- **08 Agros**: `AgriTech` › `Supply Chain` › Climate-Smart Marketplaces · *Multi-Role Ecosystem*\n- **09 ScopeLedger OS**: `FinTech` › `Agency PSA` › Non-Custodial Dual-Rail Escrow · *B2B SaaS / Compliance*',
       a: [['Filter by domain', 'projects']],
-      f: ['Tell me about ScopeLedger OS', 'Compare his AgriTech projects', 'What are his skills?']
+      f: ['Tell me about ScopeLedger OS', 'What is ShasthoGrid’s domain?', 'Compare his AgriTech projects']
     },
     pair_safety: {
       t: 'Two flagship 2026 engineering platforms built for trust and safety:\n- **ProofA11y**: browser-verified, zero-overlay web accessibility remediation (`Next.js`, `FastAPI`, `Playwright`, `OKLCH`, `SHA-256 PDF & EARL JSON-LD proof`). Live: proofa11y.vercel.app.\n- **DIU Cyber-Guard**: confidential student safety and cyber-governance portal pilot (`AES-256-GCM` client-side encryption, Bangla/Banglish Threat Shield, cryptographic audit ledger, two-person approvals). Live: diu-cyber-guard.vercel.app.',
@@ -3449,6 +3449,7 @@ void main(){
   const pjDomain = $('#pjDomain');
   const pjSubdomain = $('#pjSubdomain');
   const pjFocus = $('#pjFocus');
+  const pjCategory = $('#pjCategory');
   const pjTitle = $('#pjTitle');
   const pjDesc = $('#pjDesc');
   const pjHighlights = $('#pjHighlights');
@@ -3553,6 +3554,7 @@ void main(){
     }
     if (pjSubdomain) pjSubdomain.textContent = active.dataset.subdomain || '';
     if (pjFocus) pjFocus.textContent = active.dataset.focus || '';
+    if (pjCategory) pjCategory.textContent = active.dataset.category || '';
     pjTitle.textContent = active.querySelector('h3')?.textContent.trim() || '';
     pjDesc.textContent = active.querySelector('.pc-desc')?.textContent.trim() || '';
     pjChip.textContent = active.querySelector('.map-chip, .th-label')?.textContent.trim() || 'Featured build';
