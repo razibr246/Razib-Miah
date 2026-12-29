@@ -78,7 +78,7 @@ razib-portfolio/
 │   ├── blog.js                   RSS/Atom feed sync (BLOG_FEED_URL)
 │   └── science-live.js           NOAA CO₂ + RCSB 1BNA live data (30-min cache)
 ├── lib/                          shared server modules (not public endpoints)
-│   ├── portfolio-knowledge.js    32 single-topic English/Bangla fact chunks
+│   ├── portfolio-knowledge.js    33 single-topic English/Bangla fact chunks
 │   ├── hybrid-rag.js             BM25 + gemini-embedding-2 cosine + Reciprocal Rank Fusion
 │   ├── live-info.js              Dhaka clock, GitHub REST/Atom, optional social/blog feeds, science
 │   └── gemini-provider.js        shared client (key rotation, hedging, Search 429 isolation, embed)
@@ -91,7 +91,7 @@ razib-portfolio/
 ├── scripts/
 │   ├── sync-vendor.js            copies GSAP, Motion, Lottie & Three.js into assets/vendor/
 │   └── build-embeddings.js       regenerates data/knowledge-embeddings.json
-├── test/                         Node built-in test suite (56 tests; excluded from deploy)
+├── test/                         Node built-in test suite (57 tests; excluded from deploy)
 ├── tools/atlas/                  Blender build scripts for Living Atlas assets (excluded from deploy)
 └── assets/                       images (.webp responsive variants), tech SVGs, lottie, wasm, vendor, atlas
 ```
@@ -111,7 +111,7 @@ npx vercel dev
 # 3. Sync vendored browser libraries into assets/vendor/ (runs automatically on npm install)
 npm run sync-vendor
 
-# 4. Run all 56 unit & science tests (Node built-in test runner)
+# 4. Run all 57 unit & science tests (Node built-in test runner)
 npm test
 node --test test/assistant-retrieval.test.js   # run one file
 
@@ -154,7 +154,7 @@ Configure keys in **Vercel → Project Settings → Environment Variables** (or 
 
 - **Vercel:** `npx vercel --prod` or push to `main` on GitHub. `.vercelignore` excludes `rust/`, `tools/`, `artifacts/`, and `test/` so only the 5 files in `api/` become serverless functions.
 - **Headers (`vercel.json`):** `nosniff`, `SAMEORIGIN`, strict referrer policy; `/assets/` cached 7 days, `/css/`, `/js/`, `/data/` cached 1 hour.
-- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=45`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
+- **Cache keys:** Keep `?v=N` synchronized across all 8 HTML pages (currently `?v=46`, favicon `?v=14`, responsive images `?v=2` / `?v=3`), plus ATOMVERSE (`orbitals.js?v=14`, `engine.js?v=13`) and Living Atlas (`V` in `js/atlas/phenomena.js`).
 
 ---
 

@@ -54,6 +54,8 @@ module.exports = async function liveToken(req, res) {
           customVocabulary: [
             'Qubiq', 'Razib Miah', 'DLAS', 'FieldShift 360', 'KormoPath', 'Kotha', 'ShasthoGrid',
             'ProofA11y', 'DIU Cyber-Guard', 'SurakkhaMesh', 'Agros', 'CloudCamp',
+            'ScopeLedger OS', 'Kontrora', 'SOW-RAG', 'ERQ', 'Stripe Connect', 'FastAPI', 'Playwright', 'Supabase', 'PostgreSQL',
+            'FinTech', 'AgriTech', 'HealthTech', 'GovTech', 'DevTools', 'Cybersecurity',
             'ATOMVERSE', 'PHENOMENA', 'Living Atlas', 'Heartbeat',
             'AIgnite', 'Qiskit', 'PennyLane', 'Daffodil', 'LangGraph', 'Three.js',
             'GLSL', 'Blender', 'WebAssembly', 'OR-Tools', 'AWaRe', 'NEWS2', 'OKLCH', 'Bangla'

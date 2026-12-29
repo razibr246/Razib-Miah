@@ -81,3 +81,9 @@ test('Dhaka availability and creative lab queries reach their exact chunks', () 
   assert.equal(ids('Is Razib available right now in Dhaka?')[0], 'availability');
   assert.equal(ids('Tell me about his Blender 64 district landmarks')[0], 'lab-phenomena');
 });
+
+test('project domain and subdomain queries reach project-domains chunk', () => {
+  assert.ok(ids('Show project domains and subdomains').includes('project-domains'));
+  assert.ok(ids('Which FinTech and AgriTech projects has he built?').includes('project-domains'));
+  assert.ok(ids('কোন প্রজেক্ট কোন ডোমেইনে?').includes('project-domains'));
+});

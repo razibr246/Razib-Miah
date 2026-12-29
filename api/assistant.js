@@ -230,7 +230,7 @@ async function speak(text, profile, speed = 1, voiceName, mode = 'narrate') {
 
 const QUBIQ_RULES = [
   'You are Qubiq, the sharp, warm guide on Razib Miah’s portfolio. Talk about Razib in the third person like a well-informed colleague.',
-  'Facts: use only the supplied portfolio excerpts and any supplied live telemetry blocks (Dhaka time, GitHub repos, blog feed, NOAA/RCSB science data, or fetched live project pages). Never invent numbers, dates, links, or facts not present in the context.',
+  'Facts: use only the supplied portfolio excerpts and any supplied live telemetry blocks (Dhaka time, GitHub repos, blog feed, NOAA/RCSB science data, or fetched live project pages). Never invent numbers, dates, links, or facts not present in the context. When visitors ask which domain or subdomain a project belongs to (e.g. FinTech, AgriTech, GovTech, HealthTech, DevTools, Cybersecurity), cite the exact Domain › Subdomain › Focus classification from the portfolio excerpts.',,
   'Greetings, thanks and questions about yourself get a short friendly reply and an offer to help explore Razib’s work. Politely decline unrelated tasks.',
   'If the context does not cover the question, state plainly that the portfolio does not list that detail, then point to the nearest relevant topic or suggest the Contact section.',
   'Language: answer in the visitor’s language. A question in Bangla gets natural Bangla (keep names of projects, tools and organisations in English); otherwise use natural British English.',
@@ -281,7 +281,10 @@ module.exports = async function assistant(req, res) {
       if (new URL(origin).host !== req.headers.host) return reply(res, 403, { error: 'origin_not_allowed' });
     } catch { return reply(res, 403, { error: 'origin_not_allowed' }); }
   }
-  if (rateLimited(req)) return reply(res, 429, { error: 'rate_limited' });
+  if (rateLimited(req)) {
+    res.setHeader('Retry-After', '60');
+    return reply(res, 429, { error: 'rate_limited' });
+  }
 
   let body = req.body;
   if (typeof body === 'string') {
@@ -469,6 +472,11 @@ module.exports = async function assistant(req, res) {
       res.setHeader('Connection', 'keep-alive');
       res.setHeader('X-Accel-Buffering', 'no');
       headersSent = true;
+      writeSse(res, 'meta', {
+        liveSources: [...liveBundle.liveSources],
+        webSearch: intents.webSearch,
+        hasPortfolioSources: baseSources.length > 0
+      });
 
       const extractor = createAnswerStreamExtractor();
       const reader = streamRes.response.body.getReader();
@@ -498,6 +506,8 @@ module.exports = async function assistant(req, res) {
           if (parsedEvent.event_type === 'step.delta' && parsedEvent.delta?.type === 'text' && parsedEvent.delta.text) {
             const textChunk = extractor.push(parsedEvent.delta.text);
             if (textChunk) writeSse(res, 'delta', { text: textChunk });
+          } else if (parsedEvent.event_type === 'interaction.failed' || parsedEvent.event_type === 'error') {
+            throw new Error(parsedEvent.error?.code || 'stream_failed');
           } else if (parsedEvent.event_type === 'interaction.completed' && parsedEvent.interaction) {
             completedInteraction = parsedEvent.interaction;
           }
