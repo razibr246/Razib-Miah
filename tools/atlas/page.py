@@ -11,7 +11,7 @@ for i, d in enumerate(atlas['divs'], 1):
         <h3 class="ph-div-h" id="div-{d['slug']}"><span>{i:02d}</span>{e(d['en'])} <em lang="bn">{e(d['bn'])}</em><small>{len(rows)} districts</small></h3>
         <div class="ph-cards">''')
     for s in rows:
-        out.append(f'''          <a class="ph-card" href="#{s['slug']}" data-slug="{s['slug']}"><img src="../assets/images/creations/atlas/{s['slug']}.webp?v=10" alt="3D model of {e(s['name'])}, {e(s['en'])}" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">{e(s['en'])} <i lang="bn">{e(s['bn'])}</i></span><b>{e(s['name'])}</b><span class="ph-card-e">{e(s['era'])}</span></a>''')
+        out.append(f'''          <a class="ph-card" href="#{s['slug']}" data-slug="{s['slug']}"><img src="../assets/images/creations/atlas/{s['slug']}.webp?v=11" alt="3D model of {e(s['name'])}, {e(s['en'])}" width="480" height="300" loading="lazy" decoding="async"><span class="ph-card-d">{e(s['en'])} <i lang="bn">{e(s['bn'])}</i></span><b>{e(s['name'])}</b><span class="ph-card-e">{e(s['era'])}</span></a>''')
     out.append('        </div>\n      </section>')
 p = f'{ROOT}/creations/phenomena.html'
 t = open(p).read()
