@@ -73,40 +73,91 @@ def card(k, c0, p, out, s, col, rg):
     k.add('sprig', [a - m, a + m, b + m, b - m], [(0, 1, 2, 3)], [[(u, 0), (u + .5, 0), (u + .5, 1), (u, 1)]], True, tint=col)
 
 
-def broad(k, h, R, rg, tint=(120, 158, 62), clumps=30, per=11, flat=.72, size=1.7):
-    trunk = h * .42
-    r = h * .035
-    lean = Vector((rg.uniform(-.35, .35), rg.uniform(-.35, .35), 0))
+def broad(k, h, R, rg, tint=(120, 158, 62), clumps=30, per=11, flat=.72, size=1.7, fork=.30, skirt=.55, lite=False):
+    """A broadleaf tree. Boughs leave a short trunk and carry separate masses of leaves, so the outline is uneven and
+    light falls between them; `skirt` says how far the lowest masses hang down beside the trunk."""
+    trunk = h * fork
+    r = h * .027
+    lean = Vector((rg.uniform(-.45, .45), rg.uniform(-.45, .45), 0))
     pts = [Vector((0, 0, -.2))] + [lean * (i / 5) ** 1.5 + Vector((rg.uniform(-.07, .07), rg.uniform(-.07, .07), trunk * i / 5)) for i in range(1, 6)]
-    rs = [r * 2.3, r * 1.45, r * 1.2, r * 1.05, r * .95, r * .85]
+    rs = [r * 2.3, r * 1.45, r * 1.2, r * 1.05, r * .95, r * .9]
     for i in range(5):
         limb(k, pts[i], pts[i + 1], rs[i], rs[i + 1], 9)
-    for i in range(5):                       # roots that grip the ground
+    for i in range(0 if lite else 5):        # roots that grip the ground
         a = tau * i / 5 + rg.uniform(-.3, .3)
-        limb(k, (0, 0, trunk * .12), (cos(a) * r * 4.2, sin(a) * r * 4.2, -.12), r * .8, r * .25, 5)
-    c0 = Vector((0, 0, trunk + (h - trunk) * .5))
+        limb(k, (0, 0, trunk * .16), (cos(a) * r * 4.2, sin(a) * r * 4.2, -.12), r * .8, r * .25, 5)
+    mid = trunk + (h - trunk) * .46
+    c0 = Vector((lean.x, lean.y, mid))
+    ph = [rg.uniform(0, tau) for _ in range(3)]
     cs = []
     for i in range(clumps):
         z = 1 - 2 * (i + .5) / clumps
         a = i * 2.39996
         q = math.sqrt(1 - z * z)
-        rr = rg.uniform(.58, 1.0)
-        cs.append(c0 + Vector((R * q * cos(a) * rr, R * q * sin(a) * rr, (h - trunk) * .5 * z * rr * flat * 1.25)))
-    for c in cs[::3]:
-        m = pts[-1].lerp(c, .5) + Vector((0, 0, .06 * h))
+        lobe = .80 + .16 * sin(2 * a + ph[0]) + .12 * sin(3 * a + ph[1] + 2 * z)      # no crown is a perfect ball
+        rr = rg.uniform(.62, 1.0) * lobe
+        cs.append(c0 + Vector((R * q * cos(a) * rr, R * q * sin(a) * rr, (h - mid) * z * rr * (1 if z > 0 else skirt) * flat * 1.25)))
+    for c in cs[::99 if lite else 3]:
+        m = pts[-1].lerp(c, .5) + Vector((0, 0, .05 * h))
         limb(k, pts[-1], m, r * .55, r * .3, 6); limb(k, m, c, r * .3, r * .1, 5)
     for c in cs:
-        cr = R * rg.uniform(.28, .44)
+        cr = R * rg.uniform(.26, .42); tone = rg.uniform(.86, 1.12)
         for i in range(per):
-            u = Vector((rg.gauss(0, 1), rg.gauss(0, 1), rg.gauss(0, .8))).normalized()
+            u = Vector((rg.gauss(0, 1), rg.gauss(0, 1), rg.gauss(.15, .8))).normalized()
             p = c + u * cr * rg.uniform(.5, 1)
             out = (p - c0).normalized()
-            depth = min(1, ((p - c0).length / (R * 1.1))) ** 1.4
-            g = (.34 + .66 * depth) * (.80 + .26 * max(-.8, out.z)) * rg.uniform(.82, 1.15)
-            warm = rg.uniform(-.06, .10)     # no two sprays are quite the same green
+            depth = min(1, ((p - c0).length / (R * 1.05))) ** 1.3
+            g = (.46 + .54 * depth) * (.84 + .22 * max(-.8, u.z)) * tone * rg.uniform(.85, 1.15)
+            warm = rg.uniform(-.06, .12)     # no two sprays are quite the same green
             col = '#%02x%02x%02x' % tuple(int(max(6, min(255, v * g * w))) for v, w in zip(tint, (1 + warm, 1, 1 - warm)))
-            card(k, c0, p, (u * .6 + out * .6 + Vector((0, 0, -.18))).normalized(), size * rg.uniform(.8, 1.25), col, rg)
-    k.heart = c0
+            card(k, c0, p, (u * .7 + out * .5 + Vector((0, 0, -.10))).normalized(), size * rg.uniform(.8, 1.25), col, rg)
+    k.heart = c0; k.masses = cs
+
+
+def bamboo(k, rg):
+    """A bamboo clump: tall canes that lean out and nod at the tip, thick with narrow leaves."""
+    for i in range(22):
+        a = rg.uniform(0, tau); r = .15 + rg.uniform(0, .85); H = rg.uniform(6.5, 10.5); d = Vector((cos(a), sin(a), 0)); o = d * r; bend = rg.uniform(1.2, 3.4)
+        c = rg.choice(('#8d9a4c', '#7c9146', '#a69a52', '#6f8a3e')); n = 7
+        P = [o + d * bend * (j / n) ** 2.4 + Vector((0, 0, H * (j / n) * (1 - .16 * (j / n) ** 3))) for j in range(n + 1)]
+        for j in range(n): k.beam(('leaf', c), P[j], P[j + 1], .085 * (1 - .75 * j / n))
+        for j in range(26):
+            t = rg.uniform(.30, 1.0); q = t * n; b = P[min(n - 1, int(q))].lerp(P[min(n - 1, int(q)) + 1], q - min(n - 1, int(q))); e = rg.uniform(0, tau); s = Vector((cos(e), sin(e), .15)); tip = b + s * rg.uniform(.35, .95)
+            for m in range(5):
+                f = e + rg.uniform(-.9, .9); g = shade(rg.choice(('#8aa84a', '#7a9c40', '#9db258')), rg.uniform(.7, 1.1) * (.7 + .3 * t))
+                q0 = b.lerp(tip, .35 + .16 * m); leaf_blade(k, q0, q0 + Vector((cos(f), sin(f), -rg.uniform(.35, .9))) * rg.uniform(.38, .62), .085, g, .03)
+
+
+def banana(k, rg):
+    """Banana plants, a few together, as beside every village house."""
+    for i in range(4):
+        a = i * 1.7 + rg.uniform(-.3, .3); o = Vector((cos(a), sin(a), 0)) * (.15 + .75 * (i > 0)); H = rg.uniform(1.7, 2.8)
+        for j in range(4): limb2(k, shade('#8f9458', .8 + .08 * j), o + Vector((0, 0, H * j / 4 - .05)), o + Vector((0, 0, H * (j + 1) / 4)), .15 - .022 * j, .15 - .022 * (j + 1), 8)
+        top = o + Vector((0, 0, H))
+        for m in range(8):
+            f = m * 2.4 + i + rg.uniform(-.2, .2); up = 1.35 - m * .16; L = rg.uniform(1.7, 2.5); d = Vector((cos(f), sin(f), 0)); s = Vector((-d.y, d.x, 0)); n = 8
+            sp = [top + d * L * (t * cos(up * .75)) + Vector((0, 0, L * (sin(up * .9) * t - .62 * t * t))) for t in [j / n for j in range(n + 1)]]
+            c = shade('#86ab42' if m < 6 else '#a3a24c', rg.uniform(.82, 1.12))
+            for j in range(n): k.beam(('leaf', '#b9c27a'), sp[j], sp[j + 1], .05 * (1 - j / n) + .012)
+            for j in range(1, n):
+                w0, w1 = (.36 * sin(pi * min(1, .12 + .9 * x / n)) ** .6 for x in (j, j + 1)); gap = rg.uniform(0, .10)      # wind tears the blade along its ribs
+                for e in (-1, 1):
+                    p, q = sp[j], sp[j + 1]; k.add('leaf', [p, p + s * e * w0 + Vector((0, 0, -.10 - .1 * j / n)), q + s * e * w1 * (1 - gap) + Vector((0, 0, -.12 - gap)), q], [(0, 1, 2, 3)], None, True, tint=shade(c, 1 if e > 0 else .92))
+
+
+def bari(k, rg):
+    """A village homestead: mud-walled houses with tin and thatched roofs round a swept yard, and a straw stack."""
+    def house(x, y, w, d, roof, rot):
+        with k.at(x, y, 0, rot):
+            k.box(('paint', '#8f7355'), 0, 0, 0, w + 1.5, d + 1.5, .45)
+            k.box(('paint', '#b79a74'), 0, 0, .45, w, d, 2.3)
+            k.box(('paint', '#3a2a1e'), 0, -d / 2 - .02, .45, .95, .08, 1.9)
+            for e in (-1, 1): k.box(('paint', '#463527'), e * w * .32, -d / 2 - .02, 1.35, .75, .08, .8)
+            for e in (-1, -.35, .35, 1): k.box(('wood', '#7c6448'), e * (w / 2 + .3), -d / 2 - 1.0, .45, .11, .11, 1.95)
+            k.hip(roof, 0, 0, 2.55, w + .5, d + .9, 1.7 if roof[0] == 'tin' else 2.1, over=.75)
+    house(0, 3.4, 7.4, 4, ('tin', '#a9adab'), 0); house(-6.2, -1.6, 5.4, 3.6, ('thatch', '#a88f5c'), 1.45); house(6.4, -1.2, 5, 3.4, ('tin', '#a2735a'), -1.6)
+    k.lathe(('thatch', '#c9a558'), [(1.35, 0), (1.6, .9), (1.45, 1.9), (.75, 2.9), (.12, 3.5), (0, 3.55)], 3.2, -5.6, 0, 14, ribs=11, amp=.05)
+    k.beam(('wood', '#6d5438'), (3.2, -5.6, 3.3), (3.2, -5.6, 4.1), .07)
 
 
 def limb(k, p, q, a, b, n=7):
@@ -180,6 +231,31 @@ def limb2(k, tint, p, q, a, b, n=8):
     p, q = Vector(p), Vector(q); d = (q - p).normalized(); s = d.cross(Vector((.01, 1, .02))).normalized(); t = s.cross(d)
     vs = [o + (s * cos(tau * j / n) + t * sin(tau * j / n)) * r for o, r in ((p, a), (q, b)) for j in range(n)]
     k.add('paint', vs, [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], None, True, tint=tint)
+
+
+def villager(k, cloth, top, woman=False, load=None):
+    """Someone on the way somewhere. The sari or lungi reaches the ankles, so a gentle sway is all the walk needs. Faces +x."""
+    for e in (-1, 1):
+        limb2(k, SKIN, (.03 + e * .05, .07 * e, 0), (0, .07 * e, .3), .032, .05); limb2(k, SKIN, (0 + e * .05, .07 * e, .02), (.14 + e * .05, .08 * e, .02), .035, .03, 6)
+    k.lathe(('paint', cloth), [(.17 if not woman else .24, .10), (.18 if not woman else .22, .45), (.165, .80), (.155, 1.0)], 0, 0, 0, 14, ribs=8, amp=.09)
+    hip, neck = Vector((0, 0, .95)), Vector((.03, 0, 1.43))
+    limb2(k, top, hip, hip.lerp(neck, .6), .15, .175, 12); limb2(k, top, hip.lerp(neck, .6), neck, .175, .075, 12); limb2(k, SKIN, neck, neck + Vector((.01, 0, .09)), .05, .048)
+    k.lathe(('paint', SKIN), [(0, 0), (.062, .03), (.085, .10), (.083, .17), (.05, .23), (0, .245)], .055, 0, 1.49, 12)
+    if woman: k.lathe(('paint', cloth), [(.17, -.16), (.115, .02), (.104, .12), (.098, .19), (.06, .255), (0, .27)], .025, 0, 1.49, 12)      # the end of the sari over her hair
+    else: k.lathe(('paint', '#17100d'), [(.09, .12), (.088, .19), (.055, .24), (0, .255)], .04, 0, 1.495, 12)
+    for e in (-1, 1):
+        sh = Vector((.02, .175 * e, 1.36)); el = sh + (Vector((.05, .07 * e, -.27)) if not (load and e > 0) else Vector((.08, .12, .12))); ha = el + (Vector((.12 * e, .0, -.24)) if not (load and e > 0) else Vector((-.02, -.13, .28)))
+        limb2(k, top, sh, sh.lerp(el, .6), .058, .05); limb2(k, SKIN, sh.lerp(el, .55), el, .042, .036); limb2(k, SKIN, el, ha, .034, .028)
+    if load: k.lathe(('paint', load), [(0, 0), (.13, .02), (.20, .09), (.21, .16), (.12, .23), (.10, .28), (.13, .31)], .04, 0, 1.75, 14)       # a water pot on the head
+
+
+def cow(k, coat='#a77f58'):
+    """A small country cow with her head down, grazing. Faces +x."""
+    R = [(-.78, .93, .03, .05), (-.72, .95, .17, .20), (-.55, .96, .235, .27), (-.25, .90, .27, .30), (.10, .89, .265, .295), (.40, .95, .22, .27), (.58, .98, .16, .21), (.74, .84, .105, .145), (.92, .58, .085, .115), (1.02, .40, .085, .10), (1.12, .26, .075, .085), (1.20, .12, .055, .055), (1.215, .08, .02, .02)]
+    loft(k, R, lambda t, up: coat if up > -.5 else shade(coat, 1.22), 12)
+    for x, y in ((-.60, .15), (-.52, -.15), (.42, .13), (.52, -.13)): limb2(k, shade(coat, .92), (x, y, .72), (x + .02, y, .38), .085, .05); limb2(k, shade(coat, .8), (x + .02, y, .38), (x, y, .06), .045, .035); limb2(k, '#2a1f18', (x, y, .07), (x + .01, y, 0), .042, .05)
+    for e in (-1, 1): limb2(k, '#d8cdb4', (.97, .06 * e, .52), (.90, .17 * e, .66), .022, .006, 6); limb2(k, shade(coat, .85), (.95, .08 * e, .47), (.92, .24 * e, .45), .03, .045, 6)
+    limb2(k, shade(coat, .9), (-.76, 0, 1.0), (-.86, .02, .55), .022, .014, 6); limb2(k, '#2c2019', (-.86, .02, .56), (-.86, .03, .36), .02, .035, 6)
 
 
 def oar(k):
@@ -417,23 +493,33 @@ def main():
     rg = random.Random(5)
     items = {
         'coco': lambda k: palm(k, 11.5, rg), 'areca': lambda k: palm(k, 10, rg, 11, 'areca'),
-        'tree': lambda k: broad(k, 10.5, 4.6, rg), 'raintree': lambda k: broad(k, 11.5, 7.4, rg, (104, 142, 58), 46, 15, .5),
+        'tree': lambda k: broad(k, 10.5, 4.4, rg), 'raintree': lambda k: broad(k, 11.5, 7.2, rg, (112, 150, 60), 46, 15, .5, 1.7, .32, .35),
         'krishna': lambda k: broad(k, 8, 4.8, rg, (255, 84, 44), 28, 13, .55), 'bush': lambda k: bush(k, rg),
+        'mango': lambda k: broad(k, 8.6, 4.5, rg, (92, 136, 56), 34, 12, .80, 1.6, .20, .75),
         # fuller crowns with smaller leaves, for the trees that stand close by
-        'tree2': lambda k: broad(k, 10.5, 4.6, rg, (120, 158, 62), 52, 17, .72, 1.15), 'raintree2': lambda k: broad(k, 11.5, 7.4, rg, (104, 142, 58), 74, 20, .5, 1.25),
-        'krishna2': lambda k: broad(k, 8, 4.8, rg, (255, 84, 44), 44, 17, .55, 1.15),
+        'tree2': lambda k: broad(k, 10.5, 4.4, rg, (120, 158, 62), 50, 17, .78, 1.25), 'raintree2': lambda k: broad(k, 11.5, 7.2, rg, (112, 150, 60), 74, 20, .5, 1.3, .32, .35),
+        'krishna2': lambda k: broad(k, 8, 4.8, rg, (255, 84, 44), 44, 17, .55, 1.15), 'mango2': lambda k: broad(k, 8.6, 4.5, rg, (92, 136, 56), 54, 17, .80, 1.2, .20, .75),
+        # a light version for the hundreds on the horizon
+        'treef': lambda k: broad(k, 10.5, 5, rg, (108, 146, 60), 14, 6, .8, 3.4, .16, .9, True),
+        'bamboo': lambda k: bamboo(k, rg), 'banana': lambda k: banana(k, rg), 'bari': lambda k: bari(k, rg),
+        'man': lambda k: villager(k, '#3d6b8c', '#e9e2d2'), 'man2': lambda k: villager(k, '#6d7a45', '#a9553f'), 'woman': lambda k: villager(k, '#b8322f', '#c98a2b', True), 'woman2': lambda k: villager(k, '#2f7d6b', '#e0b04a', True, '#9a5a3a'),
+        'cow': cow, 'cow2': lambda k: cow(k, '#d9cbb4'),
         'boat': boat, 'oar': oar, 'shapla': lambda k: shapla(k, rg), 'kash': lambda k: kash(k, rg),
         'egret': egret, 'egret_s': egret_s, 'kite': kite, 'crow': crow, 'dove': dove, 'dove_s': dove_s, 'doel': doel, 'duck': duck, 'butterfly': butterfly}
     for nm, f in items.items():
         k = Kit(1)
         f(k)
-        for o in k.finish(rays=20 if nm in ('boat', 'dove_s', 'duck') else 1)[0]:
+        for o in k.finish(rays=20 if nm in ('boat', 'dove_s', 'duck', 'bari', 'man', 'man2', 'woman', 'woman2', 'cow', 'cow2') else 1)[0]:
             mat = o.name.split('.')[0]
             o.name = o.data.name = f'{nm}__{mat}'
             o.data.materials.clear()
             o.data.materials.append(bpy.data.materials.get('x_' + mat) or bpy.data.materials.new('x_' + mat))
             if mat == 'sprig':               # shade the crown as one soft ball, not as hundreds of flat cards
-                o.data.normals_split_custom_set_from_vertices([(v.co - k.heart).normalized() for v in o.data.vertices])
+                ms = getattr(k, 'masses', None)      # and a little as the mass of leaves it belongs to
+                def nrm(p):
+                    n = (p - k.heart).normalized()
+                    return (n * .55 + (p - min(ms, key=lambda c: (c - p).length_squared)).normalized() * .45).normalized() if ms else n
+                o.data.normals_split_custom_set_from_vertices([nrm(v.co) for v in o.data.vertices])
             print(nm, mat, len(o.data.polygons))
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=f'{ROOT}/assets/atlas/models/nature.glb', export_format='GLB', export_yup=True, export_vertex_color='ACTIVE',
@@ -446,8 +532,8 @@ def bush(k, rg):
     for i in range(120):
         u = Vector((rg.gauss(0, 1), rg.gauss(0, 1), abs(rg.gauss(0, .8)))).normalized()
         p = Vector((u.x * .80, u.y * .80, .16 + u.z * .74)) * rg.uniform(.45, 1)
-        g = (.42 + .55 * min(1, p.z)) * rg.uniform(.82, 1.15)
-        card(k, k.heart, p, u, rg.uniform(.36, .58), '#%02x%02x%02x' % tuple(int(min(255, v * g)) for v in (128, 164, 70)), rg)
+        g = (.56 + .46 * min(1, p.z)) * rg.uniform(.82, 1.15)
+        card(k, k.heart, p, u, rg.uniform(.36, .58), '#%02x%02x%02x' % tuple(int(min(255, v * g)) for v in (132, 170, 74)), rg)
 
 
 main()

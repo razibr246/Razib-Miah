@@ -37,7 +37,7 @@ def ground(s, x, z):
     e = s['env']; Rb = s['Rb']; lo, hi = s['lo'], s['hi']
     r = np.hypot(x - s['cx'], z - s['cz']); h = np.zeros_like(r)
     if e.get('hill'): h = h - e['hill'] * smooth(Rb * .98, Rb * 2.7, r)
-    if e.get('hills'): h = h + e['hills'] * smooth(Rb * 1.5 + 30, Rb * 3 + 170, r) * (.62 + .5 * fbm(x / 110, z / 110))
+    if e.get('hills'): h = h + e['hills'] * smooth(Rb * 1.5 + 30, Rb * 3 + 170, r) * (.62 + .5 * fbm(x / 110, z / 110)) * (smooth(e['water'][1] + 4, e['water'][1] + 190, np.abs(x)) if (e.get('water') or [0])[0] == 'lake' else 1)
     h = h + fbm(x / 23, z / 23) * .35 * smooth(Rb * 1.1, Rb * 1.6, r)
     w = e.get('water')
     if w:

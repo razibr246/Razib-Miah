@@ -4,7 +4,7 @@ python tools/atlas/sprig.py   (needs Pillow)"""
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-N, K = 512, 3
+N, K = 768, 2
 W = N * K
 
 
@@ -24,13 +24,13 @@ def twigs(seed, broad, reach, size):
             w = max(3, int(W * .007 * (1.4 - i / n) * (1 if depth else .55)))
             dc.line([(px, py), (qx, qy)], fill=(112, 96, 70), width=w); da.line([(px, py), (qx, qy)], fill=255, width=w)
             if depth and 1 <= i <= 8:
-                twig(qx, qy, a + (1 if i % 2 else -1) * rg.uniform(.55, 1.05), L * rg.uniform(.34, .56) * (1.12 - i * .05), depth - 1)
-            if not depth or i > 6:
+                for s in (1 if i % 2 else -1,): twig(qx, qy, a + s * rg.uniform(.50, 1.05), L * (rg.uniform(.46, .64) if depth == 2 else rg.uniform(.30, .46)) * (1.12 - i * .05), depth - 1)
+            if (not depth and i % 3 == 0) or (depth and i > 6):
                 for s in (-1, 1): leaf(qx, qy, a + s * rg.uniform(.45, 1.2), W * rg.uniform(.7, 1.1) * size, .62 + .38 * (i / n) + rg.uniform(-.12, .08))
             px, py = qx, qy
         leaf(px, py, a, W * size, 1.02)
 
-    twig(W * .5, W * .985, -math.pi / 2, W * reach, 1)
+    twig(W * .5, W * .985, -math.pi / 2, W * reach, 2)
     rg.shuffle(leaves); leaves.sort(key=lambda q: q[4])          # darker, inner leaves first
     for x, y, a, L, shade, fat, hue, curl in leaves:
         w = L * .36 * fat; left, right, mid = [], [], []
@@ -61,6 +61,6 @@ def twigs(seed, broad, reach, size):
     im = bleed.resize((N, N), Image.LANCZOS).convert('RGBA'); im.putalpha(alp.resize((N, N), Image.LANCZOS)); return im
 
 
-out = Image.new('RGBA', (N * 2, N)); out.paste(twigs(11, 1.0, .78, .115), (0, 0)); out.paste(twigs(29, 1.35, .74, .125), (N, 0))
+out = Image.new('RGBA', (N * 2, N)); out.paste(twigs(11, 1.0, .76, .078), (0, 0)); out.paste(twigs(29, 1.35, .74, .084), (N, 0))
 p = f'{ROOT}/assets/atlas/tex/sprig.webp'; out.save(p, quality=84, exact=True)
 print('sprig ok', os.path.getsize(p))

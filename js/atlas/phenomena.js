@@ -7,13 +7,13 @@ import { GLTFLoader } from '../../assets/vendor/three-addons/GLTFLoader.js';
 import { DRACOLoader } from '../../assets/vendor/three-addons/DRACOLoader.js';
 import { HDRLoader } from '../../assets/vendor/three-addons/HDRLoader.js';
 import { Water } from '../../assets/vendor/three-addons/Water.js';
-import { makeLife, WIND, CLOUD, SOIL, GLOW } from './life.js?v=8';
-import { makeSound } from './sound.js?v=8';
+import { makeLife, coverMap, WIND, CLOUD, SOIL, GLOW } from './life.js?v=9';
+import { makeSound } from './sound.js?v=9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ASSET = '../assets/atlas/';
-const V = 8;                                   // cache key for the atlas files; raise it when they are rebuilt
+const V = 9;                                   // cache key for the atlas files; raise it when they are rebuilt
 const url = (p) => `${ASSET}${p}?v=${V}`;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -114,7 +114,9 @@ const U = {                                    // values every landmark shader s
   uTime: { value: 0 }, uReveal: { value: 1e4 }, uBand: { value: 2 }, uNight: { value: 0 }, uWind: { value: 1 }, uSee: { value: new THREE.Vector4() }
 };
 const gltf = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('../assets/vendor/three-addons/draco/'));
-const texLoader = new THREE.TextureLoader();
+const pics = new THREE.LoadingManager(); let picsBusy = false, picsDone = []; pics.onStart = () => { picsBusy = true; }; pics.onLoad = () => { picsBusy = false; picsDone.splice(0).forEach((f) => f()); };
+const picsReady = (ms) => (picsBusy ? Promise.race([new Promise((ok) => picsDone.push(ok)), wait(ms)]) : Promise.resolve());   // so the curtain does not lift on black walls or an empty sky
+const texLoader = new THREE.TextureLoader(pics);
 const texCache = {}, matCache = {};
 
 function tex(name, kind) {
@@ -155,24 +157,45 @@ function riseShadow() {
   riseShade.customProgramCacheKey = () => 'rise';
   return riseShade;
 }
-function buildable(m, d = {}) {
+/* What sun and rain do to a wall: uneven colour, dark runs under ledges, damp rising from the ground, and moss on top. */
+const AGE = { aged: 1, oldbrick: 0.9, brick: 0.75, stone: 0.75, tile: 0.8, redbrick: 0.5, terra: 0.5, paving: 0.6, plaster: 0.5, concrete: 0.5, tin: 0.45, wood: 0.4, paint: 0.2, marble: 0.14 };
+const SOFT = new Set(['aged', 'plaster', 'concrete', 'marble']);   // textures without courses, so two sizes can be laid over each other to hide the repeat
+const WEATHER = (k) => `#include <color_fragment>
+      { vec3 a=abs(normalize(vN)); float side=smoothstep(.38,.62,a.x/(a.x+a.z+1e-4)), up=1.-smoothstep(.25,.7,a.y);
+      float big=mix(vn(vW.xy*vec2(.23,.31)),vn(vW.zy*vec2(.23,.31)+4.),side)*.6+mix(vn(vW.xy*vec2(.9,1.1)),vn(vW.zy*vec2(.9,1.1)+9.),side)*.4;
+      float run=mix(vn(vW.xy*vec2(2.7,.20))*vn(vW.xy*vec2(.8,.11)+3.),vn(vW.zy*vec2(2.7,.20)+6.)*vn(vW.zy*vec2(.8,.11)+8.),side);
+      float drip=smoothstep(.26,.58,run)*up, damp=exp(-max(0.,vW.y)*.85)*up*(.45+.75*big), moss=smoothstep(.52,.78,big)*smoothstep(.45,.9,normalize(vN).y);
+      vec3 c=diffuseColor.rgb*mix(1.,.80+.36*big,K); c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.16,.98,.80),.30*K*(.5+big));      // years of dust take the edge off fresh colour
+     
+      c=mix(c,c*vec3(.50,.47,.41),drip*K*.62); c=mix(c,c*vec3(.44,.46,.35),clamp(damp,0.,1.)*K*.72);
+      diffuseColor.rgb=mix(c,vec3(.085,.105,.036)*(.6+big),moss*K*.42); }`.replaceAll('K', k.toFixed(2));
+function buildable(m, d = {}, age = 0, soft = false) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', RISE[0])
       .replace('#include <begin_vertex>', `${RISE[1]}
+      ${age ? 'vN=mat3(modelMatrix)*objectNormal;' : ''}
       ${d.flag ? 'float fw=uv.x; transformed.z+=sin(uTime*4.+uv.x*6.)*.28*fw; transformed.y+=sin(uTime*3.+uv.x*5.)*.06*fw;' : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${RISE[2]}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${RISE[3]}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vec3(1.,.55,.16)*2.4*exp(-abs(ed+uBand*.12)*5./uBand)*step(-1e3,ed)*step(uReveal,5e3);
-      ${d.window ? 'float on=hf(vW*.33+7.); totalEmissiveRadiance+=vec3(1.,.56,.2)*uNight*(.25+on*1.05);' : ''}
+      ${d.window ? 'float on=hf(vW*.33+7.); totalEmissiveRadiance+=vec3(1.,.56,.2)*smoothstep(.2,.95,uNight)*(.25+on*1.05);' : ''}
       ${d.flag ? 'vec2 q=(vMapUvF-vec2(.45,.5))*vec2(10.,6.); diffuseColor.rgb=mix(vec3(0.,.145,.077),vec3(.905,.023,.053),smoothstep(2.05,1.95,length(q)));' : ''}`);
+    if (age) {
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vN; void main() {');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vN;
+      float vh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}
+      void main() {`).replace('#include <color_fragment>', WEATHER(age));
+      if (soft) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor*=mix(texture2D(map,vMapUv),texture2D(map,mat2(.8,.6,-.6,.8)*vMapUv*.37+.31),.55);');
+    }
     if (d.flag) {
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vMapUvF; void main() { vMapUvF=uv;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec2 vMapUvF; void main() {');
     }
   };
-  m.customProgramCacheKey = () => `b${d.window ? 1 : 0}${d.flag ? 1 : 0}`;
+  m.customProgramCacheKey = () => `b${d.window ? 1 : 0}${d.flag ? 1 : 0}${age}${soft}`;
   return m;
 }
 
@@ -185,15 +208,15 @@ function landMat(name) {
     o.normalScale = new THREE.Vector2(d.normal ?? 1, d.normal ?? 1);
   }
   if (d.flag) { o.defines = { USE_UV: '' }; }
-  const m = buildable(new THREE.MeshStandardMaterial(o), d);
+  const m = buildable(new THREE.MeshStandardMaterial(o), d, AGE[name] || 0, SOFT.has(name));
   if (d.flag) m.defines = { ...m.defines, USE_UV: '' };
   return (matCache[name] = m);
 }
 
 /* ------------------------------------------------------------------ sky and light */
 const MOODS = {
-  day:    { sky: 'day',    exp: 0.92, env: 0.62, sun: '#fff1d8', si: 3.6, el: 44, fog: '#bcd0de', tint: [1, 1, 1], stars: 0, night: 0, water: '#2e5648' },
-  golden: { sky: 'golden', exp: 0.92, env: 0.50, sun: '#ffb066', si: 5.4, el: 19, fog: '#e2c4a0', tint: [1.04, 0.95, 0.86], stars: 0, night: 0.1, water: '#3b5644' },
+  day:    { sky: 'day',    exp: 0.92, env: 0.68, sun: '#fff0d6', si: 3.7, el: 42, fog: '#b9c8cf', tint: [1, 1, 1], stars: 0, night: 0, water: '#2e5648' },
+  golden: { sky: 'golden', exp: 0.94, env: 0.62, sun: '#ffb670', si: 5.0, el: 21, fog: '#d8c3a6', tint: [1.10, 0.95, 0.80], stars: 0, night: 0.1, water: '#3b5644' },
   dusk:   { sky: 'dusk',   exp: 0.95, env: 0.38, sun: '#ff8f5c', si: 2.0, el: 10, fog: '#7f7690', tint: [0.80, 0.68, 0.80], stars: 0.25, night: 0.75, water: '#2a3a44' },
   night:  { sky: 'day',    exp: 1.05, env: 0.12, sun: '#a9c0ff', si: 1.0, el: 40, fog: '#101c31', tint: [0.07, 0.11, 0.21], stars: 1, night: 1, water: '#081522' }
 };
@@ -204,7 +227,7 @@ const SUN_AZ = -0.62;                          // sunlight comes over the left s
 function loadSky(name) {
   if (skies[name]) return skies[name];
   const t = texLoader.load(url(`hdri/${name}.webp`), () => { dirty = 3; });
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 1;
   t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   // mipmaps would leave a thin seam where the picture wraps round
   new HDRLoader().load(url(`hdri/${name}.hdr`), (h) => {
     h.mapping = THREE.EquirectangularReflectionMapping;
@@ -224,9 +247,9 @@ function makeSky() {
     fragmentShader: `varying vec3 d; uniform sampler2D a,b; uniform float mixv,sv,uTime; uniform vec3 tint,fogc;
       float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
       void main(){ vec3 n=normalize(d);   // turned so the low sun glows behind the building
-        vec2 uv=vec2(atan(n.z,n.x)/6.2831853+.5+.40+uTime*.00035,.5+asin(clamp(n.y,0.004,1.))/3.1415927);
+        vec2 uv=vec2(atan(n.z,n.x)/6.2831853+.5+.40+uTime*.00035,asin(clamp(n.y,0.002,1.))/1.5707963);
         vec3 c=mix(texture2D(a,uv).rgb,texture2D(b,uv).rgb,mixv)*tint;
-        c=mix(fogc,c,smoothstep(-.005,.085,n.y));
+        c=mix(fogc,c,smoothstep(-.01,.06,n.y));
         vec3 q=floor(n*190.); float s=h(q); float tw=.6+.4*sin(uTime*2.+s*90.);
         c+=vec3(.95,.97,1.)*step(.9972,s)*sv*tw*smoothstep(.04,.3,n.y)*smoothstep(.75,.2,length(fract(n*190.)-.5));
         gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
@@ -287,7 +310,7 @@ function ground(s, x, z) {
   const e = s.env, r = Math.hypot(x - s.cx, z - s.cz), Rb = s.Rb;
   let h = 0;
   if (e.hill) h -= e.hill * smooth(Rb * 0.98, Rb * 2.7, r);
-  if (e.hills) h += e.hills * smooth(Rb * 1.5 + 30, Rb * 3 + 170, r) * (0.62 + 0.5 * fbm(x / 110, z / 110));
+  if (e.hills) h += e.hills * smooth(Rb * 1.5 + 30, Rb * 3 + 170, r) * (0.62 + 0.5 * fbm(x / 110, z / 110)) * (e.water?.[0] === 'lake' ? smooth(e.water[1] + 4, e.water[1] + 190, Math.abs(x)) : 1);   // hills slope down to a lake instead of ending in a cliff
   h += fbm(x / 23, z / 23) * 0.35 * smooth(Rb * 1.1, Rb * 1.6, r);
   const w = e.water;
   if (w) {
@@ -313,13 +336,13 @@ function makeGround(s) {
   }
   if (s.env.sunk) sinkEdges(g, s);
   g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map: tex('grass', 'col'), roughness: 0.96, color: '#c4e29a' });
+  const m = new THREE.MeshStandardMaterial({ map: tex('grass', 'col'), roughness: 0.96, color: '#b7d69c' });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = U.uTime; sh.uniforms.uNight = U.uNight; sh.uniforms.tB = { value: tex('grass2', 'col') }; sh.uniforms.tC = { value: tex('mud', 'col') };
+    sh.uniforms.uTime = U.uTime; sh.uniforms.uNight = U.uNight; sh.uniforms.uH = { value: s.cover.tex }; sh.uniforms.uR = { value: s.cover.rect }; sh.uniforms.uFld = { value: s.fields }; sh.uniforms.uWet = { value: s.env.water || s.env.sunk ? 1 : 0 }; sh.uniforms.tB = { value: tex('grass2', 'col') }; sh.uniforms.tC = { value: tex('mud', 'col') };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; uniform sampler2D tB,tC; uniform float uTime;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; uniform sampler2D tB,tC,uH; uniform vec3 uR; uniform float uTime;')
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n#define tA map\n${SOIL((t, u) => `texture2D(${t},${u}).rgb`)}`)
-      .replace('#include <map_fragment>', 'diffuseColor.rgb*=soil(vG.xz,vG.y);');
+      .replace('#include <map_fragment>', 'diffuseColor.rgb*=soil(vG.xz,vG.y,texture2D(uH,(vG.xz-uR.xy)*uR.z).ba);');
   };
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
@@ -403,8 +426,10 @@ function plantMat(mat, kind = 'tree') {        // leaves let light through and m
   };
   m.onBeforeCompile = (sh) => {
     if (card) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
+    if (card) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `diffuseColor*=texture2D(map,vMapUv,-.8);
+      { vec2 q=vMapUv*vec2(1536.,768.); float lod=.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))); diffuseColor.a*=1.+max(0.,lod)*.20; }`);   // small pictures average leaves with gaps, which would thin distant crowns
     move(sh, true);
-    if (leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', GLOW(card ? '.16' : '.12'));
+    if (leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', GLOW(card ? '.20' : '.14'));
   };
   m.customProgramCacheKey = () => 'p' + key;
   if (leaf && (aside || kind === 'bush')) {               // so the dappled shade on the ground stirs as well
@@ -416,47 +441,61 @@ function plantMat(mat, kind = 'tree') {        // leaves let light through and m
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-const CROWN = { tree: 5.6, raintree: 9, krishna: 5.8, coco: 4.6 };   // how far the leaves reach from the trunk, in metres
+const CROWN = { tree: 5.4, mango: 5.4, raintree: 8.8, krishna: 5.8, coco: 4.6, bamboo: 4.4, banana: 2.6 };   // how far the leaves reach from the trunk, in metres
 function plant(s, group) {
-  const R = rng([...s.slug].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)), spots = {}, dry = s.env.water ? -0.45 : -1e3;
-  const put = (k, x, z, sc, far) => (spots[far ? k + '|far' : k] ||= []).push([x, z, sc, R() * 6.28]);
-  const n = Math.round((s.env.trees ?? 80) * (small ? 0.9 : 2.1));
+  const R = rng([...s.slug].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)), spots = {}, dry = s.env.water ? -0.45 : -1e3, e = s.env, river = e.water?.[0] === 'river';
+  const put = (k, x, z, sc, far, r = R() * 6.28) => (spots[far ? `${k}|${far === true ? 'far' : far}` : k] ||= []).push([x, z, sc, r]);
+  const n = Math.round((e.trees ?? 80) * (small ? 0.9 : 1.9));
   const inside = (x, z, m) => x > s.lo[0] - m && x < s.hi[0] + m && -z > s.lo[1] - m && -z < s.hi[1] + m;
-  let tries = 0;
+  const clear = (x, z, m) => !inside(x, z, m) && ground(s, x, z) > dry && s.cover.path(x, z) < 0.05;
+  const lean = Math.tan(THREE.MathUtils.degToRad(e.az ?? 24)); let tries = 0;
   for (let i = 0; i < n && tries < n * 40; tries++) {
     const a = R() * 6.283, d = s.Rb * (0.75 + 2.7 * R() ** 1.4) + 6 * R(), x = s.cx + Math.cos(a) * d, z = s.cz + Math.sin(a) * d * 0.9;
     const front = z - s.cz > -s.Rb * 0.1;
-    if (inside(x, z, 5.5) || (front && d < s.R * 3.4 + 14) || ground(s, x, z) < dry) continue;
-    const q = fbm(x / 31 + 3, z / 31) + R() * 0.7;
-    const k = q > 0.75 ? 'coco' : q > 0.5 ? 'areca' : q > 0.05 ? 'tree' : q > -0.35 ? 'raintree' : R() < 0.35 ? 'krishna' : 'tree', sc = 0.75 + R() * 0.55;
+    const aside = Math.abs(x - s.cx - (z - s.cz) * lean) > s.R * 1.4 + 6 && z - s.cz < s.R * 1.15;      // to the left and right they frame the view
+    if ((front && !aside && d < s.R * 3.4 + 14) || !clear(x, z, 5.5)) continue;
+    const q = fbm(x / 31 + 3, z / 31) + R() * 0.7, k = q > 0.78 ? 'coco' : q > 0.6 ? 'areca' : q > 0.48 && !e.town ? 'bamboo' : q > 0.24 ? 'mango' : q > -0.05 ? 'tree' : q > -0.38 ? 'raintree' : R() < 0.35 ? 'krishna' : 'mango';
+    const sc = k === 'areca' || k === 'coco' ? 0.8 + R() * 0.45 : 0.62 + R() ** 1.5 * 0.85;       // many young trees, a few old giants
     // a wide crown must not grow over the roof, so a slim betel palm stands there instead
-    put(inside(x, z, (CROWN[k] || 0) * sc + 1.5) ? 'areca' : k, x, z, sc);
+    const wide = inside(x, z, (CROWN[k] || 0) * sc + 1.5); put(wide ? 'areca' : k, x, z, sc, d > s.Rb * 1.25 + 9 && 'mid');      // only the nearest trees need every leaf
+    if (!wide && k !== 'coco' && R() < 0.62) for (let j = 0; j < 2; j++) { const b = R() * 6.283, g = 1.4 + R() * 2.6, u = x + Math.cos(b) * g, v = z + Math.sin(b) * g; if (clear(u, v, 1.5)) put(!e.town && R() < 0.12 ? 'banana' : 'bush', u, v, 0.55 + R() * 0.8); }   // shrubs fill the shade below
     i++;
   }
   // a few bushes close to the walls and a distant tree line that closes the horizon
-  if (!(s.env.water && s.env.water[0] === 'river')) {
-    for (let i = 0; i < (small ? 14 : 34); i++) {
+  if (!river) {
+    for (let i = 0; i < (small ? 12 : 30); i++) {
       const sd = R() < 0.5 ? -1 : 1, x = s.cx + sd * lerp((s.hi[0] - s.lo[0]) / 2 + 1.5, s.Rb * 1.3, R()), z = s.cz + (R() - 0.35) * s.Rb * 1.4;
-      if (!inside(x, z, 1) && ground(s, x, z) > dry) put('bush', x, z, 0.8 + R() * 0.9);
+      if (clear(x, z, 1)) put('bush', x, z, 0.5 + R() * 0.8);
     }
-    const far = small ? 110 : 330;
-    for (let i = 0; i < far; i++) {
-      const a = R() * 6.283, d = s.R * 3.6 + 45 + R() * (150 + s.R * 2), x = s.cx + Math.cos(a) * d, z = s.cz + Math.sin(a) * d;
-      if (ground(s, x, z) > dry) put(R() < 0.2 ? 'coco' : R() < 0.5 ? 'raintree' : 'tree', x, z, 1.1 + R() * 0.8, true);
+    // village homesteads among their own bamboo, bananas and palms, where the fields begin
+    const homes = e.town || e.hill || small ? 0 : e.hills > 20 ? 2 : 5;
+    const yards = [];
+    for (let i = 0, t = 0; i < homes && t < 90; t++) {
+      const a = Math.PI * (1.08 + 0.84 * R()) + (R() < 0.22 ? Math.PI : 0), d = s.R * 3.3 + 34 + R() * (50 + s.R), x = s.cx + Math.cos(a) * d, z = s.cz + Math.sin(a) * d;
+      if (ground(s, x, z) < Math.max(dry, -1) || yards.some(([u, v]) => Math.hypot(u - x, v - z) < 40) || Math.sin(a) > 0 && s.cover.path(x, z) > 0) continue;
+      yards.push([x, z]); put('bari', x, z, 1, true, Math.atan2(s.cx - x, s.cz - z) + (R() - 0.5) * 0.7);
+      for (let j = 0; j < 13; j++) { const b = R() * 6.283, g = 10.5 + R() * 7, k = ['bamboo', 'banana', 'coco', 'mango', 'banana', 'areca'][j % 6], u = x + Math.cos(b) * g, v = z + Math.sin(b) * g; if (ground(s, u, v) > dry && Math.cos(b - a) > -0.75) put(k, u, v, 0.8 + R() * 0.4, true); }
+      i++;
+    }
+    const far = small ? 130 : e.hills > 12 ? Math.min(1700, 900 + e.hills * 20) : 620;
+    for (let i = 0, t = 0; i < far && t < far * 6; t++) {
+      const a = R() * 6.283, d = (e.hills > 12 ? s.R * (Math.sin(a) > 0.25 ? 3 : 1.9) + 20 : s.R * 3.6 + 45) + R() ** 0.8 * (210 + s.R * 2.4), x = s.cx + Math.cos(a) * d, z = s.cz + Math.sin(a) * d;
+      if (ground(s, x, z) < dry || yards.some(([u, v]) => Math.hypot(u - x, v - z) < 14) || (!e.hills && fbm(x / 47 + 2, z / 47) + (d - s.R * 3.6 - 45) / 420 < 0.12 + R() * 0.2)) continue;      // groves, with open fields between them
+      put(R() < 0.13 ? 'coco' : 'treef', x, z, (e.hills ? 0.6 : 0.75) + R() ** 1.4 * 0.85, true); i++;
     }
   }
-  s.trees = Object.entries(spots).filter(([k]) => /^(tree|raintree|krishna)$/.test(k)).flatMap(([, l]) => l);   // falling leaves start here
+  s.trees = Object.entries(spots).filter(([k]) => /^(tree|mango|raintree|krishna)(\|mid)?$/.test(k)).flatMap(([, l]) => l);   // falling leaves start here
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sv = new THREE.Vector3(), hue = new THREE.Color();
   for (const [key, list] of Object.entries(spots)) {
     const [k, far] = key.split('|'), parts = (!far && !small && nature[k + '2']) || nature[k];   // fuller crowns close by
     if (!parts) continue;
     for (const pt of parts) {
-      const im = new THREE.InstancedMesh(pt.g, plantMat(pt.mat, k === 'bush' ? 'bush' : 'tree'), list.length);
+      const im = new THREE.InstancedMesh(pt.g, k === 'bari' ? homeMat(pt.mat) : plantMat(pt.mat, k === 'bush' || k === 'banana' ? 'bush' : 'tree'), list.length);
       list.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M.compose(P.set(x, ground(s, x, z) - 0.1, z), Q.setFromAxisAngle(Y, r), Sv.setScalar(sc))));
-      if (pt.mat === 'sprig' || pt.mat === 'leaf') list.forEach(([x, z, , r], i) => im.setColorAt(i, hue.setRGB(0.9 + 0.28 * ((r * 7.3) % 1), 0.92 + 0.16 * ((r * 3.1) % 1), 0.82 + 0.26 * ((r * 5.7) % 1))));   // no two trees the same green
-      im.castShadow = !small && !far; if (im.castShadow && im.material.userData.shade) im.customDepthMaterial = im.material.userData.shade; im.receiveShadow = pt.mat !== 'sprig';
+      if (pt.mat === 'sprig' || pt.mat === 'leaf') list.forEach(([x, z, , r], i) => im.setColorAt(i, hue.setRGB(0.82 + 0.42 * ((r * 7.3) % 1), 0.90 + 0.22 * ((r * 3.1) % 1), 0.72 + 0.40 * ((r * 5.7) % 1))));   // no two trees the same green
+      im.castShadow = !small && far !== 'far'; if (far === 'far') (s.groves ||= []).push(im); if (im.castShadow && im.material.userData.shade) im.customDepthMaterial = im.material.userData.shade; im.receiveShadow = pt.mat !== 'sprig';
       im.frustumCulled = false;
-      if (k === 'bush' || small) im.layers.set(1);       // left out of the water mirror to save work
+      if (k === 'bush' || k === 'banana' || small) im.layers.set(1);       // left out of the water mirror to save work
       group.add(im);
     }
   }
@@ -486,6 +525,9 @@ async function makeSite(slug, onProgress, wanted = () => true) {
     o.castShadow = true; o.receiveShadow = true; o.customDepthMaterial = riseShadow();
   });
   s.model = model.scene; s.group.add(model.scene);
+  s.level = d.env.water ? (d.env.water[0] === 'river' ? 0 : -0.75) : undefined;
+  s.cover = coverMap(s, ground, small);
+  s.fields = new THREE.Vector4(s.cx, s.cz, s.R * (d.env.hills > 12 ? 1.9 : 3.1) + (d.env.hills > 12 ? 16 : 34), d.env.hills > 12 ? -1 : d.env.town || d.env.hill || d.env.hills || d.env.water?.[0] === 'river' ? 0 : 1);
   s.group.add(makeGround(s));
   plant(s, s.group);
   if (d.env.water) {
@@ -494,16 +536,16 @@ async function makeSite(slug, onProgress, wanted = () => true) {
     w.material.uniforms.size.value = river ? 3.4 : 7.5;     // how fine the ripples are
     // Inland water is calm: gentler slopes than the open sea this shader was written for, and flatter still far away,
     // where strong ones turn into hard white stripes.
-    w.material.fragmentShader = w.material.fragmentShader.replace(/vec3 surfaceNormal = [^;]+;/, `float calm=${river ? '.95' : '.62'}/(1.+length(worldPosition.xyz-eye)*.0045); vec3 surfaceNormal=normalize(noise.xzy*vec3(calm,1.,calm));`);
+    w.material.fragmentShader = w.material.fragmentShader.replace(/vec3 surfaceNormal = [^;]+;/, `float calm=${river ? '.8' : d.env.water[0] === 'lake' ? '.34' : '.5'}/(1.+length(worldPosition.xyz-eye)*.0045); vec3 surfaceNormal=normalize(noise.xzy*vec3(calm,1.,calm));`);
     w.rotation.x = -Math.PI / 2; w.scale.setScalar(Math.max(1400, s.R * 26)); w.position.set(s.cx, river ? 0 : -0.75, s.cz);
     // The picture is drawn off-centre to leave room for the words. A mirror image is flipped left to right, so its camera
     // must lean the other way; otherwise the reflection runs out on one side and smears into dark streaks.
     const mirror = w.onBeforeRender;
     w.onBeforeRender = (r, sc, cam_) => { const e = cam_.projectionMatrix.elements; e[8] = -e[8]; mirror.call(w, r, sc, cam_); e[8] = -e[8]; };
-    s.water = w; s.level = w.position.y; s.group.add(w);
+    s.water = w; s.group.add(w);
     boats(s);
   }
-  s.life = makeLife(s, { U, small, still: reduce.matches, tex, ground, nature, plantMat });
+  s.life = makeLife(s, { U, small, still: reduce.matches, tex, ground, nature, plantMat, still_: () => homeMat('paint') });
   motes(s);
   // two floodlights out in front, aimed at the walls (none on open water)
   s.lit = d.env.water?.[0] === 'river' ? 0 : 1;
@@ -539,6 +581,8 @@ function boats(s) {
     s.group.add(b);
   }
 }
+const homeMats = {};                           // house walls, thatch and tin: they stand still, unlike the plants
+function homeMat(k) { return (homeMats[k] ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: k === 'tin' ? 0.55 : 0.95, metalness: k === 'tin' ? 0.3 : 0, side: THREE.DoubleSide, map: ['tin', 'wood'].includes(k) ? tex(k, 'col') : null })); }
 const boatMats = {};
 function boatMat(k) { return (boatMats[k] ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, map: k === 'wood' ? tex('wood', 'col') : null })); }
 
@@ -569,7 +613,7 @@ function motes(s) {
       void main(){ vec3 p=position; float t=uTime*.16*q.y+q.x;
         p.y=uBase+.5+position.y*uS*mix(1.1,.28,uNight); p.x+=sin(t*1.7+q.x)*uS*.07; p.z+=cos(t*1.3+q.x*2.)*uS*.07; p.y+=sin(t*2.3)*uS*.03;
         vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
-        a=mix(.16,pow(.5+.5*sin(uTime*1.9*q.y+q.x*9.),5.),uNight); gl_PointSize=clamp(uS*mix(.012,.03,uNight)*uPx/-v.z,1.2,22.); }`,
+        a=mix(.045,pow(.5+.5*sin(uTime*1.9*q.y+q.x*9.),5.),uNight); gl_PointSize=clamp(uS*mix(.012,.03,uNight)*uPx/-v.z,1.2,22.); }`,
     fragmentShader: `uniform float uNight; varying float a; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=pow(max(0.,1.-d),2.2);
         gl_FragColor=vec4(mix(vec3(1.,.90,.70),vec3(.85,1.,.30),uNight)*k*a*1.4,1.); }`
   });
@@ -752,10 +796,11 @@ async function go(slug, opts = {}) {
   const t = s.env.tod ?? 0.5;
   setMood(opts.mood || (t < 0.6 ? 'day' : t < 0.75 ? 'golden' : t < 0.85 ? 'dusk' : 'night'), true);
   const cs = sun.shadow.camera, r = site.R * 1.75; Object.assign(cs, { left: -r, right: r, top: r, bottom: -r, near: site.R * 0.5, far: site.R * 7 }); cs.updateProjectionMatrix();
-  siteScene.fog.near = site.R * 3.2; siteScene.fog.far = site.R * 9 + 520;
+  siteScene.fog.near = site.R * 2.4; siteScene.fog.far = site.R * 8 + 460;
   U.uSee.value.set(site.focus.x, site.focus.z, Math.max(site.hi[0] - site.lo[0], site.hi[1] - site.lo[1]) * 0.42, 0);
-  siteView(true); startReveal(); hideLoad(); say(); easeMood(1);
   try { renderer.compile(siteScene, camera); } catch (e) { /* compiled on first draw instead */ }
+  await picsReady(4000); if (my !== ticket) return;
+  siteView(true); startReveal(); hideLoad(); say(); easeMood(1);
   history.replaceState(null, '', `#${slug}`);
   ui.live.textContent = lang === 'bn' ? `${s.nameBn}, ${s.bn}` : `${s.name}, ${s.en}`;
   ui.veil.classList.remove('is-on'); dirty = 5;
@@ -880,7 +925,7 @@ function frame(ts) {
       camera_(still ? 1 : 1 - Math.exp(-dt * 5)); }
     // shadows only need redrawing while something that casts them is changing
     // and, on a machine with time to spare, often enough for the shade of the leaves to stir
-    renderer.shadowMap.needsUpdate = (shadowDirty > 0 && frames % 2 === 0) || (!small && !still && slow < 18.5 && frames % 3 === 0); if (shadowDirty > 0) shadowDirty--;
+    renderer.shadowMap.needsUpdate = (shadowDirty > 0 && frames % 2 === 0) || (!small && !still && slow < 18.5 && frames % 4 === 0); if (shadowDirty > 0) shadowDirty--;
     dome.scale.setScalar(camera.far * 0.9); dome.position.copy(camera.position);
     renderer.render(siteScene, camera);
     if (touring && !reveal.on) { tourTimer += dt; if (tourTimer > 11) { tourTimer = 0; step(1); } }
@@ -891,8 +936,11 @@ function frame(ts) {
   }
   // If the machine cannot keep up, soften the picture before dropping frames.
   frames++;
-  if (frames > 40 && raw < 400) { slow = lerp(slow, raw, 0.04); if (slow > 27 && !reveal.on && current && site.life.thin()) slow = 19; else if (slow > 27 && dpr > 0.8 && !reveal.on) { dpr = Math.max(0.8, dpr * 0.85); slow = 16; calm = 0; resize(); }
+  if (frames > 40 && raw < 400) { slow = lerp(slow, raw, 0.04); if (slow > 27 && !reveal.on && current && (site.life.thin() | lighten())) slow = 19; else if (slow > 27 && dpr > 0.8 && !reveal.on) { dpr = Math.max(0.8, dpr * 0.85); slow = 16; calm = 0; resize(); }
     else if (slow < 18 && dpr < sharp && ++calm > 900) { dpr = Math.min(sharp, dpr * 1.18); calm = 0; resize(); } }   // a passing hiccup should not blur the scene for good
+}
+function lighten() {                          // fewer trees on the horizon, when the machine asks for it
+  let left = false; for (const im of site.groves || []) { im.userData.all ??= im.count; if (im.count > im.userData.all * 0.4) { im.count = Math.floor(im.count * 0.75); left = true; } } return left;
 }
 const wake = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 

@@ -919,51 +919,167 @@ def rangamati(k):
 
 
 def buddha(k, H, mat='gold'):
-    """Seated Buddha, one merged skin: hands in the lap, legs crossed."""
-    mb = bpy.data.metaballs.new('b')
-    mb.resolution = .035
-    mb.threshold = .35
-    ob = bpy.data.objects.new('b', mb)
-    bpy.context.scene.collection.objects.link(ob)
+    """Seated Buddha in meditation. The body is one soft solid: rounded bones melted together, then dressed in a robe that
+    leaves the right shoulder bare. Units here: about 1.7 from seat to crown; the front is -y, the statue's left is +x."""
+    import numpy as np
+    import openvdb
+    h = .0135; lo = np.array([-.92, -.72, -.06]); n = [int(q / h) for q in (1.84, 1.14, 1.46)]
+    X, Y, Z = np.meshgrid(*[lo[i] + h * np.arange(n[i]) for i in range(3)], indexing='ij')
+    X, Y, Z = (q.astype('f4') for q in (X, Y, Z))
+    st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
+    def bone(a, b, r0, r1, sx=1., sy=1.):          # a tapering limb; sx, sy flatten or widen it
+        ax, ay, az = a[0] / sx, a[1] / sy, a[2]; dx, dy, dz = b[0] / sx - ax, b[1] / sy - ay, b[2] - az
+        px, py, pz = X / sx - ax, Y / sy - ay, Z - az
+        u = np.clip((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1)
+        return (np.sqrt((px - u * dx) ** 2 + (py - u * dy) ** 2 + (pz - u * dz) ** 2) - (r0 + (r1 - r0) * u)) * min(sx, sy, 1)
+    def egg(c, r):
+        q = np.sqrt(((X - c[0]) / r[0]) ** 2 + ((Y - c[1]) / r[1]) ** 2 + ((Z - c[2]) / r[2]) ** 2)
+        g = np.sqrt(((X - c[0]) / r[0] ** 2) ** 2 + ((Y - c[1]) / r[1] ** 2) ** 2 + ((Z - c[2]) / r[2] ** 2) ** 2); return q * (q - 1) / np.maximum(g, 1e-4)
+    def melt(a, b, w):
+        q = np.clip(.5 + .5 * (b - a) / w, 0, 1); return b + (a - b) * q - w * q * (1 - q)
+    torso = melt(bone((0, .06, .30), (0, .05, .60), .232, .205, 1.30, .90), egg((0, .035, .86), (.315, .195, .235)), .10)
+    torso = melt(torso, bone((-.29, .05, 1.005), (.29, .05, 1.005), .092, .092), .11)
+    for e in (-1, 1): torso = melt(torso, bone((e * .05, .06, 1.13), (e * .27, .055, 1.035), .075, .066), .07)
+    torso = melt(torso, bone((0, .055, 1.02), (0, .03, 1.32), .098, .092), .06)
+    neck = sum(np.exp(-((Z - z) / .007) ** 2) for z in (1.115, 1.150)) * .0045                       # the three soft lines of the neck
+    torso = torso + neck
+    torso = melt(torso, egg((0, .13, .17), (.36, .27, .19)), .10)
+    arms = []
+    for e in (-1, 1):
+        up = bone((e * .372, .055, .970), (e * .458, .06, .53), .106, .084); fore = bone((e * .452, .05, .52), (e * .165, -.375, .395), .086, .053)
+        arms.append(melt(melt(up, fore, .035), egg((e * .085, -.43, .375 if e > 0 else .405), (.115, .082, .036)), .045))
+    legs = None
+    for e in (-1, 1):
+        g = melt(bone((e * .15, .06, .165), (e * .64, -.20, .125), .178, .128), bone((e * .64, -.23, .125), (-e * .10, -.455, .115 if e < 0 else .165), .124, .074), .05)
+        legs = g if legs is None else melt(legs, g, .035)
+    foot = melt(egg((-.25, -.490, .215), (.155, .055, .050)), egg((-.13, -.485, .21), (.062, .056, .050)), .04)     # the right foot lies on the left shin, sole turned up
+    body = melt(torso, legs, .06)
+    # the robe: a layer with a rolled edge from the left shoulder to the right hip, falling in folds
+    L = ((X - .135) * .80 - (Z - 1.06) * .60) * 1.0 + .10 * (1.06 - Z) * (Z - .45)
+    on = st(-.004, .010, L) * st(.30, .36, Z) * (1 - st(1.075, 1.11, Z - .10 * np.abs(X)))
+    fan = np.sin((L + .035 * np.sin(Z * 5)) * 2 * pi / (.050 + .03 * np.clip(1 - Z, 0, 1))) * st(.03, .07, L) * (1 - .75 * st(.20, .40, L))
+    dress = lambda d, amp: d - on * (.011 + amp * fan) - .010 * np.exp(-((L - .010) / .011) ** 2) * st(.36, .42, Z) * (1 - st(1.07, 1.10, Z))
+    body = dress(body, .0042)
+    left = arms[1] - .010 * st(.17, .20, np.abs(X)) - .0035 * np.sin((Z + X * .8 - Y * .5) * 2 * pi / .075) * st(.20, .30, X) * st(.30, .42, Z)
+    body = melt(body, left, .026); body = melt(body, arms[0], .022)
+    drape = np.sin((Z * 1.0 + .16 * np.abs(X) + .10 * Y) * 2 * pi / .052) * (1 - st(.21, .27, Z)) * st(.10, .24, np.abs(X)) * st(-.02, -.12, Y)
+    body = body - .0042 * drape
+    body = melt(body, foot, .012)
+    body = np.maximum(body, .004 - Z)                                                               # sits flat on the lotus
+    grid = openvdb.FloatGrid(1.0); grid.copyFromArray(body); grid.transform = openvdb.createLinearTransform(voxelSize=h)
+    pts, tri, quad = grid.convertToPolygons(isovalue=0, adaptivity=0)
+    s = H / 1.75; place = lambda v: Vector((v[0], v[1], v[2])) * s
+    k.add(mat, [place(p + lo) for p in pts.astype(float)], [tuple(int(i) for i in f)[::-1] for f in quad] + [tuple(int(i) for i in f)[::-1] for f in tri], smooth=True)
+    buddha_head(k, place, s, mat)
+    # fingers: the right hand lies in the left, thumb tips just touching; toes along the upturned foot
+    for e, z in ((1, .372), (-1, .412)):
+        for i in range(4):
+            y = -.492 + .038 * i; far = (.115, .135, .13, .10)[i]
+            tube(k, [place((e * (.10 - (far + .10) * u), y - .010 * sin(pi * u), z + .020 * sin(pi * u) + .004)) for u in (0, .2, .4, .6, .8, 1)], [f * s for f in (.020, .0215, .020, .0195, .017, .011)], mat, 10)
+        tube(k, [place((e * q[0], q[1], q[2])) for q in ((.13, -.375, .415), (.085, -.385, .446), (.042, -.405, .470), (.008, -.415, .482))], [f * s for f in (.026, .0235, .020, .013)], mat, 10)
+    for i in range(5):
+        tube(k, [place((-.375 - q * (.060 - .006 * i), -.528 + .022 * i, .222 + .004 * i + .010 * q)) for q in (0, .5, 1)], [f * s * (1.25 - .10 * i) for f in (.0125, .0135, .010)], mat, 9)
 
-    def e(x, y, z, r, sx=1, sy=1, sz=1, rot=None):
-        el = mb.elements.new(type='ELLIPSOID')
-        el.co = (x, y, z)
-        el.radius = r
-        el.size_x, el.size_y, el.size_z = sx, sy, sz
-        el.stiffness = 4
-        if rot:
-            el.rotation = rot
 
-    def limb(a, b, r0, r1, n=9):
+def tube(k, pts, rs, mat, n=9, tint=None):
+    """A smooth round cord through the points, closed at both ends."""
+    vs, fs = [], []; m = len(pts); side = None
+    for i, p in enumerate(pts):
+        d = (pts[min(m - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        side = d.cross(Vector((.13, .2, 1)) if side is None else side.cross(d)).normalized(); up = d.cross(side)
+        if i in (0, m - 1): vs.append(p + d * rs[i] * (.8 if i else -.8))
+        vs += [p + (side * cos(tau * j / n) + up * sin(tau * j / n)) * rs[i] for j in range(n)]
+    ring = lambda i: 1 + i * n + (1 if i == m - 1 else 0)                         # the closing point of the last ring comes just before it
+    for i in range(m - 1): fs += [(ring(i) + j, ring(i) + (j + 1) % n, ring(i + 1) + (j + 1) % n, ring(i + 1) + j) for j in range(n)]
+    fs += [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [(ring(m - 1) - 1, ring(m - 1) + j, ring(m - 1) + (j + 1) % n) for j in range(n)]
+    k.add(mat, vs, fs, smooth=True, tint=tint)
+
+
+def buddha_head(k, place, s, mat):
+    """The head, shaped point by point: arched brows, lowered eyes, a fine nose, a quiet smile, long ears, and hair in small curls.
+    Across the face x runs -1..1 from side to side and z -1..1 from chin to crown."""
+    C, W, D, HH = Vector((0, .01, 1.435)), .186, .200, .254
+    g = lambda v, m, w: math.exp(-((v - m) / w) ** 2)
+    st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(max(0., min(1., (v - a) / (b - a))))
+    brow = lambda x: .13 + .135 * max(0, sin(pi * min(1, max(0, (abs(x) - .06) / .74)))) ** .8
+    lid = lambda x: -.030 - .036 * max(0, 1 - ((abs(x) - .37) / .215) ** 2)          # the lashes: lowered, curving down in the middle
+    mouth = lambda x: -.435 + .32 * x * x                                            # corners lifted a little
+    def relief(x, z):
+        a = abs(x); h = 0
+        h -= .017 * g(a, .36, .22) * g(z, .055, .10)                                  # eye hollows
+        h += .0085 * g(z, brow(x), .030) * st(.03, .12, a) * (1 - st(.70, .84, a))      # brows
+        q = 1 - ((a - .37) / .235) ** 2 - ((z - .012) / .082) ** 2
+        if q > 0: h += .0115 * q ** .8                                            # the ball of the eye under its lid
+        if abs(a - .37) < .235: h -= .0055 * g(z, lid(x), .010) * st(0, .06, .235 - abs(a - .37))
+        n = 1 - st(.185, .245, -z)
+        w = .048 + .045 * st(.12, -.17, z) if z < .12 else .048
+        h += (.019 + .035 * st(-.10, .20, .02 - z)) * n * g(x, 0, w * 1.15) if z < .2 else 0      # nose
+        h += .019 * g(a, .112, .046) * g(z, -.175, .050)
+        lip = st(0, .13, .25 - a); mz = mouth(x)
+        h += .0135 * lip * g(z, mz + .040 - .012 * g(x, 0, .045), .033) + .0165 * lip * g(z, mz - .046, .042) * g(x, 0, .22)
+        h -= .0085 * st(0, .05, .26 - a) * g(z, mz, .013) + .005 * g(a, .30, .04) * g(z, mouth(.29), .045)
+        h -= .004 * g(x, 0, .035) * g(z, -.32, .05) + .006 * g(z, -.56, .05) * g(x, 0, .22)
+        h += .012 * g(x, 0, .22) * g(z, -.76, .15) + .008 * g(a, .50, .22) * g(z, -.26, .22)      # chin and cheeks
+        h += .006 * g(x, 0, .030) * g(z, .27, .030)                                    # the mark between the brows
+        return h
+    hairline = lambda x, y: .50 - .10 * x * x - (.62 * st(-.45, .10, y))              # low behind the ears, high over the forehead
+    HAIR = '#8a5a2a'; nu, nv = 150, 120; vs, fs, cs = [], [], []; grid = []
+    for j in range(nv + 1):
+        ph = pi * j / nv; z = -cos(ph); r = sin(ph)
+        for i in range(nu):
+            q = i / nu * 2 - 1; th = pi * (q * .56 + .44 * q ** 3)                     # more points at the front, where the face is
+            x, y = sin(th) * r, -cos(th) * r
+            jaw = 1 - .13 * st(-.30, -1., z) if z < -.25 else 1
+            px, py, pz = x * W * jaw * (1 + .05 * g(z, .25, .5)), y * D * (1 - .06 * st(.3, 1, -y)), z * HH
+            front = st(.05, .45, -y)
+            u = Vector((x / W, y / D, z / HH)).normalized(); fx = px / W
+            h = relief(fx, z) * front if front > 0 else 0
+            if z > hairline(x, y): h += .007
+            dirn = Vector((u.x * (1 - .7 * front), u.y - .7 * front, u.z * (1 - .8 * front))).normalized()
+            p = C + Vector((px, py, pz)) + dirn * h
+            grid.append((fx, y, z, front)); vs.append(place(p))
+    for j in range(nv):
+        for i in range(nu):
+            a, b = j * nu + i, j * nu + (i + 1) % nu
+            fs.append((a, b, b + nu, a + nu))
+            x, y, z, fr = (sum(grid[c][m] for c in (a, b, b + nu, a + nu)) / 4 for m in range(4)); mz = mouth(x)
+            c = '#ffffff'
+            if z > hairline(x, y) + .075 and not (abs(x) > .76 and -.55 < y < .36 and z < .46): c = HAIR
+            cs.append(hexc(c))
+    k.add(mat, vs, fs, None, True, tint='#ffffff'); k.buf[mat]['c'][-len(fs):] = cs
+    # brows, lashes and the line of the lips are fine inlaid cords, so they stay smooth from close by
+    def skin(x, z, out):
+        jaw = 1 - .13 * st(-.30, -1., z) if z < -.25 else 1; q = x / jaw / (1 + .05 * g(z, .25, .5)); y = -math.sqrt(max(0, 1 - z * z - q * q))
+        px, py = x * W, y * D * (1 - .06 * st(.3, 1, -y)); u = Vector((x, y, z)).normalized()
+        return place(C + Vector((px, py, z * HH)) + Vector((u.x * .3, u.y - .7, u.z * .2)).normalized() * (relief(x, z) + out))
+    line = lambda xs, f, r, c, out=.001: tube(k, [skin(x, f(x), out) for x in xs], [r * s * (.3 + .7 * max(0, sin(pi * i / (len(xs) - 1))) ** .6) for i in range(len(xs))], mat, 6, c)
+    for e in (-1, 1):
+        line([e * (.10 + .68 * i / 18) for i in range(19)], brow, .0052, '#5e3714')
+        line([e * (.155 + .43 * i / 16) for i in range(17)], lid, .0056, '#3a200e', .0045)
+    line([-.25 + .5 * i / 20 for i in range(21)], mouth, .0036, '#5c3012')
+    # curls, wound round the head from the hairline to the crown, and again on the knot above it
+    def curls(c0, a, b, c, n, size, keep):
         for i in range(n):
-            t = i / (n - 1)
-            c = Vector(a).lerp(Vector(b), t)
-            e(c.x, c.y, c.z, r0 + (r1 - r0) * t)
-    # broad shoulders and a robe that joins arms to body, the way cast statues are built
-    e(0, .06, .30, .52, 1.0, .72, .85)
-    e(0, .06, .55, .48, .95, .66, 1)
-    e(0, .05, .80, .50, 1.05, .60, .82)
-    e(0, .05, .95, .40, 1.35, .60, .5)
-    for s in (-1, 1):
-        e(s * .33, .06, .95, .25)
-        limb((s * .37, .06, .90), (s * .46, .03, .50), .215, .19)
-        limb((s * .46, .0, .48), (s * .12, -.34, .33), .185, .15)
-        limb((s * .18, .02, .16), (s * .62, -.20, .14), .32, .27)
-        limb((s * .62, -.22, .14), (-s * .10, -.46, .13), .25, .19)
-        e(s * .19, .05, 1.36, .085, .45, .8, 2.4)
-    e(0, -.40, .34, .20, 1.5, .9, .5)
-    e(0, .05, 1.13, .22)
-    e(0, .03, 1.37, .335, .90, .98, 1.16)
-    e(0, -.08, 1.28, .20, 1, .8, .9)
-    e(0, -.185, 1.36, .07, .7, 1, 1.7)
-    e(0, .07, 1.62, .18)
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    s = H / 1.75
-    k.add(mat, [Vector((v.co.x, v.co.y, v.co.z - .02)) * s for v in me.vertices], [tuple(p.vertices) for p in me.polygons], smooth=True)
-    bpy.data.objects.remove(ob)
-    k.lathe('gold', [(a * s, b * s) for a, b in ((.10, 1.66), (.075, 1.74), (.045, 1.80), (.015, 1.90), (0, 1.94))], 0, .07 * s, 0, 16)
+            z = 1 - 2 * (i + .5) / n; r = math.sqrt(1 - z * z); th = i * 2.39996; x, y = sin(th) * r, -cos(th) * r
+            if not keep(x, y, z): continue
+            nrm = Vector((x / a, y / b, z / c)).normalized(); o = c0 + Vector((x * a, y * b, z * c)); sd = nrm.cross(Vector((.1, .2, 1))).normalized(); up = sd.cross(nrm); m = 7; V = []
+            for h, w in ((-.3, 1.0), (.35, .92), (.75, .55)): V += [place(o + (sd * cos(tau * j / m + h * 2) + up * sin(tau * j / m + h * 2)) * size * w + nrm * size * h) for j in range(m)]
+            V.append(place(o + nrm * size * 1.02)); F = [(l * m + j, l * m + (j + 1) % m, (l + 1) * m + (j + 1) % m, (l + 1) * m + j) for l in (0, 1) for j in range(m)] + [(2 * m + j, 2 * m + (j + 1) % m, 3 * m) for j in range(m)]
+            k.add(mat, V, F, smooth=True, tint=HAIR)
+    curls(C, W * 1.045, D * 1.04, HH * 1.03, 760, .0175, lambda x, y, z: z > hairline(x, y) + .005 and not (abs(x) > .80 and -.42 < y < .30 and z < .40))
+    top = C + Vector((0, .018, HH * .93))
+    curls(top, .098, .098, .092, 150, .0170, lambda x, y, z: z > -.25)
+    k.lathe(mat, [(a * s, (b - .02) * s) for a, b in ((.032, top.z + .08), (.046, top.z + .105), (.040, top.z + .14), (.019, top.z + .20), (0, top.z + .265))], 0, top.y * s, 0, 16)
+    # ears: a raised rim round a hollow, with the long lobe of a prince who once wore heavy rings
+    for e in (-1, 1):
+        rim, inner = [], []
+        for i in range(25):
+            f = tau * i / 24; z = .115 * cos(f) if cos(f) > 0 else .175 * cos(f); w = (.040 if cos(f) > 0 else .040 - .014 * -cos(f)) * sin(f)
+            rim.append(place(C + Vector((e * (W * .965 + .008 + .010 * cos(f * .5) + .16 * max(0, w)), .020 + w, -.005 + z))))
+        tube(k, rim, [.0105 * s] * 25, mat, 8)
+        mid = [place(C + Vector((e * (W * .945 + .004), .020, -.005 + z))) for z in (.10, .05, 0, -.06, -.12, -.165)]
+        tube(k, mid, [f * s for f in (.018, .030, .030, .024, .019, .014)], mat, 10, '#d9b27a')
+        tube(k, [place(C + Vector((e * (W * .985 + .008), .007 + .012 * j, .055 - .035 * j - .01))) for j in (0, .7, 1.4, 1.9)], [f * s for f in (.006, .008, .008, .006)], mat, 7)
 
 
 @site
@@ -976,11 +1092,17 @@ def khagrachhari(k):
     k.box(W, 0, 0, 2.1, 17, 13, 1.3)
     k.cornice(W, 0, 0, 17, 13, 3)
     with k.at(0, 0, 3.4):
-        for tier, (r, z, n) in enumerate(((6.4, 0, 22), (6.0, .75, 20))):
+        for tier, (r, z, n, c) in enumerate(((6.15, .05, 26, '#e08a94'), (5.85, .55, 26, '#eda9ad'))):      # two rows of petals, opening outwards
             for i in range(n):
                 a = tau * (i + tier * .5) / n
-                with k.at(r * .92 * cos(a), r * .74 * sin(a), z, math.degrees(math.atan2(sin(a) * .92, cos(a) * .74)) + 90):
-                    k.lathe(('paint', '#e79aa0'), [(0, 0), (.75, .3), (.85, .65), (.45, 1.05), (0, 1.25)], 0, 0, 0, 10)
+                with k.at(r * cos(a), r * sin(a), z, math.degrees(a) + 90):
+                    vs, fs = [], []
+                    for j in range(7):
+                        v = j / 6; w = .82 * max(0, sin(pi * (.16 + .84 * v))) ** .75 * (1 if j < 6 else 0)
+                        for q in range(-3, 4): u = q / 3; vs.append((u * w, -.10 - .42 * sin(v * 2.2) + .22 * u * u, 1.15 * v + .10 * abs(u) * (1 - v)))
+                    for j in range(6):
+                        for q in range(6): f = j * 7 + q; fs.append((f, f + 1, f + 8, f + 7))
+                    k.add('paint', vs, fs, smooth=True, tint=c)
         k.lathe(('paint', '#e3b04b'), [(5.6, 0), (5.7, 1.3), (0, 1.35)], seg=40)
         with k.at(0, .6, 1.2):
             buddha(k, 13.2)

@@ -62,6 +62,7 @@ def arch(w, h, kind='round', n=7):
 
 class Kit:
     def __init__(self, seed=1):
+        self.thin = set()                    # (material, face number) of details too fine to cast baked shade
         self.buf = {}
         self.M = Matrix.Identity(4)
         self.stack = []
@@ -652,7 +653,7 @@ class Kit:
             o = len(allv)
             allv += b['v']
             if m not in ('glass',):
-                allf += [tuple(o + k for k in f) for f in b['f']]
+                allf += [tuple(o + k for k in f) for i, f in enumerate(b['f']) if (m, i) not in self.thin]
         lo = [min(v[i] for v in allv) for i in range(3)]
         hi = [max(v[i] for v in allv) for i in range(3)]
         g = max(hi[0] - lo[0], hi[1] - lo[1])
