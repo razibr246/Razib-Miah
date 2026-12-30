@@ -7,13 +7,13 @@ import { GLTFLoader } from '../../assets/vendor/three-addons/GLTFLoader.js';
 import { DRACOLoader } from '../../assets/vendor/three-addons/DRACOLoader.js';
 import { HDRLoader } from '../../assets/vendor/three-addons/HDRLoader.js';
 import { Water } from '../../assets/vendor/three-addons/Water.js';
-import { makeLife, coverMap, WIND, CLOUD, SOIL, GLOW } from './life.js?v=9';
-import { makeSound } from './sound.js?v=9';
+import { makeLife, coverMap, WIND, CLOUD, SOIL, GLOW } from './life.js?v=10';
+import { makeSound } from './sound.js?v=10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ASSET = '../assets/atlas/';
-const V = 9;                                   // cache key for the atlas files; raise it when they are rebuilt
+const V = 10;                                   // cache key for the atlas files; raise it when they are rebuilt
 const url = (p) => `${ASSET}${p}?v=${V}`;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -12,8 +12,8 @@ SKIES = os.environ.get('SKIES', '')
 rad = math.radians
 # file, where its sun is (0..1 across), brightness of sky, sun colour and strength, sun height, exposure, lit windows
 SKY = {
-    'day':    ('kloppenheim_06_puresky', .612, .62, (1, .92, .78), 5.2, 34, -.12, 0),
-    'golden': ('qwantani_sunset_puresky', .600, .55, (1, .74, .46), 6.2, 17, .0, .5),
+    'day':    ('sunflowers_puresky', .600, 1.5, (1, .92, .78), 5.2, 40, -.12, 0),
+    'golden': ('evening_road_01_puresky', .597, .72, (1, .74, .46), 7.6, 17, .0, .5),
     'dusk':   ('belfast_sunset_puresky', .605, .30, (1, .55, .34), 1.7, 9, .1, 2.6),
     'night':  ('kloppenheim_06_puresky', .612, .035, (.62, .74, 1), .35, 38, .55, 6.0)}
 
@@ -50,6 +50,48 @@ def ground(s, x, z):
         else: h = -9 + 12 * smooth(520, 700, np.abs(z))
     if e.get('sunk'): h = np.where((np.abs(x) < 34) & (np.abs(z) < 23), -3.6, h)
     return h
+
+
+def vnoise(x, y):
+    """The same soft noise as ns() in js/atlas/life.js, near enough."""
+    i, j = np.floor(x), np.floor(y); f, g = x - i, y - j; f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g); h = lambda a, b: np.modf(np.abs(np.sin(a * 127.1 + b * 311.7)) * 43758.5453)[0]
+    return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g
+
+
+def cover(s):
+    """What has happened to the ground, as in coverMap and SOIL in js/atlas/life.js: the footpath from the front of the building, wear
+    along the walls, and paddy fields (or forest, in the hills) further out. Leaves two pictures for soil() and the path for the walkers."""
+    e = s['env']; w = (e.get('water') or [0])[0]; hills = e.get('hills', 0); n, half = 1536, 420.; cell = 2 * half / n; x0, z0 = s['cx'] - half, s['cz'] - half
+    c = (np.arange(n) + .5) * cell; X, Z = np.meshgrid(c + x0, c + z0); W, T = np.zeros((n, n), 'f'), np.zeros((n, n), 'f'); s['road'] = []; rn = np.random.default_rng(3)
+    for ob, v in s['parts']:                   # stamp out everything that lies on the ground
+        ob.data.calc_loop_triangles(); q = np.empty(len(ob.data.loop_triangles) * 3, 'i'); ob.data.loop_triangles.foreach_get('vertices', q); a = v[q.reshape(-1, 3)]; a = a[a[:, :, 2].min(1) < .55]
+        if not len(a): continue
+        k = np.minimum(60000, np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) / 2 / cell ** 2 * 7 + 3).astype(int); a = np.repeat(a, k, 0); u = rn.random((len(a), 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u)
+        q = a[:, 0] + (a[:, 1] - a[:, 0]) * u[:, :1] + (a[:, 2] - a[:, 0]) * u[:, 1:]; i, j = ((q[:, 0] - x0) / cell).astype(int), ((-q[:, 1] - z0) / cell).astype(int); ok = (i >= 0) & (j >= 0) & (i < n) & (j < n); W[j[ok], i[ok]] = 1
+    if w not in ('river', 'lake') and not e.get('town'):
+        mid, span = int((s['cx'] - x0) / cell), math.ceil(s['Rb'] / cell); B = W[:, mid - span:mid + span]; rows = np.nonzero(B.sum(1) * cell > 1.7)[0]
+        if len(rows):
+            f = rows[-1]; i = np.nonzero(B[max(0, f - math.ceil(1.2 / cell)):f + 1])[1]; px = x0 + (i.mean() + mid - span + .5) * cell; wide = min(2.1, max(.9, (s['hi'][0] - s['lo'][0]) * .06))
+            for j in range(f - 1, n):
+                go = (j - f) * cell; k = float(smooth(3, 45, go)); x = px + k * (math.sin(go * .055) * 3.4 + math.sin(go * .021 + 1) * 6); z = c[j] + z0
+                if go > 2 and float(ground(s, np.array(x), np.array(z))) < (-.45 if w else -1e3): break
+                if go > 1: s['road'].append((x, z))
+                T[j] = 1 - smooth(wide * .7, wide * 1.5 + cell * .5, np.abs(X[j] - x))
+    s['trod'] = lambda x, z: T[min(n - 1, max(0, int((z - z0) / cell))), min(n - 1, max(0, int((x - x0) / cell)))]
+    r = 2
+    for _ in range(2): W = sum(np.roll(W, k, 0) for k in range(-r, r + 1)) / (2 * r + 1); W = sum(np.roll(W, k, 1) for k in range(-r, r + 1)) / (2 * r + 1)
+    kind = -1 if hills > 12 else 0 if e.get('town') or e.get('hill') or hills or w == 'river' else 1; r0 = s['R'] * (1.9 if kind < 0 else 3.1) + (16 if kind < 0 else 34); s['farm'] = kind == 1
+    n1, n2, n4 = vnoise(X * .045, Z * .045), vnoise(X * .21, Z * .21), vnoise(X * 1.3, Z * 1.3); out = smooth(r0, r0 + 14, np.hypot(X - s['cx'], Z - s['cz']) + 18 * (n1 - .5))
+    worn = np.maximum(smooth(.34, .62, T + (n2 - .5) * .35 + (n4 - .5) * .25), .8 * smooth(.30, .95, W + (n2 - .5) * .6 + (n4 - .5) * .3))
+    h2 = lambda a, b: np.modf(np.abs(np.sin(a * 127.1 + b * 311.7)) * 43758.5453)[0]; u, v = .94 * X - .34 * Z, .34 * X + .94 * Z; q = 3 * vnoise(u * .03, v * .03), 3 * vnoise(u * .03 + 7, v * .03 + 7); u, v = u + q[0], v + q[1]
+    row = np.floor(v / 27); u = u + h2(row, 3.) * 31; wd = 34 + 22 * h2(row, 9.); cx = np.floor(u / wd); fx, fy = u - cx * wd, v - row * 27; edge = np.minimum(np.minimum(fx, wd - fx), np.minimum(fy, 27 - fy)); k = h2(cx + .5, row + .5)[..., None]
+    P = np.where(k < .34, (.11, .25, .04), np.where(k < .62, (.23, .30, .06), np.where(k < .86, (.46, .31, .08), (.17, .13, .08)))) * (.86 + .28 * vnoise(X * .35, Z * .35))[..., None]
+    for name, a in (('cover', (worn, out * smooth(.5, 1.3, edge) * (kind == 1), out * (.65 + .35 * n1) * (.6 + .8 * n2) * (kind == -1), W)), ('paddy', (P[..., 0], P[..., 1], P[..., 2], np.ones_like(W)))):
+        im = bpy.data.images.new(name, n, n, alpha=True, float_buffer=True, is_data=True); im.pixels.foreach_set(np.stack(a, -1)[::-1].astype('f').ravel()); im.update(); im.pack()
+    s['rect'] = (x0, -(z0 + 2 * half), 2 * half); RECT[:] = s['rect']
+
+
+RECT = [0, 0, 1]
 
 
 class N:
@@ -103,6 +145,25 @@ def use(b, name):
     x = b.t.nodes.new('ShaderNodeGroup'); x.node_tree = shared(name); return x.outputs[0]
 
 
+# how much each material shows its years, as in js/atlas/phenomena.js
+AGE = dict(aged=1, oldbrick=.9, brick=.75, stone=.75, tile=.8, redbrick=.5, terra=.5, paving=.6, plaster=.5, concrete=.5, tin=.45, wood=.4, paint=.2, marble=.14)
+
+
+def weather(b, c, K):
+    """Rain streaks down the walls, damp near the ground and moss on ledges: WEATHER in js/atlas/phenomena.js."""
+    g = b.n('NewGeometry'); q = b.n('SeparateXYZ'); b.l(g.outputs['Position'], q.inputs[0]); nz = b.n('SeparateXYZ'); b.l(g.outputs['Normal'], nz.inputs[0])
+    def noise(sx, sz, d=1):
+        m = b.n('Mapping'); m.inputs['Scale'].default_value = (sx, sx, sz); b.l(g.outputs['Position'], m.inputs[0]); x = b.n('TexNoise'); x.inputs['Scale'].default_value = 1; x.inputs['Detail'].default_value = d; b.l(m.outputs[0], x.inputs['Vector']); return x.outputs[0]
+    def ramp(v, a, z, lo=0., hi=1.):
+        r = b.n('MapRange', interpolation_type='SMOOTHSTEP'); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = a, z, lo, hi; b.l(v, r.inputs[0]); return r.outputs[0]
+    big = ramp(noise(.42, .5, 3), .25, .75); up = ramp(b.math('ABSOLUTE', nz.outputs[2]), .25, .7, 1., 0.)
+    drip = b.math('MULTIPLY', ramp(b.math('MULTIPLY', noise(2.7, .16), noise(.8, .11)), .20, .46), up)
+    damp = b.math('MINIMUM', b.math('MULTIPLY', b.math('MULTIPLY', b.math('EXPONENT', b.math('MULTIPLY', b.math('MAXIMUM', q.outputs[2], 0), -.85)), up), b.math('ADD', b.math('MULTIPLY', big, .75), .45)), 1)
+    moss = b.math('MULTIPLY', ramp(big, .52, .78), ramp(nz.outputs[2], .45, .9))
+    v = b.n('CombineXYZ'); k = b.math('ADD', b.math('MULTIPLY', big, .36 * K), 1 - .20 * K); [b.l(k, i) for i in v.inputs]; c = b.mul(c, v.outputs[0]); bw = b.n('RGBToBW'); b.l(c, bw.inputs[0]); grey = b.mul(bw.outputs[0], (1.16, .98, .80)); c = b.mul(c, grey, 'MIX', b.math('MULTIPLY', b.math('ADD', big, .5), .30 * K))
+    c = b.mul(c, b.mul(c, (.50, .47, .41)), 'MIX', b.math('MULTIPLY', drip, .62 * K)); c = b.mul(c, b.mul(c, (.44, .46, .35)), 'MIX', b.math('MULTIPLY', damp, .72 * K)); return b.mul(c, (.085, .105, .036), 'MIX', b.math('MULTIPLY', moss, .42 * K))
+
+
 def land_mat(nm, buildup):
     d = MATS.get(nm, {'rough': .8}); b = N('m_' + nm); p = b.n('BsdfPrincipled')
     p.inputs['Roughness'].default_value = d.get('rough', .8); p.inputs['Metallic'].default_value = d.get('metal', 0)
@@ -111,6 +172,7 @@ def land_mat(nm, buildup):
     if d.get('tex'):
         c = b.mul(c, b.tex(d['tex']).outputs[0]); nm_ = b.n('NormalMap'); nm_.inputs['Strength'].default_value = d.get('normal', 1)
         b.l(b.tex(d['tex'], 'nor').outputs[0], nm_.inputs['Color']); b.l(nm_.outputs[0], p.inputs['Normal'])
+    if AGE.get(nm) and not isinstance(c, tuple): c = weather(b, c, AGE[nm])
     if d.get('flag'):
         uv = b.n('SeparateXYZ'); b.l(b.n('TexCoord').outputs['UV'], uv.inputs[0])
         dx = b.math('MULTIPLY', b.math('SUBTRACT', uv.outputs[0], .45), 10); dy = b.math('MULTIPLY', b.math('SUBTRACT', uv.outputs[1], .5), 6)
@@ -167,11 +229,12 @@ def lean(b, amount):
 def plant_mat(nm):
     b = N('p_' + nm); p = b.n('BsdfPrincipled'); p.inputs['Roughness'].default_value = .8; p.inputs['Specular IOR Level'].default_value = .2
     c = b.n('VertexColor').outputs[0]; out = p.outputs[0]
-    if nm in ('bark', 'wood'): c = b.mul(c, b.tex(nm).outputs[0])
+    if nm in ('bark', 'wood', 'tin'): c = b.mul(c, b.tex(nm).outputs[0])
+    if nm in ('sprig', 'leaf'): c = b.mul(c, b.mul((.82, .92, .74), (1.20, 1.10, 1.08), 'MIX', b.n('ObjectInfo').outputs['Random']))      # no two trees the same green
     if nm in ('sprig', 'leaf', 'petal'):
         t = b.n('BsdfTranslucent')
         if nm == 'sprig':                      # the back of a card is lit like its front, so crowns do not go black
-            g = b.n('NewGeometry'); fl = b.n('VectorMath', operation='SCALE'); b.l(g.outputs['Normal'], fl.inputs[0]); b.l(b.math('SUBTRACT', 1, b.math('MULTIPLY', g.outputs['Backfacing'], 2)), fl.inputs['Scale']); b.l(fl.outputs[0], p.inputs['Normal'])
+            g = b.n('NewGeometry'); fl = b.n('VectorMath', operation='SCALE'); b.l(g.outputs['Normal'], fl.inputs[0]); b.l(b.math('SUBTRACT', 1, b.math('MULTIPLY', g.outputs['Backfacing'], 2)), fl.inputs['Scale']); b.l(fl.outputs[0], p.inputs['Normal']); b.l(fl.outputs[0], t.inputs['Normal'])
         if nm == 'sprig': im = b.tex('sprig', ''); c = b.mul(c, im.outputs[0])
         c = b.mul(c, (2.1, 2.2, 1.7)); b.l(b.mul(c, (1.0, 1.1, .45)), t.inputs[0]); mx = b.n('MixShader'); mx.inputs[0].default_value = .42; b.l(out, mx.inputs[1]); b.l(t.outputs[0], mx.inputs[2]); out = mx.outputs[0]
         if nm == 'sprig':
@@ -197,6 +260,11 @@ def soil(b, pos):
     r = b.n('MapRange'); r.inputs[1].default_value = .50; r.inputs[2].default_value = .80; b.l(noise(.06, 5), r.inputs[0])
     c = b.mul(A, B, 'MIX', r.outputs[0]); r2 = b.n('MapRange'); r2.inputs[3].default_value = .62; r2.inputs[4].default_value = 1.1; b.l(noise(.014), r2.inputs[0])
     cc = b.n('CombineXYZ'); [b.l(r2.outputs[0], cc.inputs[i]) for i in range(3)]; c = b.mul(c, cc.outputs[0])
+    at = b.n('Mapping'); at.inputs['Location'].default_value = (-RECT[0] / RECT[2], -RECT[1] / RECT[2], 0); at.inputs['Scale'].default_value = (1 / RECT[2],) * 3; b.l(pos, at.inputs[0])
+    def pic(name): x = b.n('TexImage', extension='MIRROR'); x.image = bpy.data.images[name]; b.l(at.outputs[0], x.inputs[0]); return x.outputs[0]
+    k = b.n('SeparateColor'); b.l(pic('cover'), k.inputs[0]); worn, field, wood = k.outputs; bw = b.n('RGBToBW'); b.l(A, bw.inputs[0]); q = b.math('ADD', b.math('MULTIPLY', bw.outputs[0], 1.9), .45)
+    v = b.n('VectorMath', operation='SCALE'); b.l(pic('paddy'), v.inputs[0]); b.l(q, v.inputs['Scale']); c = b.mul(c, v.outputs[0], 'MIX', field); c = b.mul(c, b.mul(c, (.34, .52, .42)), 'MIX', wood)
+    c = b.mul(c, b.mul(b.tex('mud', 'col', .13, pos).outputs[0], (2.6, 2.0, 1.55)), 'MIX', worn)      # trodden earth
     z = b.n('SeparateXYZ'); b.l(pos, z.inputs[0]); m = b.n('MapRange'); m.inputs[1].default_value = -.3; m.inputs[2].default_value = -1.0; b.l(z.outputs[2], m.inputs[0])
     return b.mul(c, b.mul(b.tex('mud', 'col', .13, pos).outputs[0], (.8, .72, .6)), 'MIX', m.outputs[0]), noise
 
@@ -223,7 +291,7 @@ def meadow(s, col, eyes, g_, wet, rg):
     from mathutils.bvhtree import BVHTree
     np.random.seed(rg.randrange(1 << 30)); n = 95000; e = np.random.randint(0, len(eyes), n); E = np.array(eyes)[e]; f = np.array([s['focus'].x, s['focus'].y])
     to = f - E[:, :2]; D = np.hypot(to[:, 0], to[:, 1]); a = np.arctan2(to[:, 1], to[:, 0]) + np.random.uniform(-.56, .56, n); d = 1.6 * (D * 1.75 / 1.6) ** (np.random.random(n) ** .72)
-    x, y = E[:, 0] + np.cos(a) * d, E[:, 1] + np.sin(a) * d; h = ground(s, x, -y); ok = h > wet + .25
+    x, y = E[:, 0] + np.cos(a) * d, E[:, 1] + np.sin(a) * d; h = ground(s, x, -y); ok = (h > wet + .25) & (np.array([s['trod'](a_, -b_) for a_, b_ in zip(x, y)]) < .2)
     vs, fs, o = [], [], 0                      # keep off paving, floors and steps
     for ob, v in s['parts']:
         q = np.array([[k for k in p.vertices[:3]] for p in ob.data.polygons], 'i'); q4 = [tuple(p.vertices) for p in ob.data.polygons]; low = v[q][:, :, 2].min(1) < .6
@@ -279,6 +347,7 @@ def make(slug, mood=None, buildup=True):
     for o in load(f'{ROOT}/assets/atlas/models/{slug}.glb'):
         bake(o); nm = o.data.materials[0].name.split('.')[0][2:]; o.data.materials[0] = land_mat(nm, buildup)
         v = np.empty(len(o.data.vertices) * 3, 'f'); o.data.vertices.foreach_get('co', v); s['parts'].append((o, v.reshape(-1, 3).copy()))
+    cover(s)
     # land
     n = 300; S = max(700, s['R'] * 13); t = np.linspace(-1, 1, n); q = S * (.16 * t + .84 * t ** 3); X, Z = np.meshgrid(q + s['cx'], q + s['cz']); H = ground(s, X, Z) - .02
     me = bpy.data.meshes.new('land'); i = np.arange((n - 1) * (n - 1)); a = i // (n - 1) * n + i % (n - 1); F = np.stack([a, a + n, a + n + 1, a + 1], 1)
@@ -290,11 +359,12 @@ def make(slug, mood=None, buildup=True):
         bake(o); item, m = o.name.split('__'); m = m.split('.')[0]; pm.setdefault(m, plant_mat(m)); o.data.materials.clear(); o.data.materials.append(pm[m]); kinds.setdefault(item, []).append(o.data); bpy.data.objects.remove(o)
     s['kinds'] = kinds
     rg = random.Random(slug); s['sway'] = []; s['boats'] = []; s['birds'] = []
-    def put(k, x, z, sc_, near=False):
-        r = rg.random() * 6.283; y = float(ground(s, np.array(x), np.array(z))) - .1
-        for d in (kinds.get(k + '2') if near else None) or [still(d) for d in kinds[k]]:   # fuller crowns close by; far ones need no wind of their own
+    def put(k, x, z, sc_, near=0, r=None):
+        """near: 2 for a full crown close by, 1 for a lighter one that still moves, 0 for the distance, where nobody sees the wind."""
+        r = rg.random() * 6.283 if r is None else r; y = float(ground(s, np.array(x), np.array(z))) - .1
+        for d in (kinds.get(k + '2') if near == 2 else None) or (kinds[k] if near else [still(d) for d in kinds[k]]):
             o = bpy.data.objects.new(k, d); o.location = (x, -z, y); o.scale = (sc_,) * 3; o.rotation_euler = (0, 0, r); col.objects.link(o)
-            if near: s['sway'].append((o, r))
+            if near and k not in ('bush', 'banana'): s['sway'].append((o, r))
     dry = -.45 if w else -1e3; Rb, R = s['Rb'], s['R']; inside = lambda x, z, m: lo[0] - m < x < hi[0] + m and lo[1] - m < -z < hi[1] + m
     g = lambda x, z: float(ground(s, np.array(x), np.array(z)))
     mv = MOVES[list(ATLAS).index(slug) % 4]; A = rad(e.get('az', 24)); eyes = [(q[0], R * q[2] * WIDE.get(slug, 1)) for q in (mv(u, A) for u in (0, .33, .66, 1))]
@@ -310,21 +380,39 @@ def make(slug, mood=None, buildup=True):
             dx, dy = x - s['focus'].x, -z - s['focus'].y; deep = dx * math.sin(a) - dy * math.cos(a); side = abs(dx * math.cos(a) + dy * math.sin(a))
             if deep > 0 and side < Rb * max(0, 1 - deep / D) + 7: return True
         return False
-    i = tries = 0; want = int(e.get('trees', 80) * 2.2)
+    town, hills = e.get('town'), e.get('hills', 0); clear = lambda x, z, m: not inside(x, z, m) and g(x, z) > dry and s['trod'](x, z) < .05
+    i = tries = 0; want = int(e.get('trees', 80) * 2.1); slope = math.tan(A)
     while i < want and tries < want * 40:
         tries += 1; a = rg.random() * 6.283; d = Rb * (.75 + 2.7 * rg.random() ** 1.4) + 6 * rg.random(); x = s['cx'] + math.cos(a) * d; z = s['cz'] + math.sin(a) * d * .9
-        if inside(x, z, 5.5) or (z - s['cz'] > -Rb * .1 and d < R * 3.4 + 14) or g(x, z) < dry or blocks(x, z): continue
-        k = float(fbm(np.array(x / 31 + 3), np.array(z / 31))) + rg.random() * .7
-        k = 'coco' if k > .75 else 'areca' if k > .5 else 'tree' if k > .05 else 'raintree' if k > -.35 else 'krishna' if rg.random() < .35 else 'tree'; sc_ = .75 + rg.random() * .55
-        if inside(x, z, dict(tree=5.6, raintree=9, krishna=5.8, coco=4.6).get(k, 0) * sc_ + 1.5): k = 'areca'   # wide crowns must not grow over the roof
-        put(k, x, z, sc_, True); i += 1
+        aside = abs(x - s['cx'] - (z - s['cz']) * slope) > R * 1.4 + 6 and z - s['cz'] < R * 1.15      # to the left and right they frame the view
+        if (z - s['cz'] > -Rb * .1 and not aside and d < R * 3.4 + 14) or not clear(x, z, 5.5) or blocks(x, z): continue
+        q = float(fbm(np.array(x / 31 + 3), np.array(z / 31))) + rg.random() * .7
+        k = 'coco' if q > .78 else 'areca' if q > .6 else 'bamboo' if q > .48 and not town else 'mango' if q > .24 else 'tree' if q > -.05 else 'raintree' if q > -.38 else 'krishna' if rg.random() < .35 else 'mango'
+        sc_ = .8 + rg.random() * .45 if k in ('areca', 'coco') else .62 + rg.random() ** 1.5 * .85          # many young trees, a few old giants
+        wide = inside(x, z, dict(tree=5.4, mango=5.4, raintree=8.8, krishna=5.8, coco=4.6, bamboo=4.4).get(k, 0) * sc_ + 1.5); put('areca' if wide else k, x, z, sc_, 2 if d < Rb * 1.25 + 14 else 1); i += 1   # wide crowns must not grow over the roof
+        if not wide and k != 'coco' and rg.random() < .62:
+            for _ in range(2):                 # shrubs fill the shade below
+                a = rg.random() * 6.283; q = 1.4 + rg.random() * 2.6; u, v = x + math.cos(a) * q, z + math.sin(a) * q
+                if clear(u, v, 1.5): put('banana' if not town and rg.random() < .12 else 'bush', u, v, .55 + rg.random() * .8, 1)
     if not river:
-        for _ in range(60):
+        for _ in range(36):
             x = s['cx'] + rg.choice((-1, 1)) * ((hi[0] - lo[0]) / 2 + 1.5 + rg.random() * Rb * .8); z = s['cz'] + (rg.random() - .85) * Rb * 1.2
-            if not inside(x, z, 1) and g(x, z) > dry: put('bush', x, z, .8 + rg.random() * .9)
-        for _ in range(520):
-            a = rg.random() * 6.283; d = R * 3.6 + 45 + rg.random() * (190 + R * 2.4); x = s['cx'] + math.cos(a) * d; z = s['cz'] + math.sin(a) * d
-            if g(x, z) > dry: put('coco' if rg.random() < .2 else 'raintree' if rg.random() < .4 else 'tree', x, z, 1.1 + rg.random() * .8)
+            if clear(x, z, 1): put('bush', x, z, .5 + rg.random() * .8, 1)
+        yards = []; homes = 0 if town or e.get('hill') else 2 if hills > 20 else 5      # village homesteads among their own bamboo, bananas and palms
+        for _ in range(90):
+            if len(yards) >= homes: break
+            a = math.pi * (1.08 + .84 * rg.random()); d = R * 3.3 + 34 + rg.random() * (50 + R); x = s['cx'] + math.cos(a) * d; z = s['cz'] + math.sin(a) * d
+            if g(x, z) < max(dry, -1) or any(math.hypot(p - x, q - z) < 40 for p, q in yards): continue
+            yards.append((x, z)); put('bari', x, z, 1, 0, math.atan2(s['cx'] - x, s['cz'] - z) + (rg.random() - .5) * .7)
+            for j in range(13):
+                b = rg.random() * 6.283; q = 10.5 + rg.random() * 7; u, v = x + math.cos(b) * q, z + math.sin(b) * q
+                if g(u, v) > dry and math.cos(b - a) > -.75: put(('bamboo', 'banana', 'coco', 'mango', 'banana', 'areca')[j % 6], u, v, .8 + rg.random() * .4, 1)
+        far = min(1700, 900 + hills * 20) if hills > 12 else 620 * min(2.4, max(1, R / 26)); i = 0
+        for _ in range(int(far) * 6):
+            if i >= far: break
+            a = rg.random() * 6.283; d = (R * (3 if math.sin(a) > .25 else 1.9) + 20 if hills > 12 else R * 3.6 + 45) + rg.random() ** .8 * (210 + R * 2.4); x = s['cx'] + math.cos(a) * d; z = s['cz'] + math.sin(a) * d
+            if g(x, z) < dry or blocks(x, z) or any(math.hypot(p - x, q - z) < 14 for p, q in yards) or (not hills and float(fbm(np.array(x / 47 + 2), np.array(z / 47))) + (d - R * 3.6 - 45) / 420 < .12 + rg.random() * .2): continue      # groves, with open fields between them
+            put('coco' if rg.random() < .13 else 'treef', x, z, (.6 if hills else .75) + rg.random() ** 1.4 * .85); i += 1
     if w:
         me = bpy.data.meshes.new('water'); W = max(1400, R * 26) / 2; me.from_pydata([(-W, -W, level), (W, -W, level), (W, W, level), (-W, W, level)], [], [(0, 1, 2, 3)]); me.materials.append(water_mat(river, .5 if w[0] == 'back' and s['mood'] in ('golden', 'dusk') else 0)); col.objects.link(bpy.data.objects.new('water', me))
         for k in range(6 if river else 3):
@@ -344,12 +432,12 @@ def make(slug, mood=None, buildup=True):
     sd = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
     W = bpy.data.worlds.new('w'); sc.world = W; W.use_nodes = True; nt = W.node_tree; bg = next(x for x in nt.nodes if x.type == 'BACKGROUND')
     env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(f'{SKIES}/{file}_4k.hdr'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, (.5 - u) * 2 * math.pi - (rad(136) if s['mood'] in ('golden', 'dusk') else az))   # at sunset the glow sits just out of frame, behind the building
-    tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0]); last = env.outputs[0]
-    if s['mood'] == 'night':
-        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[7].default_value = (.42, .62, 1.25, 1); nt.links.new(last, mx.inputs[6]); last = mx.outputs[2]
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0]); dk = nt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'DARKEN'; dk.inputs[0].default_value = 1; dk.inputs[7].default_value = (6, 6, 6, 1); nt.links.new(env.outputs[0], dk.inputs[6]); last = dk.outputs[2]   # the sky's own sun is one blinding dot; the lamp stands for it
+    if s['mood'] in ('night', 'golden'):
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[7].default_value = (.42, .62, 1.25, 1) if s['mood'] == 'night' else (1.16, 1.0, .82, 1); nt.links.new(last, mx.inputs[6]); last = mx.outputs[2]
     nt.links.new(last, bg.inputs[0]); bg.inputs[1].default_value = sky
     lp = nt.nodes.new('ShaderNodeLightPath'); mr = nt.nodes.new('ShaderNodeMapRange')   # the sky we see is darker than the sky that lights the scene, as a camera exposed for the glow would show it
-    mr.inputs[3].default_value = sky; mr.inputs[4].default_value = sky * {'golden': .30, 'dusk': .34}.get(s['mood'], 1); nt.links.new(lp.outputs['Is Camera Ray'], mr.inputs[0]); nt.links.new(mr.outputs[0], bg.inputs[1])
+    mr.inputs[3].default_value = sky; mr.inputs[4].default_value = sky * {'golden': .42, 'dusk': .34, 'day': .75}.get(s['mood'], 1); nt.links.new(lp.outputs['Is Camera Ray'], mr.inputs[0]); nt.links.new(mr.outputs[0], bg.inputs[1])
     L = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); L.data.energy = power; L.data.color = sc_col; L.data.angle = .012; L.rotation_euler = sd.to_track_quat('Z', 'Y').to_euler(); col.objects.link(L)
     if lit > 1 and not river:
         for k in (-1, 0, 1):
@@ -385,6 +473,20 @@ def small_life(s, kinds, col, put, g, level, w, river, rg):
     def place(kind, x, z, y, k, turn=None):
         for d in kinds[kind]: o = bpy.data.objects.new(kind, d); o.location = (x, -z, y); o.scale = (k,) * 3; o.rotation_euler = (0, 0, rg.random() * 6.283 if turn is None else turn); col.objects.link(o)
         return o
+    def figure(kind):                          # one body, moved as a whole
+        b = bpy.data.objects.new(kind, None); col.objects.link(b)
+        for d in kinds[kind]: o = bpy.data.objects.new(kind, d); o.parent = b; col.objects.link(o)
+        return b
+    L = s['road']; at = np.concatenate([[0], np.cumsum([math.dist(p, q) for p, q in zip(L, L[1:])])]) if len(L) > 1 else [0]
+    if at[-1] > 9:                             # villagers on the footpath, each at their own pace
+        end = min(at[-1], R * 1.6); s['walkers'] = (np.array(L), at, end, [(figure(k), v, a * end * 2 + i, .45 if i % 2 else -.45, i) for i, (k, v, a) in enumerate((('man', .82, .55), ('woman', .70, .30), ('woman2', .66, .36), ('man2', .9, .85))[:2 if end < 25 else 4])])
+    if not river and not s['env'].get('town'):
+        herd = []; a_ = rad(s['env'].get('az', 24))
+        for _ in range(400):
+            if len(herd) >= 5: break
+            sd = rg.choice((-1, 1)); x, z = (herd[0][0] + rg.uniform(-7.5, 7.5), herd[0][1] + rg.uniform(-5.5, 5.5)) if herd else (F.x + sd * R * rg.uniform(1., 1.45), -F.y + R * rg.uniform(.05, .65))
+            if g(x, z) < (-.45 if w else -1e3) or s['trod'](x, z) > .1 or (s['lo'][0] - 3 < x < s['hi'][0] + 3 and z < -s['lo'][1] + 3) or any(math.hypot(x - p, z - q) < 2.2 for p, q in herd): continue
+            b = figure('cow2' if len(herd) % 3 == 1 else 'cow'); herd.append((x, z)); r = rg.random() * 6.283; b.location = (x, -z, g(x, z) - .02); b.scale = (rg.uniform(.92, 1.12),) * 3; s.setdefault('cows', []).append((b, r, rg.random() * 9))
     if w and not river:
         for x, z in spots(44, -2.9, -1.15, 2.2, .82): place('shapla', x, z, level + .02, rg.uniform(1.1, 2.0))
         for x, z in spots(30, -.55, -.08, 2.4, .75): place('kash', x, z, g(x, z) - .06, rg.uniform(.75, 1.15))
@@ -438,6 +540,13 @@ def pose(s, t, k, build=None):
     for o, i in s.get('walk', []): o.rotation_euler[1] = .10 * max(0, math.sin(t * .8 + i * 2)) ** 4
     for o, i, h in s.get('ducks', []):
         u = t - i * 1.9; f = lambda u: (h[0] + math.sin(u * .083) * 5.5 + math.sin(u * .19 + 2) * 1.6, -h[1] - math.cos(u * .067) * 3.2); (x, y), (x2, y2) = f(u), f(u + .2); o.location = (x + (math.sin(i * 5.3) * .5 if i else 0), y, s['level'] + math.sin(t * 2 + i * 1.7) * .015); o.rotation_euler = (0, 0, math.atan2(y2 - y, x2 - x))
+    if s.get('walkers'):
+        L, at, end, who = s['walkers']
+        for b, v, a, off, i in who:
+            q = (t * v + a) % (end * 2); back = q > end; d = end * 2 - q if back else q; j = min(len(at) - 1, max(1, int(np.searchsorted(at, d)))); p, n_ = L[j - 1], L[j] - L[j - 1]; l = math.hypot(*n_); f = (d - at[j - 1]) / max(1e-3, l); dx, dz = n_ / l * (-1 if back else 1)
+            x, z = p[0] + n_[0] * f - dz * off, p[1] + n_[1] * f + dx * off; k = t * v * 4.1 + i * 2; b.location = (x, -z, float(ground(s, np.array(x), np.array(z))) + .02 + abs(math.sin(k)) * .025); b.rotation_euler = (math.sin(k * 2) * .012, 0, math.atan2(-dz, dx) + math.sin(k) * .05)
+            b.scale = (max(1e-3, float(smooth(0, .5, min(q, abs(q - end), end * 2 - q)))),) * 3
+    for b, r, k in s.get('cows', []): b.rotation_euler = (0, math.sin(t * .9 + k) * .008, r + math.sin(t * .11 + k) * .22)
     if build is not None:
         lo, hi = min(s['lo'][2], 0) - 1, s['hi'][2] + 1; band = max(.9, (hi - lo) * .13); setv('band', band); done = build >= 1
         rise = 1e4 if done else lo - band + (hi + band * 2.2 - lo) * (1 - (1 - build) ** 1.5); setv('rise', rise)
